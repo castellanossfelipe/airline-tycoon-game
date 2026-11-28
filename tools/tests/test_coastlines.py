@@ -355,7 +355,7 @@ def test_new_ireland_keeps_its_length_at_level_0():
     assert length_km(at_level(coast, 0)) >= 0.99 * length_km(source)
 
 
-@pytest.mark.parametrize("across_km, level", [(51, 0), (49, 1), (10.5, 1), (9.5, 2)])
+@pytest.mark.parametrize("across_km, level", [(101, 0), (99, 1), (30.5, 1), (29.5, 2)])
 def test_small_islands_are_left_out_of_the_coarse_levels(tmp_path, across_km, level):
     [coast] = built_coasts(tmp_path, [circle(-40, 30, across_km)])
     assert lowest_level(coast) == level
@@ -551,7 +551,7 @@ def test_stroked_point_rule_never_drops_a_point_on_screen(zoom):
 
 # Each level at the lowest zoom it is seen at: level 0 from the whole globe, zoom 1.
 # 12,000 is still the target, to be settled on the phone. 16,000 is a regression guard.
-# Worst views on 28 Nov 2026: level 0 6,928 (70N 175E), level 1 9,468 (80N 25E),
+# Worst views on 28 Nov 2026: level 0 6,026 (70N 165E), level 1 7,207 (80N 25E),
 # level 2 11,297 (60N 65W).
 @pytest.mark.parametrize("level, zoom", [(0, 1), (1, 3), (2, 6)])
 def test_worst_view_stays_within_the_point_budget(level, zoom):
@@ -563,7 +563,7 @@ def test_worst_view_stays_within_the_point_budget(level, zoom):
 # (latitude, longitude, zoom) of the views the Swift rule is checked on. The first three are the
 # worst views of the three levels; then Norway, the switches between levels, the antimeridian, the
 # poles and the closest zoom.
-WORST_VIEWS = [(70, 175, 1), (80, 25, 3), (60, -65, 6)]
+WORST_VIEWS = [(70, 165, 1), (80, 25, 3), (60, -65, 6)]
 FIXTURE_VIEWS = WORST_VIEWS + [
     (65, 10, 6), (40, -40, 1), (40.7, -74, 2.99), (40.7, -74, 3), (40.7, -74, 5.99), (40.7, -74, 6),
     (-16, 180, 4), (90, 0, 3), (-90, 0, 1), (19.28, 166.64, 10)]

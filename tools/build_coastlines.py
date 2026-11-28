@@ -30,7 +30,7 @@ LEVELS = [{"minZoom": 0, "featureKm": 30},
 # How much a sharp tip is discounted and a straight run favoured, as in Mapshaper. [tune]
 SHARP_WEIGHT = 0.7
 # The smallest island each level draws, in km across; the last level draws them all. [tune]
-SMALLEST_KM = [50, 10, 0]
+SMALLEST_KM = [100, 30, 0]
 KEEP_KM = 30
 CHUNK_POINTS = 64
 # Pieces of one coast end this close together. At the antimeridian they do not meet exactly.

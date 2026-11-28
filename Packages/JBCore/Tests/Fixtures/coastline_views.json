@@ -6,19 +6,19 @@
  "views": [
   {
    "lat": 70,
-   "lon": 175,
+   "lon": 165,
    "zoom": 1,
    "level": 0,
-   "chunks": 1001,
-   "points": 6928
+   "chunks": 804,
+   "points": 6026
   },
   {
    "lat": 80,
    "lon": 25,
    "zoom": 3,
    "level": 1,
-   "chunks": 1151,
-   "points": 9468
+   "chunks": 592,
+   "points": 7207
   },
   {
    "lat": 60,
@@ -41,32 +41,32 @@
    "lon": -40,
    "zoom": 1,
    "level": 0,
-   "chunks": 782,
-   "points": 5442
+   "chunks": 647,
+   "points": 4823
   },
   {
    "lat": 40.7,
    "lon": -74,
    "zoom": 2.99,
    "level": 0,
-   "chunks": 348,
-   "points": 2227
+   "chunks": 296,
+   "points": 1987
   },
   {
    "lat": 40.7,
    "lon": -74,
    "zoom": 3,
    "level": 1,
-   "chunks": 859,
-   "points": 6977
+   "chunks": 462,
+   "points": 5372
   },
   {
    "lat": 40.7,
    "lon": -74,
    "zoom": 5.99,
    "level": 1,
-   "chunks": 261,
-   "points": 1982
+   "chunks": 125,
+   "points": 1435
   },
   {
    "lat": 40.7,
@@ -81,24 +81,24 @@
    "lon": 180,
    "zoom": 4,
    "level": 1,
-   "chunks": 109,
-   "points": 682
+   "chunks": 46,
+   "points": 426
   },
   {
    "lat": 90,
    "lon": 0,
    "zoom": 3,
    "level": 1,
-   "chunks": 1013,
-   "points": 8400
+   "chunks": 534,
+   "points": 6461
   },
   {
    "lat": -90,
    "lon": 0,
    "zoom": 1,
    "level": 0,
-   "chunks": 408,
-   "points": 3038
+   "chunks": 316,
+   "points": 2612
   },
   {
    "lat": 19.28,

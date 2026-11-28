@@ -16,13 +16,15 @@ nonisolated func percentile(_ percent: Double, of sorted: [Double]) -> Double? {
 /// What one frame drew.
 struct DrawnView {
     var coastPoints: Int
-    var level: Int
+    /// Of `coastPoints`, those of islands fading in, and the strokes it took to draw them.
+    var fadingPoints: Int
+    var fadePasses: Int
     var camera: GlobeCamera
 
     var summary: String {
         let centre = camera.centre
-        return String(format: "%d points  level %d  zoom %.2f\ncentre %.1f°%@ %.1f°%@",
-                      coastPoints, level, camera.zoom,
+        return String(format: "%d points  zoom %.2f\n%d fading in %d strokes\ncentre %.1f°%@ %.1f°%@",
+                      coastPoints, camera.zoom, fadingPoints, fadePasses,
                       abs(centre.latDeg), centre.latDeg < 0 ? "S" : "N",
                       abs(centre.lonDeg), centre.lonDeg < 0 ? "W" : "E")
     }

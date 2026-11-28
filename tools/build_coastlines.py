@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build App/Resources/World/coastlines.json from Natural Earth. Standard library only.
 
-Three nested levels of detail (Systems Detail 16.6): every point carries the lowest level that
-draws it. Points are dropped by weighted Visvalingam: smallest triangle with its neighbours first,
-sharp tips counting for less, so narrow inlets and headlands go instead of drawing as hairlines.
-Sizes are measured on the sphere, not in flat longitude and latitude.
+Continuous detail (issue #15, replacing the levels of Systems Detail 16.6): every point carries the
+zoom it first appears at. Points are ordered by weighted Visvalingam: smallest triangle with its
+neighbours last to appear, sharp tips counting for less, so narrow inlets and headlands come late
+instead of drawing as hairlines. Sizes are measured on the sphere, not in flat longitude and latitude.
 """
 import csv
 import heapq
@@ -22,20 +22,31 @@ KEEP = ROOT / "data/coast_keep.csv"
 OUTPUT = ROOT / "App/Resources/World/coastlines.json"
 
 EARTH_KM = 6371
-# The zoom each level is drawn from, up to the next, and the smallest feature of the coast it
-# keeps: a point stays if its weighted triangle is at least half that length squared. [tune]
-LEVELS = [{"minZoom": 0, "featureKm": 30},
-          {"minZoom": 3, "featureKm": 14},
-          {"minZoom": 6, "featureKm": 5}]
+# The globe's radius at zoom 1 on a 390 pt wide screen.
+GLOBE_RADIUS_PT = 187
+# A point appears when its feature, the side of a square of twice its weighted triangle, is
+# FEATURE_KM * FULL_ZOOM / zoom: a constant 0.9 pt. From FULL_ZOOM the finest detail is all there. [tune]
+FEATURE_KM = 5
+FULL_ZOOM = 6
+# Zooms are written as steps down from FULL_ZOOM (0) to zoom 1 (ZOOM_STEPS), in equal ratios of
+# about 10%. Most points are late ones, so counting down keeps the file small.
+ZOOM_STEPS = 19
+# An island appears when it is ISLAND_PT across and has ISLAND_POINTS points, counting the closing
+# repeat, so that it reads as a shape; at FULL_ZOOM it appears whatever its size. [tune]
+ISLAND_PT = 3
+ISLAND_POINTS = 6
+# The shell fades an island in over this factor of zoom, ending where it appears. [tune]
+FADE_FACTOR = 1.2
+DETAIL = {"fullZoom": FULL_ZOOM, "zoomSteps": ZOOM_STEPS, "featureKm": FEATURE_KM,
+          "islandPt": ISLAND_PT, "islandPoints": ISLAND_POINTS, "fadeFactor": FADE_FACTOR}
 # How much a sharp tip is discounted and a straight run favoured, as in Mapshaper. [tune]
 SHARP_WEIGHT = 0.7
-# The smallest island each level draws, in km across; the last level draws them all. [tune]
-SMALLEST_KM = [65, 30, 0]
 KEEP_KM = 30
-# The finest level does not treat every ring alike, or small islands thinner than its feature size
+# The finest detail does not treat every ring alike, or small islands thinner than FEATURE_KM
 # turn to spikes. A ring under SMALL_ISLAND_KM across keeps features of SMALL_ISLAND_FEATURE_KM.
 # A ring near a keep place keeps every source point if under KEEP_ALL_POINTS_KM across, and
-# features of SMALL_ISLAND_FEATURE_KM if larger. [tune]
+# features of SMALL_ISLAND_FEATURE_KM if larger. What is finer than FEATURE_KM appears at
+# FULL_ZOOM. [tune]
 SMALL_ISLAND_KM = 50
 SMALL_ISLAND_FEATURE_KM = 2
 KEEP_ALL_POINTS_KM = 200
@@ -129,20 +140,33 @@ def is_near(vectors, places, km):
     return False
 
 
-def ring_level(vectors, keep):
-    """The coarsest level that draws this ring."""
-    if is_near(vectors, keep, KEEP_KM):
-        return 0
-    return next(level for level, km in enumerate(SMALLEST_KM) if km == 0 or is_across(vectors, km))
-
-
 def finest_feature_km(vectors, near_keep):
-    """The smallest feature the finest level keeps of this ring; 0 is every point."""
+    """The smallest feature kept of this ring at all; 0 is every point."""
     if near_keep and not is_across(vectors, KEEP_ALL_POINTS_KM):
         return 0
     if near_keep or not is_across(vectors, SMALL_ISLAND_KM):
         return SMALL_ISLAND_FEATURE_KM
-    return LEVELS[-1]["featureKm"]
+    return FEATURE_KM
+
+
+def step_from(zoom):
+    """The first step at or after this zoom, counted up from zoom 1, and never past FULL_ZOOM."""
+    if zoom <= 1:
+        return 0
+    return min(ZOOM_STEPS, math.ceil(ZOOM_STEPS * math.log(zoom) / math.log(FULL_ZOOM) - 1e-9))
+
+
+def island_step(ring, drawn, across):
+    """The step an island appears at. `drawn` is the step of each of its points, or None; `across`
+    is the angle between its two farthest-apart points."""
+    by_size = step_from(ISLAND_PT / (GLOBE_RADIUS_PT * across)) if across else ZOOM_STEPS
+    places = set()
+    for step, i in sorted((step, i) for i, step in enumerate(drawn) if step is not None):
+        places.add((round(ring[i][0], 2), round(ring[i][1], 2)))
+        # The closing repeat is the last of the ISLAND_POINTS.
+        if len(places) == ISLAND_POINTS - 1:
+            return max(by_size, step)
+    return ZOOM_STEPS
 
 
 def nearest_points(rings, places):
@@ -194,7 +218,7 @@ def effective_areas(vectors, pinned):
     steradians. `vectors` is the ring without its closing repeat; it is taken as a loop.
 
     Each point's value is at least that of the one dropped before it, so keeping everything at or
-    above a threshold gives nested levels. Pinned points and the last three are never dropped.
+    above a threshold only adds points as the threshold falls. Pinned points and the last three are never dropped.
     """
     count = len(vectors)
     before = [(i - 1) % count for i in range(count)]
@@ -232,31 +256,41 @@ def effective_areas(vectors, pinned):
 
 
 def chunk_ring(ring, keep, always=()):
-    """The ring's drawn points as [lon, lat, level], cut into chunks that share their ends.
+    """The ring's drawn points as [lon, lat, step down from FULL_ZOOM], cut into chunks that share
+    their ends.
 
     The two points farthest apart, so a long thin island keeps its length, and the points in
-    `always` are drawn from the ring's first level. A chunk may only end on a point
-    every level of the ring draws; where two such points are too far apart for one chunk, a point
-    between them is pinned, a chunk ends there, and the ring is simplified again.
+    `always` appear with the ring. A chunk may only end on a point that appears with the ring;
+    where two such points are too far apart for one chunk, a point between them is pinned, a chunk
+    ends there, and the ring is simplified again.
     """
     vectors = [vector(point) for point in ring[:-1]]
     count = len(vectors)
-    first = ring_level(vectors + vectors[:1], keep)
     closed = vectors + vectors[:1]
-    features = [level["featureKm"] for level in LEVELS[:-1]]
-    features.append(finest_feature_km(closed, is_near(closed, keep, KEEP_KM)))
-    thresholds = [(feature / EARTH_KM) ** 2 / 2 for feature in features]
-    always = {index % count for index in always} | farthest_apart(vectors)
+    finest = finest_feature_km(closed, is_near(closed, keep, KEEP_KM))
+    least = (finest / EARTH_KM) ** 2 / 2
+    ends_apart = sorted(farthest_apart(vectors))
+    across = angle(vectors[ends_apart[0]], vectors[ends_apart[-1]])
+    always = {index % count for index in always} | set(ends_apart)
+
+    def step_of_point(area):
+        if area < least:
+            return None
+        feature = math.sqrt(2 * area) * EARTH_KM
+        return step_from(FEATURE_KM * FULL_ZOOM / feature) if feature else ZOOM_STEPS
+
     between = set()
     while True:
         areas = effective_areas(vectors, always | between)
-        levels = [next((max(first, level) for level, least in enumerate(thresholds) if area >= least), None)
-                  for area in areas]
+        own = [step_of_point(area) for area in areas]
+        first = island_step(ring, own, across)
+        # Nothing appears before its ring does.
+        steps = [None if step is None else max(step, first) for step in own]
         # The ring is written from its most prominent point, so no tip is held as an end.
-        start = max((i for i in range(count) if levels[i] == first), key=lambda i: (areas[i], -i))
+        start = max((i for i in range(count) if steps[i] == first), key=lambda i: (areas[i], -i))
         drawn = [(start + step) % count for step in range(count)
-                 if levels[(start + step) % count] is not None] + [start]
-        ends = [position for position, i in enumerate(drawn) if levels[i] == first]
+                 if steps[(start + step) % count] is not None] + [start]
+        ends = [position for position, i in enumerate(drawn) if steps[i] == first]
         added = set()
         for a, b in zip(ends, ends[1:]):
             if b - a >= CHUNK_POINTS:
@@ -266,7 +300,7 @@ def chunk_ring(ring, keep, always=()):
         if not added:
             break
         between |= added
-    points = [[round(ring[i][0], 2), round(ring[i][1], 2), levels[i]] for i in drawn]
+    points = [[round(ring[i][0], 2), round(ring[i][1], 2), ZOOM_STEPS - steps[i]] for i in drawn]
     chunks, position = [], 0
     while position < len(points) - 1:
         window = [end for end in ends if position < end < position + CHUNK_POINTS]
@@ -293,7 +327,7 @@ def build(sources, keep, output):
     rings = sorted(chunk_ring(ring, places, nearest.get(number, ())) for number, ring in enumerate(joined))
     data = {"source": "Natural Earth ne_10m_coastline and ne_10m_minor_islands_coastline v5.1.2"
                       " (public domain)",
-            "scale": "10m", "levels": LEVELS,
+            "scale": "10m", "detail": DETAIL,
             "lines": [chunk for ring in rings for chunk in ring]}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(data, separators=(",", ":")) + "\n")

@@ -1,40 +1,55 @@
 import Foundation
 
-/// A point of the coast and the lowest level of detail that draws it.
+/// A point of the coast and the zoom it first appears at.
 public struct CoastlinePoint: Codable, Equatable, Sendable {
     public var place: LatLon
-    public var level: Int
+    public var appearZoom: Double
 
-    public init(_ place: LatLon, level: Int) {
+    public init(_ place: LatLon, appearZoom: Double) {
         self.place = place
-        self.level = level
+        self.appearZoom = appearZoom
     }
 }
 
-/// A short run of coast, ready to draw: its points at each level as unit vectors, worked out once,
-/// and a circle on the globe that holds them all (Systems Detail 16.6).
+/// A short run of coast, ready to draw: its points as unit vectors, worked out once, the zoom each
+/// appears at, and a circle on the globe that holds them all.
 public struct CoastlineChunk: Codable, Equatable, Sendable {
-    /// Levels 0, 1 and 2.
-    static let levelCount = 3
-
-    private let pointsByLevel: [[Vector3]]
+    private let vectors: [Vector3]
+    private let zooms: [Double]
+    /// The zoom the chunk's island appears at: its earliest point's. Below the fade, nothing of it
+    /// is drawn.
+    public let appearZoom: Double
+    /// From this zoom every point is drawn.
+    private let fullZoom: Double
     public let middle: Vector3
     /// The angle from `middle` to the farthest point, in radians.
     public let radius: Double
 
     public init(_ points: [CoastlinePoint]) {
-        let vectors = points.map { (vector: $0.place.unitVector, level: $0.level) }
-        pointsByLevel = (0..<Self.levelCount).map { level in
-            vectors.filter { $0.level <= level }.map(\.vector)
-        }
-        let middle = vectors.reduce(Vector3(x: 0, y: 0, z: 0)) { $0 + $1.vector }.normalized
+        let vectors = points.map(\.place.unitVector)
+        self.vectors = vectors
+        zooms = points.map(\.appearZoom)
+        appearZoom = zooms.min() ?? .infinity
+        fullZoom = zooms.max() ?? .infinity
+        let middle = vectors.reduce(Vector3(x: 0, y: 0, z: 0), +).normalized
         self.middle = middle
-        radius = vectors.map { middle.angle(to: $0.vector) }.max() ?? 0
+        radius = vectors.map { middle.angle(to: $0) }.max() ?? 0
     }
 
-    /// The points this level draws: its own and those of the coarser levels.
-    public func points(atLevel level: Int) -> [Vector3] {
-        pointsByLevel[min(max(level, 0), Self.levelCount - 1)]
+    /// The points drawn at this zoom: those that have appeared. An island still fading in has the
+    /// points it will appear with, so it is never drawn with fewer.
+    public func points(atZoom zoom: Double) -> [Vector3] {
+        let upTo = max(zoom, appearZoom)
+        // The whole chunk is handed over as it is, without a copy.
+        guard upTo < fullZoom else { return vectors }
+        return vectors.indices.filter { zooms[$0] <= upTo }.map { vectors[$0] }
+    }
+
+    /// From 0 to 1 over a factor of `fadeFactor` in zoom, ending where the island appears.
+    public func opacity(atZoom zoom: Double, fadeFactor: Double) -> Double {
+        if zoom >= appearZoom { return 1 }
+        if zoom * fadeFactor <= appearZoom { return 0 }
+        return log(zoom * fadeFactor / appearZoom) / log(fadeFactor)
     }
 
     /// Whether the circle can show: some of it is on the near side, and its middle, projected, is
@@ -51,30 +66,38 @@ public struct CoastlineChunk: Codable, Equatable, Sendable {
     }
 }
 
-/// The whole coast, in chunks, with the zoom each level of detail starts at.
+/// What to draw of one chunk.
+public struct CoastlineLine: Codable, Equatable, Sendable {
+    public var points: [Vector3]
+    /// Below 1 only while its island fades in.
+    public var opacity: Double
+
+    public init(points: [Vector3], opacity: Double) {
+        self.points = points
+        self.opacity = opacity
+    }
+}
+
+/// The whole coast, in chunks, with the factor of zoom an island fades in over.
 public struct Coastline: Codable, Equatable, Sendable {
-    public var minZooms: [Double]
+    public var fadeFactor: Double
     public var chunks: [CoastlineChunk]
 
-    public init(minZooms: [Double], chunks: [CoastlineChunk]) {
-        self.minZooms = minZooms
+    public init(fadeFactor: Double, chunks: [CoastlineChunk]) {
+        self.fadeFactor = fadeFactor
         self.chunks = chunks
     }
 
-    /// The finest level that has started by this zoom.
-    public func level(forZoom zoom: Double) -> Int {
-        minZooms.lastIndex { $0 <= zoom } ?? 0
-    }
-
-    /// The lines to draw for this view: the level for the zoom, and only the chunks that can show.
-    public func visibleLines(camera: GlobeCamera, viewport: GlobeViewport) -> [[Vector3]] {
-        let level = level(forZoom: camera.zoom)
+    /// The lines to draw for this view: of each chunk that has appeared and can show, the points
+    /// that have appeared.
+    public func visibleLines(camera: GlobeCamera, viewport: GlobeViewport) -> [CoastlineLine] {
         let axes = OrthographicProjection(centre: camera.centre).axes
         return chunks.compactMap { chunk in
-            let points = chunk.points(atLevel: level)
-            guard !points.isEmpty, chunk.canTouchScreen(axes, viewport: viewport, zoom: camera.zoom)
+            // The cheap question first: most chunks of a wide view have nothing to draw yet.
+            let opacity = chunk.opacity(atZoom: camera.zoom, fadeFactor: fadeFactor)
+            guard opacity > 0, chunk.canTouchScreen(axes, viewport: viewport, zoom: camera.zoom)
             else { return nil }
-            return points
+            return CoastlineLine(points: chunk.points(atZoom: camera.zoom), opacity: opacity)
         }
     }
 }
@@ -83,28 +106,36 @@ public struct Coastline: Codable, Equatable, Sendable {
 public struct CoastlineFile: Decodable, Sendable {
     public let coastline: Coastline
 
-    private struct Level: Decodable {
-        var minZoom: Double
+    private struct Detail: Decodable {
+        var fullZoom: Double
+        var zoomSteps: Int
+        var fadeFactor: Double
     }
 
     private enum CodingKeys: String, CodingKey {
-        case levels, lines
+        case detail, lines
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let levels = try container.decode([Level].self, forKey: .levels)
+        let detail = try container.decode(Detail.self, forKey: .detail)
         let lines = try container.decode([[[Double]]].self, forKey: .lines)
+        // A point's third value counts steps down from the full zoom to zoom 1, in equal ratios.
+        let zooms = (0...max(detail.zoomSteps, 1)).map { step in
+            pow(detail.fullZoom, Double(detail.zoomSteps - step) / Double(max(detail.zoomSteps, 1)))
+        }
         let chunks = try lines.map { line in
             CoastlineChunk(try line.map { point in
-                // Each point is [lon, lat, level].
-                guard point.count == 3 else {
+                // Each point is [lon, lat, step].
+                guard point.count == 3, let zoom = Int(exactly: point[2]).flatMap({ step in
+                    zooms.indices.contains(step) ? zooms[step] : nil
+                }) else {
                     throw DecodingError.dataCorruptedError(
-                        forKey: .lines, in: container, debugDescription: "a point is not [lon, lat, level]")
+                        forKey: .lines, in: container, debugDescription: "a point is not [lon, lat, step]")
                 }
-                return CoastlinePoint(LatLon(latDeg: point[1], lonDeg: point[0]), level: Int(point[2]))
+                return CoastlinePoint(LatLon(latDeg: point[1], lonDeg: point[0]), appearZoom: zoom)
             })
         }
-        coastline = Coastline(minZooms: levels.map(\.minZoom), chunks: chunks)
+        coastline = Coastline(fadeFactor: detail.fadeFactor, chunks: chunks)
     }
 }

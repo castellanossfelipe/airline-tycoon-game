@@ -12,7 +12,7 @@ enum Coastlines {
               let file = try? JSONDecoder().decode(CoastlineFile.self, from: data)
         else {
             assertionFailure("coastlines.json is missing from the app or unreadable")
-            return Coastline(minZooms: [], chunks: [])
+            return Coastline(fadeFactor: 1, chunks: [])
         }
         return file.coastline
     }

@@ -35,9 +35,14 @@ public enum StressScene {
     private static let columns = 5
     private static let rows = 8
 
-    /// Every label place of one view, those on the far side too.
+    /// Every label place of one view. At zoom 1 the globe turns right round, so a second copy of
+    /// the grid sits half way round it: 80 places, of which at least 55 are seen at any moment.
     public static func sceneLabelPlaces(for camera: GlobeCamera, in viewport: GlobeViewport) -> [LatLon] {
-        labelPlaces(for: camera, in: viewport)
+        let places = labelPlaces(for: camera, in: viewport)
+        guard camera.zoom == 1 else { return places }
+        return places + places.map {
+            LatLon(latDeg: $0.latDeg, lonDeg: remainder($0.lonDeg + 180, 360))
+        }
     }
 
     /// Places for the labels of one view, worked out once when it is chosen, so that they then turn

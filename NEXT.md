@@ -1,4 +1,4 @@
-S0.6 Coastline detail (issue #15) done. Next slice: S0.2c (issue #3).
+S0.2c on branch `s0.2c-g0`, checkpoint 1 (core green): next is the app side (themes, stress scene, controls, HUD), after Felipe picks the 1x/4x/10x view centres. No failing test.
 
 ## Later
 

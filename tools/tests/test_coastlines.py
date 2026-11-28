@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import os
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,8 @@ import build_coastlines
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "App/Resources/World/coastlines.json"
 KEEP = ROOT / "data/coast_keep.csv"
+# What the JBGeo tests expect of the culling rule: exported from here, never edited by hand.
+FIXTURE = ROOT / "Packages/JBCore/Tests/Fixtures/coastline_views.json"
 
 EARTH_KM = 6371
 LEVELS = [{"minZoom": 0, "toleranceDeg": 0.15},
@@ -420,6 +423,41 @@ def test_worst_view_stays_within_the_point_budget(level, zoom):
     count, lat, lon = worst_view(load()["lines"], level, zoom)
     print(f"level {level}: worst view {count} points, centre {lat} {lon}")
     assert count <= 16_000  # [tune]
+
+
+# (latitude, longitude, zoom) of the views the Swift rule is checked on. The first three are the
+# worst views of the three levels; then Norway, the switches between levels, the antimeridian, the
+# poles and the closest zoom.
+WORST_VIEWS = [(70, 90, 1), (80, 25, 3), (60, -65, 6)]
+FIXTURE_VIEWS = WORST_VIEWS + [
+    (65, 10, 6), (40, -40, 1), (40.7, -74, 2.99), (40.7, -74, 3), (40.7, -74, 5.99), (40.7, -74, 6),
+    (-16, 180, 4), (90, 0, 3), (-90, 0, 1), (19.28, 166.64, 10)]
+
+
+def drawn_in_view(lines, circles, lat, lon, zoom):
+    """The level drawn at this zoom, and how many chunks and points of it the view strokes."""
+    level = max(i for i, spec in enumerate(load()["levels"]) if spec["minZoom"] <= zoom)
+    counts = [sum(point[2] <= level for point in line) for line in lines]
+    drawn = [count for circle_of_chunk, count in zip(circles, counts)
+             if count and can_touch_screen(circle_of_chunk, lon, lat, zoom)]
+    return {"lat": lat, "lon": lon, "zoom": zoom, "level": level,
+            "chunks": len(drawn), "points": sum(drawn)}
+
+
+def test_culling_fixture_is_current():
+    """Run with EXPORT_FIXTURES=1 to write the fixture after the coastline or the rule changes."""
+    lines = load()["lines"]
+    circles = [bounding_circle(line) for line in lines]
+    views = [drawn_in_view(lines, circles, *view) for view in FIXTURE_VIEWS]
+    for level, ((lat, lon, zoom), view) in enumerate(zip(WORST_VIEWS, views)):
+        assert worst_view(lines, level, zoom) == (view["points"], lat, lon)
+    expected = {"note": "Exported by tools/tests/test_coastlines.py. Never edit by hand.",
+                "width": 390, "height": 844, "globeRadius": 390 / 2 - 8, "views": views}
+    if os.environ.get("EXPORT_FIXTURES"):
+        FIXTURE.parent.mkdir(parents=True, exist_ok=True)
+        FIXTURE.write_text(json.dumps(expected, indent=1) + "\n")
+    assert FIXTURE.exists(), "export it with EXPORT_FIXTURES=1"
+    assert json.loads(FIXTURE.read_text()) == expected
 
 
 def test_file_is_under_2_mb():

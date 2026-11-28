@@ -1,0 +1,112 @@
+{
+ "note": "Exported by tools/tests/test_coastlines.py. Never edit by hand.",
+ "width": 390,
+ "height": 844,
+ "globeRadius": 187.0,
+ "views": [
+  {
+   "lat": 70,
+   "lon": 90,
+   "zoom": 1,
+   "level": 0,
+   "chunks": 1016,
+   "points": 7778
+  },
+  {
+   "lat": 80,
+   "lon": 25,
+   "zoom": 3,
+   "level": 1,
+   "chunks": 1178,
+   "points": 13910
+  },
+  {
+   "lat": 60,
+   "lon": -65,
+   "zoom": 6,
+   "level": 2,
+   "chunks": 610,
+   "points": 13050
+  },
+  {
+   "lat": 65,
+   "lon": 10,
+   "zoom": 6,
+   "level": 2,
+   "chunks": 1094,
+   "points": 12113
+  },
+  {
+   "lat": 40,
+   "lon": -40,
+   "zoom": 1,
+   "level": 0,
+   "chunks": 814,
+   "points": 6446
+  },
+  {
+   "lat": 40.7,
+   "lon": -74,
+   "zoom": 2.99,
+   "level": 0,
+   "chunks": 377,
+   "points": 3049
+  },
+  {
+   "lat": 40.7,
+   "lon": -74,
+   "zoom": 3,
+   "level": 1,
+   "chunks": 887,
+   "points": 10691
+  },
+  {
+   "lat": 40.7,
+   "lon": -74,
+   "zoom": 5.99,
+   "level": 1,
+   "chunks": 268,
+   "points": 2804
+  },
+  {
+   "lat": 40.7,
+   "lon": -74,
+   "zoom": 6,
+   "level": 2,
+   "chunks": 599,
+   "points": 7033
+  },
+  {
+   "lat": -16,
+   "lon": 180,
+   "zoom": 4,
+   "level": 1,
+   "chunks": 111,
+   "points": 861
+  },
+  {
+   "lat": 90,
+   "lon": 0,
+   "zoom": 3,
+   "level": 1,
+   "chunks": 1042,
+   "points": 12785
+  },
+  {
+   "lat": -90,
+   "lon": 0,
+   "zoom": 1,
+   "level": 0,
+   "chunks": 383,
+   "points": 2957
+  },
+  {
+   "lat": 19.28,
+   "lon": 166.64,
+   "zoom": 10,
+   "level": 2,
+   "chunks": 56,
+   "points": 228
+  }
+ ]
+}

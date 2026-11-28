@@ -28,3 +28,25 @@ public struct OrthographicProjection: Codable, Equatable, Sendable {
         ProjectedPoint(x: v.dot(centre.eastVector), y: v.dot(centre.northVector), depth: v.dot(centre.unitVector))
     }
 }
+
+/// The view's three axes in globe coordinates, worked out once to project many points: the same
+/// projection as `OrthographicProjection`, without the trigonometry for each point.
+public struct OrthographicAxes: Codable, Equatable, Sendable {
+    public let right: Vector3
+    public let up: Vector3
+    public let towards: Vector3
+
+    public init(centre: LatLon) {
+        right = centre.eastVector
+        up = centre.northVector
+        towards = centre.unitVector
+    }
+
+    public func project(_ v: Vector3) -> ProjectedPoint {
+        ProjectedPoint(x: v.dot(right), y: v.dot(up), depth: v.dot(towards))
+    }
+}
+
+extension OrthographicProjection {
+    public var axes: OrthographicAxes { OrthographicAxes(centre: centre) }
+}

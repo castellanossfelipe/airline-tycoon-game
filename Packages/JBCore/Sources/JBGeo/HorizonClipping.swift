@@ -1,4 +1,10 @@
 extension OrthographicProjection {
+    public func visiblePieces(of line: [Vector3]) -> [[ProjectedPoint]] {
+        axes.visiblePieces(of: line)
+    }
+}
+
+extension OrthographicAxes {
     /// The parts of a polyline on the near side, projected. A piece that is cut ends on the limb.
     public func visiblePieces(of line: [Vector3]) -> [[ProjectedPoint]] {
         guard line.count >= 2 else { return [] }

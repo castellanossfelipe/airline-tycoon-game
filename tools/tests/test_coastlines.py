@@ -19,6 +19,23 @@ EARTH_KM = 6371
 LEVELS = [{"minZoom": 0, "featureKm": 30},
           {"minZoom": 3, "featureKm": 14},
           {"minZoom": 6, "featureKm": 5}]
+# At the finest level a small ring keeps finer features, and the islands about a keep place keep
+# every point of the source.
+SMALL_ISLAND_KM = 50
+SMALL_ISLAND_FEATURE_KM = 2
+KEEP_ALL_POINTS_KM = 200
+
+
+def feature_km(level, across_km, near_keep):
+    """The smallest feature a level keeps of a ring this size; 0 is every point."""
+    if level == 2:
+        if near_keep and across_km <= KEEP_ALL_POINTS_KM:
+            return 0
+        if near_keep or across_km < SMALL_ISLAND_KM:
+            return SMALL_ISLAND_FEATURE_KM
+    return LEVELS[level]["featureKm"]
+
+
 # How far any source point may be from its level's line: a guard against losing whole stretches
 # of coast, not a promise of accuracy. Farthest on 28 Nov 2026: 194, 195 and 87 km (long inlets,
 # river mouths and fjords).
@@ -257,26 +274,94 @@ def ragged_ring_with_inlets():
     return ring + [ring[0]]
 
 
-@pytest.mark.parametrize("level", [0, 1, 2])
-def test_no_spike_at_any_level(tmp_path, level):
-    source = ragged_ring_with_inlets()
+def ragged_island(across_km, count, keep_free_lon=10):
+    """A ragged island about `across_km` wide, its points more than rounding apart."""
+    ring = []
+    for i in range(count):
+        t = 2 * math.pi * i / count
+        radius = math.degrees(across_km / 2 / EARTH_KM) * (1 + 0.06 * math.sin(7 * t) + 0.04 * math.sin(17 * t))
+        ring.append([keep_free_lon + radius * math.cos(t), radius * math.sin(t)])
+    return ring + [ring[0]]
+
+
+def assert_no_spikes(tmp_path, source, level, across_km, keep=()):
     # Areas are measured where the points were before rounding.
     exact = {(round(lon, 2), round(lat, 2)): vector(lon, lat) for lon, lat in source}
-    lines = json.loads(build(tmp_path, [source]).read_text())["lines"]
+    lines = json.loads(build(tmp_path, [source], keep=keep).read_text())["lines"]
     chunk_ends = {tuple(line[end][:2]) for line in lines for end in (0, -1)}
     ends = farthest_pair([vector(lon, lat) for lon, lat in source])[:2]
     ring_ends = {point for point, where in exact.items() if where in ends}
     assert len(ring_ends) == 2
     [coast] = coasts(lines)
     line = at_level(coast, level)
-    smallest = LEVELS[level]["featureKm"] ** 2 / 2
-    checked = 0
+    smallest = feature_km(level, across_km, bool(keep)) ** 2 / 2
+    areas = []
     for a, point, b in zip(line, line[1:], line[2:]):
         if point in chunk_ends or point in ring_ends:
             continue
-        assert weighted_area_km2(exact[a], exact[point], exact[b]) >= smallest, point
-        checked += 1
-    assert checked > 20
+        areas.append(weighted_area_km2(exact[a], exact[point], exact[b]))
+        assert areas[-1] >= smallest, point
+    return areas
+
+
+@pytest.mark.parametrize("level", [0, 1, 2])
+def test_no_spike_at_any_level(tmp_path, level):
+    assert len(assert_no_spikes(tmp_path, ragged_ring_with_inlets(), level, across_km=1500)) > 20
+
+
+@pytest.mark.parametrize("level", [1, 2])
+def test_no_spike_on_a_small_island(tmp_path, level):
+    areas = assert_no_spikes(tmp_path, ragged_island(40, 60), level, across_km=40)
+    assert len(areas) > 3
+    if level == 2:
+        # Finer than the 5 km a large ring keeps.
+        assert min(areas) < LEVELS[2]["featureKm"] ** 2 / 2
+
+
+def test_the_build_and_the_tests_share_the_finest_level_rule():
+    assert (build_coastlines.SMALL_ISLAND_KM, build_coastlines.SMALL_ISLAND_FEATURE_KM,
+            build_coastlines.KEEP_ALL_POINTS_KM) == (SMALL_ISLAND_KM, SMALL_ISLAND_FEATURE_KM, KEEP_ALL_POINTS_KM)
+
+
+@pytest.mark.parametrize("across_km, count", [(40, 60), (150, 200)])
+def test_an_island_near_a_keep_place_keeps_every_point(tmp_path, across_km, count):
+    source = ragged_island(across_km, count)
+    [coast] = built_coasts(tmp_path, [source], keep=[(10, 0)] if across_km < 60 else [source[0]])
+    assert {tuple(p) for p in at_level(coast, 2)} == {(round(lon, 2), round(lat, 2)) for lon, lat in source}
+
+
+def test_a_keep_place_island_over_200_km_keeps_2_km_features(tmp_path):
+    source = ragged_island(260, 350)
+    [coast] = built_coasts(tmp_path, [source], keep=[source[0]])
+    assert len(at_level(coast, 2)) < len(source)
+    areas = assert_no_spikes(tmp_path, source, 2, across_km=260, keep=[source[0]])
+    assert len(areas) > 20
+    assert min(areas) < LEVELS[2]["featureKm"] ** 2 / 2
+
+
+def distinct(points):
+    return len({tuple(point) for point in points})
+
+
+def test_islands_of_10_to_30_km_have_a_shape_at_level_2():
+    counts = []
+    for ring, chunks in source_rings():
+        if 10 <= length_km(ring) < 30:
+            coast = chunks[0] + [point for chunk in chunks[1:] for point in chunk[1:]]
+            counts.append(distinct(at_level(coast, 2)))
+    assert len(counts) > 1_000
+    # A few have little more than this in the source itself. On 28 Nov 2026: fewest 3, and 13 of
+    # 1,817 under 5.
+    assert min(counts) >= 3
+    assert sum(count < 5 for count in counts) <= len(counts) / 100
+
+
+def test_bermuda_has_a_shape_at_level_2():
+    def span_of(coast):
+        return min(km_between(keep_places()["Bermuda"], point[:2]) for point in coast)
+
+    bermuda = max((c for c in coasts(load()["lines"]) if span_of(c) < 10), key=len)
+    assert distinct(at_level(bermuda, 2)) >= 30
 
 
 @functools.cache
@@ -355,7 +440,7 @@ def test_new_ireland_keeps_its_length_at_level_0():
     assert length_km(at_level(coast, 0)) >= 0.99 * length_km(source)
 
 
-@pytest.mark.parametrize("across_km, level", [(101, 0), (99, 1), (30.5, 1), (29.5, 2)])
+@pytest.mark.parametrize("across_km, level", [(66, 0), (64, 1), (30.5, 1), (29.5, 2)])
 def test_small_islands_are_left_out_of_the_coarse_levels(tmp_path, across_km, level):
     [coast] = built_coasts(tmp_path, [circle(-40, 30, across_km)])
     assert lowest_level(coast) == level
@@ -551,8 +636,8 @@ def test_stroked_point_rule_never_drops_a_point_on_screen(zoom):
 
 # Each level at the lowest zoom it is seen at: level 0 from the whole globe, zoom 1.
 # 12,000 is still the target, to be settled on the phone. 16,000 is a regression guard.
-# Worst views on 28 Nov 2026: level 0 6,026 (70N 165E), level 1 7,207 (80N 25E),
-# level 2 11,297 (60N 65W).
+# Worst views on 28 Nov 2026: level 0 6,511 (70N 175E), level 1 7,207 (80N 25E),
+# level 2 13,683 (60N 10E).
 @pytest.mark.parametrize("level, zoom", [(0, 1), (1, 3), (2, 6)])
 def test_worst_view_stays_within_the_point_budget(level, zoom):
     count, lat, lon = worst_view(load()["lines"], level, zoom)
@@ -563,7 +648,7 @@ def test_worst_view_stays_within_the_point_budget(level, zoom):
 # (latitude, longitude, zoom) of the views the Swift rule is checked on. The first three are the
 # worst views of the three levels; then Norway, the switches between levels, the antimeridian, the
 # poles and the closest zoom.
-WORST_VIEWS = [(70, 165, 1), (80, 25, 3), (60, -65, 6)]
+WORST_VIEWS = [(70, 175, 1), (80, 25, 3), (60, 10, 6)]
 FIXTURE_VIEWS = WORST_VIEWS + [
     (65, 10, 6), (40, -40, 1), (40.7, -74, 2.99), (40.7, -74, 3), (40.7, -74, 5.99), (40.7, -74, 6),
     (-16, 180, 4), (90, 0, 3), (-90, 0, 1), (19.28, 166.64, 10)]

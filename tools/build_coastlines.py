@@ -30,8 +30,15 @@ LEVELS = [{"minZoom": 0, "featureKm": 30},
 # How much a sharp tip is discounted and a straight run favoured, as in Mapshaper. [tune]
 SHARP_WEIGHT = 0.7
 # The smallest island each level draws, in km across; the last level draws them all. [tune]
-SMALLEST_KM = [100, 30, 0]
+SMALLEST_KM = [65, 30, 0]
 KEEP_KM = 30
+# The finest level does not treat every ring alike, or small islands thinner than its feature size
+# turn to spikes. A ring under SMALL_ISLAND_KM across keeps features of SMALL_ISLAND_FEATURE_KM.
+# A ring near a keep place keeps every source point if under KEEP_ALL_POINTS_KM across, and
+# features of SMALL_ISLAND_FEATURE_KM if larger. [tune]
+SMALL_ISLAND_KM = 50
+SMALL_ISLAND_FEATURE_KM = 2
+KEEP_ALL_POINTS_KM = 200
 CHUNK_POINTS = 64
 # Pieces of one coast end this close together. At the antimeridian they do not meet exactly.
 JOIN_KM = 1
@@ -127,6 +134,15 @@ def ring_level(vectors, keep):
     if is_near(vectors, keep, KEEP_KM):
         return 0
     return next(level for level, km in enumerate(SMALLEST_KM) if km == 0 or is_across(vectors, km))
+
+
+def finest_feature_km(vectors, near_keep):
+    """The smallest feature the finest level keeps of this ring; 0 is every point."""
+    if near_keep and not is_across(vectors, KEEP_ALL_POINTS_KM):
+        return 0
+    if near_keep or not is_across(vectors, SMALL_ISLAND_KM):
+        return SMALL_ISLAND_FEATURE_KM
+    return LEVELS[-1]["featureKm"]
 
 
 def nearest_points(rings, places):
@@ -226,7 +242,10 @@ def chunk_ring(ring, keep, always=()):
     vectors = [vector(point) for point in ring[:-1]]
     count = len(vectors)
     first = ring_level(vectors + vectors[:1], keep)
-    thresholds = [(level["featureKm"] / EARTH_KM) ** 2 / 2 for level in LEVELS]
+    closed = vectors + vectors[:1]
+    features = [level["featureKm"] for level in LEVELS[:-1]]
+    features.append(finest_feature_km(closed, is_near(closed, keep, KEEP_KM)))
+    thresholds = [(feature / EARTH_KM) ** 2 / 2 for feature in features]
     always = {index % count for index in always} | farthest_apart(vectors)
     between = set()
     while True:

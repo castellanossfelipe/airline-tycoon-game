@@ -12,7 +12,25 @@ public enum StressScene {
         }
     }
 
-    public static let arcs: [Arc] = []
+    /// New York to London first; then arcs over the antimeridian, near a pole and over 10,000 km,
+    /// with several through the places the views look at.
+    public static let arcs: [Arc] = {
+        func place(_ latDeg: Double, _ lonDeg: Double) -> LatLon { LatLon(latDeg: latDeg, lonDeg: lonDeg) }
+        let newYork = place(40.71, -74.01), london = place(51.51, -0.13), oslo = place(59.91, 10.75)
+        let reykjavik = place(64.15, -21.94), tokyo = place(35.68, 139.69), sydney = place(-33.87, 151.21)
+        let anchorage = place(61.22, -149.9), honolulu = place(21.31, -157.86), cairo = place(30.04, 31.24)
+        let johannesburg = place(-26.2, 28.05), buenosAires = place(-34.6, -58.38), moscow = place(55.76, 37.62)
+        let losAngeles = place(34.05, -118.24), bombay = place(19.08, 72.88), auckland = place(-36.85, 174.76)
+        let pairs = [
+            (newYork, london), (newYork, oslo), (newYork, reykjavik), (newYork, buenosAires),
+            (newYork, losAngeles), (newYork, tokyo), (newYork, johannesburg),
+            (london, johannesburg), (london, sydney), (london, bombay),
+            (oslo, anchorage), (oslo, tokyo), (oslo, cairo), (reykjavik, moscow),
+            (tokyo, honolulu), (sydney, honolulu), (auckland, losAngeles),
+            (anchorage, tokyo), (cairo, bombay), (buenosAires, auckland),
+        ]
+        return pairs.map { Arc(from: $0.0, to: $0.1) }
+    }()
 
     private static let columns = 5
     private static let rows = 8

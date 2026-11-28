@@ -13,7 +13,7 @@ struct GlobeScene: Equatable, Sendable {
         var radiusKm: Double
     }
 
-    var coastlines: [[LatLon]]
+    var coastlines: Coastline
     var arcs: [Arc] = []
     var rings: [Ring] = []
 }

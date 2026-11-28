@@ -1,1 +1,1 @@
-S0.6 (issue #15) task 3 built on branch s0.6-coast, not merged. Next: Felipe's phone test in Release; then set GlobeView.showsFrameStats to false before any merge.
+S0.6 (issue #15) task 1b (weighted Visvalingam) done on branch s0.6-coast, not merged. Next: Felipe's phone check and the island-ends decision; then set GlobeView.showsFrameStats to false before any merge.

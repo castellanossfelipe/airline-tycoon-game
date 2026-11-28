@@ -15,11 +15,13 @@ KEEP = ROOT / "data/coast_keep.csv"
 FIXTURE = ROOT / "Packages/JBCore/Tests/Fixtures/coastline_views.json"
 
 EARTH_KM = 6371
-LEVELS = [{"minZoom": 0, "toleranceDeg": 0.15},
-          {"minZoom": 3, "toleranceDeg": 0.05},
-          {"minZoom": 6, "toleranceDeg": 0.02}]
-# The most that rounding both coordinates to 2 decimals can move a point.
-ROUNDING_DEG = math.hypot(0.005, 0.005)
+LEVELS = [{"minZoom": 0, "featureKm": 30},
+          {"minZoom": 3, "featureKm": 14},
+          {"minZoom": 6, "featureKm": 5}]
+# How far any source point may be from its level's line: a guard against losing whole stretches
+# of coast, not a promise of accuracy. Farthest on 28 Nov 2026: 276 km (an end of New Ireland),
+# 195 km and 87 km (long river mouths and fjords).
+FARTHEST_KM = [300, 220, 100]
 
 
 def load():
@@ -207,17 +209,89 @@ def test_levels_are_nested():
 
 # What each level keeps.
 
-@pytest.mark.parametrize("latitude", [0, 65], ids=["equator", "north"])
-def test_each_level_stays_within_its_tolerance_of_the_source(tmp_path, latitude):
-    source = circle(10, latitude, 900, count=2000, wiggle_deg=0.3, waves=12)
-    [coast] = built_coasts(tmp_path, [source])
-    counts = []
-    for level, spec in enumerate(LEVELS):
-        line = [vector(*p) for p in at_level(coast, level)]
-        limit = math.radians(spec["toleranceDeg"] + ROUNDING_DEG)
-        assert max(angle_to_line(vector(*p), line) for p in source) <= limit
-        counts.append(len(line))
-    assert counts[0] < counts[1] < counts[2] < len(source)
+def weighted_area_km2(a, point, b):
+    """The area of the triangle a point makes with its neighbours, weighted as Mapshaper does:
+    down to 0.3 of itself at a sharp tip, up to 1.7 where the line runs straight."""
+    u = tuple(x - y for x, y in zip(a, point))
+    v = tuple(x - y for x, y in zip(b, point))
+    lengths = math.sqrt(dot(u, u) * dot(v, v))
+    cosine = dot(u, v) / lengths if lengths else 1
+    area = math.sqrt(dot(cross(u, v), cross(u, v))) / 2
+    return area * (1 - 0.7 * cosine) * EARTH_KM ** 2
+
+
+def ragged_ring_with_inlets():
+    """An island about 1,500 km across with a ragged coast and narrow, deep inlets."""
+    ring = []
+    for i in range(3000):
+        t = 2 * math.pi * i / 3000
+        radius = 6.7 + 0.25 * math.sin(23 * t) + 0.06 * math.sin(211 * t) + 0.02 * math.sin(997 * t)
+        if i % 250 in (100, 101):
+            radius -= 0.8
+        ring.append([10 + radius * math.cos(t) / math.cos(math.radians(20)), 20 + radius * math.sin(t)])
+    return ring + [ring[0]]
+
+
+@pytest.mark.parametrize("level", [0, 1, 2])
+def test_no_spike_at_any_level(tmp_path, level):
+    source = ragged_ring_with_inlets()
+    # Areas are measured where the points were before rounding.
+    exact = {(round(lon, 2), round(lat, 2)): vector(lon, lat) for lon, lat in source}
+    lines = json.loads(build(tmp_path, [source]).read_text())["lines"]
+    chunk_ends = {tuple(line[end][:2]) for line in lines for end in (0, -1)}
+    [coast] = coasts(lines)
+    line = at_level(coast, level)
+    smallest = LEVELS[level]["featureKm"] ** 2 / 2
+    checked = 0
+    for a, point, b in zip(line, line[1:], line[2:]):
+        if point in chunk_ends:
+            continue
+        assert weighted_area_km2(exact[a], exact[point], exact[b]) >= smallest, point
+        checked += 1
+    assert checked > 20
+
+
+def source_rings():
+    """The real source, joined and chunked ring by ring, as the build does it."""
+    sources = [build_coastlines.CACHE / name for name in build_coastlines.SOURCES]
+    assert all(path.exists() for path in sources), "run tools/build_coastlines.py to fetch the source"
+    lines = [[tuple(p) for p in feature["geometry"]["coordinates"]]
+             for path in sources for feature in json.loads(path.read_text())["features"]]
+    rings = build_coastlines.join(lines)
+    places = build_coastlines.read_keep(KEEP)
+    nearest = build_coastlines.nearest_points(rings, places)
+    return [(ring, build_coastlines.chunk_ring(ring, places, nearest.get(number, ())))
+            for number, ring in enumerate(rings)]
+
+
+def is_within(points, line, limit):
+    """Whether every point is within the angle `limit` of the line. Segments are filed in cubes
+    of space, so each point is measured only against those that could be close enough."""
+    size = 2 * math.sin(limit / 2)
+    cubes = {}
+    for a, b in zip(line, line[1:]):
+        spans = [range(math.floor((min(a[i], b[i]) - size) / size),
+                       math.floor((max(a[i], b[i]) + size) / size) + 1) for i in range(3)]
+        for x in spans[0]:
+            for y in spans[1]:
+                for z in spans[2]:
+                    cubes.setdefault((x, y, z), []).append((a, b))
+    return all(any(angle_to_segment(p, a, b) <= limit
+                   for a, b in cubes.get(tuple(math.floor(value / size) for value in p), ()))
+               for p in points)
+
+
+def test_no_source_point_is_far_from_its_level():
+    rings = source_rings()
+    # These are the rings of the committed file.
+    assert [chunk for chunks in sorted(chunks for _, chunks in rings) for chunk in chunks] == load()["lines"]
+    for ring, chunks in rings:
+        coast = chunks[0] + [point for chunk in chunks[1:] for point in chunk[1:]]
+        source = [vector(*point) for point in ring]
+        for level in range(lowest_level(coast), 3):
+            line = [vector(*point) for point in at_level(coast, level)]
+            limit = FARTHEST_KM[level] / EARTH_KM
+            assert is_within(source, line, limit), (level, ring[0])
 
 
 @pytest.mark.parametrize("across_km, level", [(51, 0), (49, 1), (10.5, 1), (9.5, 2)])
@@ -416,8 +490,8 @@ def test_stroked_point_rule_never_drops_a_point_on_screen(zoom):
 
 # Each level at the lowest zoom it is seen at: level 0 from the whole globe, zoom 1.
 # 12,000 is still the target, to be settled on the phone. 16,000 is a regression guard.
-# Worst views on 28 Nov 2026: level 0 7,778 (70N 90E), level 1 13,910 (80N 25E),
-# level 2 13,050 (60N 65W).
+# Worst views on 28 Nov 2026: level 0 6,697 (70N 175E), level 1 9,255 (80N 25E),
+# level 2 10,980 (60N 65W).
 @pytest.mark.parametrize("level, zoom", [(0, 1), (1, 3), (2, 6)])
 def test_worst_view_stays_within_the_point_budget(level, zoom):
     count, lat, lon = worst_view(load()["lines"], level, zoom)
@@ -428,7 +502,7 @@ def test_worst_view_stays_within_the_point_budget(level, zoom):
 # (latitude, longitude, zoom) of the views the Swift rule is checked on. The first three are the
 # worst views of the three levels; then Norway, the switches between levels, the antimeridian, the
 # poles and the closest zoom.
-WORST_VIEWS = [(70, 90, 1), (80, 25, 3), (60, -65, 6)]
+WORST_VIEWS = [(70, 175, 1), (80, 25, 3), (60, -65, 6)]
 FIXTURE_VIEWS = WORST_VIEWS + [
     (65, 10, 6), (40, -40, 1), (40.7, -74, 2.99), (40.7, -74, 3), (40.7, -74, 5.99), (40.7, -74, 6),
     (-16, 180, 4), (90, 0, 3), (-90, 0, 1), (19.28, 166.64, 10)]

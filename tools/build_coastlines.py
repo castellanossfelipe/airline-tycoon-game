@@ -2,9 +2,12 @@
 """Build App/Resources/World/coastlines.json from Natural Earth. Standard library only.
 
 Three nested levels of detail (Systems Detail 16.6): every point carries the lowest level that
-draws it. Sizes and tolerances are angles on the sphere, not flat longitude and latitude.
+draws it. Points are dropped by weighted Visvalingam: smallest triangle with its neighbours first,
+sharp tips counting for less, so narrow inlets and headlands go instead of drawing as hairlines.
+Sizes are measured on the sphere, not in flat longitude and latitude.
 """
 import csv
+import heapq
 import json
 import math
 import urllib.request
@@ -19,10 +22,13 @@ KEEP = ROOT / "data/coast_keep.csv"
 OUTPUT = ROOT / "App/Resources/World/coastlines.json"
 
 EARTH_KM = 6371
-# The zoom each level is drawn from, up to the next, and how far its coast may stray. [tune]
-LEVELS = [{"minZoom": 0, "toleranceDeg": 0.15},
-          {"minZoom": 3, "toleranceDeg": 0.05},
-          {"minZoom": 6, "toleranceDeg": 0.02}]
+# The zoom each level is drawn from, up to the next, and the smallest feature of the coast it
+# keeps: a point stays if its weighted triangle is at least half that length squared. [tune]
+LEVELS = [{"minZoom": 0, "featureKm": 30},
+          {"minZoom": 3, "featureKm": 14},
+          {"minZoom": 6, "featureKm": 5}]
+# How much a sharp tip is discounted and a straight run favoured, as in Mapshaper. [tune]
+SHARP_WEIGHT = 0.7
 # The smallest island each level draws, in km across; the last level draws them all. [tune]
 SMALLEST_KM = [50, 10, 0]
 KEEP_KM = 30
@@ -64,13 +70,6 @@ def distances_to_segment(vectors, a, b):
             if x * ax + y * ay + z * az >= 0 and x * bx + y * by + z * bz >= 0
             else min(angle((x, y, z), a), angle((x, y, z), b))
             for x, y, z in vectors]
-
-
-def farthest(vectors, start, end, a, b):
-    """The index strictly between `start` and `end` farthest from segment a-b, and its angle."""
-    distances = distances_to_segment(vectors[start + 1:end], a, b)
-    distance = max(distances)
-    return start + 1 + distances.index(distance), distance
 
 
 def join(lines):
@@ -145,67 +144,87 @@ def nearest_points(rings, places):
     return found
 
 
-def simplify(vectors, first, anchors):
-    """The lowest level that draws each point of a ring, None for points no level draws.
+def effective_areas(vectors, pinned):
+    """For each point of a ring, the weighted area it must be dropped at (Visvalingam), in
+    steradians. `vectors` is the ring without its closing repeat; it is taken as a loop.
 
-    The anchors are drawn from the ring's first level, `first`. Between them each level adds the
-    points it needs to stay within its tolerance, so the levels are nested.
+    Each point's value is at least that of the one dropped before it, so keeping everything at or
+    above a threshold gives nested levels. Pinned points and the last three are never dropped.
     """
-    levels = [None] * len(vectors)
-    for index in anchors:
-        levels[index] = first
-    for level in range(first, len(LEVELS)):
-        tolerance = math.radians(LEVELS[level]["toleranceDeg"])
-        kept = [index for index, value in enumerate(levels) if value is not None]
-        spans = list(zip(kept, kept[1:]))
-        while spans:
-            start, end = spans.pop()
-            if end - start < 2:
-                continue
-            index, distance = farthest(vectors, start, end, vectors[start], vectors[end])
-            if distance > tolerance:
-                levels[index] = level
-                spans += [(start, index), (index, end)]
-    return levels
+    count = len(vectors)
+    before = [(i - 1) % count for i in range(count)]
+    after = [(i + 1) % count for i in range(count)]
 
+    def weighted_area(i):
+        (ax, ay, az), (x, y, z), (bx, by, bz) = vectors[before[i]], vectors[i], vectors[after[i]]
+        u = (ax - x, ay - y, az - z)
+        v = (bx - x, by - y, bz - z)
+        lengths = math.sqrt(dot(u, u) * dot(v, v))
+        cosine = dot(u, v) / lengths if lengths else 1
+        normal = cross(u, v)
+        return math.sqrt(dot(normal, normal)) / 2 * (1 - SHARP_WEIGHT * cosine)
 
-def anchors_of(vectors):
-    """Four positions that make a ring: the ends, the point farthest from them, and the point
-    farthest from the line between those two."""
-    last = len(vectors) - 1
-    opposite = max(range(1, last), key=lambda i: angle(vectors[0], vectors[i]))
-    anchors = {0, opposite, last}
-    sides = [farthest(vectors, start, end, vectors[0], vectors[opposite])
-             for start, end in ((0, opposite), (opposite, last)) if end - start > 1]
-    if sides:
-        anchors.add(max(sides, key=lambda side: side[1])[0])
-    return anchors
+    current = [math.inf if i in pinned else weighted_area(i) for i in range(count)]
+    waiting = [(area, i) for i, area in enumerate(current) if area < math.inf]
+    heapq.heapify(waiting)
+    effective = [math.inf] * count
+    left, last = count, 0.0
+    while waiting and left > 3:
+        area, i = heapq.heappop(waiting)
+        # Entries that a neighbour's removal has overtaken are skipped.
+        if effective[i] < math.inf or area != current[i]:
+            continue
+        last = max(last, area)
+        effective[i] = last
+        left -= 1
+        a, b = before[i], after[i]
+        after[a], before[b] = b, a
+        for neighbour in (a, b):
+            if neighbour not in pinned:
+                current[neighbour] = weighted_area(neighbour)
+                heapq.heappush(waiting, (current[neighbour], neighbour))
+    return effective
 
 
 def chunk_ring(ring, keep, always=()):
     """The ring's drawn points as [lon, lat, level], cut into chunks that share their ends.
 
-    A chunk may only end on a point every level of the ring draws. Where two such points are too
-    far apart for one chunk, another anchor goes between them and the ring is simplified again.
+    The points in `always` are drawn from the ring's first level. A chunk may only end on a point
+    every level of the ring draws; where two such points are too far apart for one chunk, a point
+    between them is pinned, a chunk ends there, and the ring is simplified again.
     """
-    vectors = [vector(point) for point in ring]
-    first = ring_level(vectors, keep)
-    # The points in `always` are drawn from the ring's first level, like the other anchors.
-    anchors = anchors_of(vectors) | set(always)
+    vectors = [vector(point) for point in ring[:-1]]
+    count = len(vectors)
+    first = ring_level(vectors + vectors[:1], keep)
+    thresholds = [(level["featureKm"] / EARTH_KM) ** 2 / 2 for level in LEVELS]
+    always = {index % count for index in always}
+    between = set()
     while True:
-        levels = simplify(vectors, first, anchors)
-        drawn = [index for index, level in enumerate(levels) if level is not None]
-        ends = [position for position, index in enumerate(drawn) if levels[index] == first]
-        added = {drawn[(a + b) // 2] for a, b in zip(ends, ends[1:]) if b - a >= CHUNK_POINTS}
+        areas = effective_areas(vectors, always | between)
+        levels = [next((max(first, level) for level, least in enumerate(thresholds) if area >= least), None)
+                  for area in areas]
+        # The ring is written from its most prominent point, so no tip is held as an end.
+        start = max((i for i in range(count) if levels[i] == first), key=lambda i: (areas[i], -i))
+        drawn = [(start + step) % count for step in range(count)
+                 if levels[(start + step) % count] is not None] + [start]
+        ends = [position for position, i in enumerate(drawn) if levels[i] == first]
+        added = set()
+        for a, b in zip(ends, ends[1:]):
+            if b - a >= CHUNK_POINTS:
+                # The most prominent point in the middle half of the gap.
+                quarter = (b - a) // 4
+                added.add(max(drawn[a + quarter:b - quarter], key=lambda i: areas[i]))
         if not added:
             break
-        anchors |= added
+        between |= added
     points = [[round(ring[i][0], 2), round(ring[i][1], 2), levels[i]] for i in drawn]
-    chunks, start = [], 0
-    while start < len(points) - 1:
-        end = max(position for position in ends if start < position < start + CHUNK_POINTS)
-        chunks.append(points[start:end + 1])
-        start = end
+    chunks, position = [], 0
+    while position < len(points) - 1:
+        window = [end for end in ends if position < end < position + CHUNK_POINTS]
+        # A pinned point has to be a chunk's end, not lie inside one.
+        end = next((end for end in window if drawn[end] in between), window[-1])
+        chunks.append(points[position:end + 1])
+        position = end
     return chunks
 
 

@@ -144,6 +144,35 @@ def nearest_points(rings, places):
     return found
 
 
+def farthest_apart(vectors):
+    """The indices of the two points of a ring farthest from each other.
+
+    Neighbouring points are taken in blocks, each inside a circle. Two blocks are compared point
+    by point only if their circles reach farther apart than the best pair found so far.
+    """
+    blocks = []
+    for start in range(0, len(vectors), 64):
+        part = vectors[start:start + 64]
+        total = tuple(sum(v[axis] for v in part) for axis in range(3))
+        length = math.sqrt(dot(total, total))
+        middle = tuple(value / length for value in total) if length else part[0]
+        blocks.append((middle, max(angle(middle, v) for v in part), start, part))
+    pairs = sorted(((angle(a[0], b[0]) + a[1] + b[1], i, j)
+                    for i, a in enumerate(blocks) for j, b in enumerate(blocks[i:], i)), reverse=True)
+    best, found = -1.0, (0, 0)
+    for reach, i, j in pairs:
+        if reach <= best:
+            break
+        for first, (x, y, z) in enumerate(blocks[i][3], blocks[i][2]):
+            # The smallest dot product is the widest angle.
+            dots = [x * u + y * v + z * w for u, v, w in blocks[j][3]]
+            second = dots.index(min(dots))
+            apart = angle((x, y, z), blocks[j][3][second])
+            if apart > best:
+                best, found = apart, (first, blocks[j][2] + second)
+    return set(found)
+
+
 def effective_areas(vectors, pinned):
     """For each point of a ring, the weighted area it must be dropped at (Visvalingam), in
     steradians. `vectors` is the ring without its closing repeat; it is taken as a loop.
@@ -189,7 +218,8 @@ def effective_areas(vectors, pinned):
 def chunk_ring(ring, keep, always=()):
     """The ring's drawn points as [lon, lat, level], cut into chunks that share their ends.
 
-    The points in `always` are drawn from the ring's first level. A chunk may only end on a point
+    The two points farthest apart, so a long thin island keeps its length, and the points in
+    `always` are drawn from the ring's first level. A chunk may only end on a point
     every level of the ring draws; where two such points are too far apart for one chunk, a point
     between them is pinned, a chunk ends there, and the ring is simplified again.
     """
@@ -197,7 +227,7 @@ def chunk_ring(ring, keep, always=()):
     count = len(vectors)
     first = ring_level(vectors + vectors[:1], keep)
     thresholds = [(level["featureKm"] / EARTH_KM) ** 2 / 2 for level in LEVELS]
-    always = {index % count for index in always}
+    always = {index % count for index in always} | farthest_apart(vectors)
     between = set()
     while True:
         areas = effective_areas(vectors, always | between)

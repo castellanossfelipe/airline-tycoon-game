@@ -1,4 +1,5 @@
 import csv
+import functools
 import json
 import math
 import os
@@ -19,8 +20,8 @@ LEVELS = [{"minZoom": 0, "featureKm": 30},
           {"minZoom": 3, "featureKm": 14},
           {"minZoom": 6, "featureKm": 5}]
 # How far any source point may be from its level's line: a guard against losing whole stretches
-# of coast, not a promise of accuracy. Farthest on 28 Nov 2026: 276 km (an end of New Ireland),
-# 195 km and 87 km (long river mouths and fjords).
+# of coast, not a promise of accuracy. Farthest on 28 Nov 2026: 194, 195 and 87 km (long inlets,
+# river mouths and fjords).
 FARTHEST_KM = [300, 220, 100]
 
 
@@ -62,6 +63,30 @@ def angle_to_segment(p, a, b):
 
 def angle_to_line(p, line):
     return min(angle_to_segment(p, a, b) for a, b in zip(line, line[1:]))
+
+
+def farthest_pair(vectors):
+    """The two points farthest apart, and the angle between them. Points go in blocks of
+    neighbours, and two blocks are compared only if they could hold a wider pair."""
+    blocks = []
+    for start in range(0, len(vectors), 64):
+        part = vectors[start:start + 64]
+        total = [sum(v[axis] for v in part) for axis in range(3)]
+        length = math.sqrt(dot(total, total))
+        middle = tuple(value / length for value in total) if length else part[0]
+        blocks.append((middle, max(angle(middle, v) for v in part), part))
+    pairs = sorted(((angle(a[0], b[0]) + a[1] + b[1], i, j)
+                    for i, a in enumerate(blocks) for j, b in enumerate(blocks[i:], i)), reverse=True)
+    best = (0.0, vectors[0], vectors[0])
+    for reach, i, j in pairs:
+        if reach <= best[0]:
+            break
+        for v in blocks[i][2]:
+            w = min(blocks[j][2], key=lambda other: dot(v, other))
+            apart = angle(v, w)
+            if apart > best[0]:
+                best = (apart, v, w)
+    return best[1], best[2], best[0]
 
 
 def km_between(a, b):
@@ -239,18 +264,22 @@ def test_no_spike_at_any_level(tmp_path, level):
     exact = {(round(lon, 2), round(lat, 2)): vector(lon, lat) for lon, lat in source}
     lines = json.loads(build(tmp_path, [source]).read_text())["lines"]
     chunk_ends = {tuple(line[end][:2]) for line in lines for end in (0, -1)}
+    ends = farthest_pair([vector(lon, lat) for lon, lat in source])[:2]
+    ring_ends = {point for point, where in exact.items() if where in ends}
+    assert len(ring_ends) == 2
     [coast] = coasts(lines)
     line = at_level(coast, level)
     smallest = LEVELS[level]["featureKm"] ** 2 / 2
     checked = 0
     for a, point, b in zip(line, line[1:], line[2:]):
-        if point in chunk_ends:
+        if point in chunk_ends or point in ring_ends:
             continue
         assert weighted_area_km2(exact[a], exact[point], exact[b]) >= smallest, point
         checked += 1
     assert checked > 20
 
 
+@functools.cache
 def source_rings():
     """The real source, joined and chunked ring by ring, as the build does it."""
     sources = [build_coastlines.CACHE / name for name in build_coastlines.SOURCES]
@@ -292,6 +321,38 @@ def test_no_source_point_is_far_from_its_level():
             line = [vector(*point) for point in at_level(coast, level)]
             limit = FARTHEST_KM[level] / EARTH_KM
             assert is_within(source, line, limit), (level, ring[0])
+
+
+# Rounding can move a point 0.8 km, so on an island under this size it alone could take off 30%.
+SMALLEST_MEASURED_KM = 6
+
+
+def length_km(points):
+    return farthest_pair([vector(*point) for point in points])[2] * EARTH_KM
+
+
+def test_no_island_is_drawn_under_70_percent_of_its_length():
+    measured = 0
+    for ring, chunks in source_rings():
+        full = length_km(ring)
+        if full < SMALLEST_MEASURED_KM:
+            continue
+        coast = chunks[0] + [point for chunk in chunks[1:] for point in chunk[1:]]
+        for level in range(lowest_level(coast), 3):
+            assert length_km(at_level(coast, level)) >= 0.7 * full, (level, ring[0])
+        measured += 1
+    assert measured > 1_000
+
+
+def test_new_ireland_keeps_its_length_at_level_0():
+    def is_new_ireland(points):
+        return (all(150.5 <= p[0] <= 153.2 and -5 <= p[1] <= -2.4 for p in points)
+                and length_km([p[:2] for p in points]) > 200)
+
+    [(source, _)] = [(ring, chunks) for ring, chunks in source_rings() if is_new_ireland(ring)]
+    [coast] = [c for c in coasts(load()["lines"]) if is_new_ireland(c)]
+    assert lowest_level(coast) == 0
+    assert length_km(at_level(coast, 0)) >= 0.99 * length_km(source)
 
 
 @pytest.mark.parametrize("across_km, level", [(51, 0), (49, 1), (10.5, 1), (9.5, 2)])
@@ -490,8 +551,8 @@ def test_stroked_point_rule_never_drops_a_point_on_screen(zoom):
 
 # Each level at the lowest zoom it is seen at: level 0 from the whole globe, zoom 1.
 # 12,000 is still the target, to be settled on the phone. 16,000 is a regression guard.
-# Worst views on 28 Nov 2026: level 0 6,697 (70N 175E), level 1 9,255 (80N 25E),
-# level 2 10,980 (60N 65W).
+# Worst views on 28 Nov 2026: level 0 6,928 (70N 175E), level 1 9,468 (80N 25E),
+# level 2 11,297 (60N 65W).
 @pytest.mark.parametrize("level, zoom", [(0, 1), (1, 3), (2, 6)])
 def test_worst_view_stays_within_the_point_budget(level, zoom):
     count, lat, lon = worst_view(load()["lines"], level, zoom)

@@ -1,6 +1,6 @@
 # Just Beyond – Era 3 Systems Detail
 
-Draft 2 · 25 Nov 2026 (26 Nov: `maxStops` is a playtest setting, 5.1 and 14; **27 Nov: this doc is now master for numbers**, and the number conflicts with the Balance Sheet are settled; 16.1 globe gestures; **28 Nov: 16.2–16.5, a legible globe and entering an airport**; Screens and 14 updated to match; **28 Nov, later: 16.6 coastline detail; gesture zoom to 10 (16.1, 16.5); 2.2 land mask source; globe radius 187 pt (16.2, 18)**; **28 Nov, evening: 16.1 as phone-tuned: slide zoom cut, coast ends at 20 pt/s, a vertical drag always reaches the pole**; **28 Nov, night: 16.6 rewritten after the phone test: continuous coastline detail, islands appear by size**) · Companion to the Era 3 Crossroads Spec. The Spec says *what* each system is and *why*; this doc says **exactly how it behaves**, so it can be coded and tested. The Software Design doc says how it's built.
+Draft 2 · 28 Nov 2026 · Companion to the Era 3 Crossroads Spec. The Spec says *what* each system is and *why*; this doc says **exactly how it behaves**, so it can be coded and tested. The Software Design doc says how it's built. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 
 **How to read the numbers**
 

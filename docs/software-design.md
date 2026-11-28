@@ -1,6 +1,6 @@
 # Just Beyond – Software Design (Era 3 test rollout)
 
-Draft 7 · 28 Nov 2026 (coastline detail as built, continuous by zoom: 6, 8, 9; globe gestures as built and phone-tuned: 8; earlier on 28 Nov: coastline detail by zoom and gesture zoom to 10: 3, 6, 8, 9; globe legibility and the airport view: 4, 6, 8, 9, 12; earlier, 27 Nov: globe projection and camera in JBGeo; coastlines format; test iPhone named; globe gestures, 8) · For Felipe and Claude Sonnet while coding. Built on a free Apple Account until late M7 (Development Plan 8). **What the game does** is in the GDD, the Era 3 Crossroads Spec and the **Era 3 Systems Detail** (formulas). **What gets built when** is in the Development Plan. This doc is **how it's built**. Copy it into the repo as `docs/software-design.md`; the repo copy is what Sonnet reads.
+Draft 7 · 28 Nov 2026 · For Felipe and Claude Sonnet while coding. Built on a free Apple Account until late M7 (Development Plan 8). **What the game does** is in the GDD, the Era 3 Crossroads Spec and the **Era 3 Systems Detail** (formulas). **What gets built when** is in the Development Plan. This doc is **how it's built**. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 
 ---
 

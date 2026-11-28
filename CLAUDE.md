@@ -9,6 +9,11 @@ A light airline tycoon for iPhone on the real globe, Era 3 (1946–57) first. So
 - `NEXT.md`: where the last session stopped.
 Read only the sections the task points to.
 
+## Design docs
+- `docs/` is the master copy of these three docs; Opus maintains them (Development Plan 1.10).
+- Don't edit them unless I ask. If I do, make targeted edits only: never rewrite or regenerate a whole doc, and never add a changelog to a header.
+- If code you built differs from a doc, tell me; don't change the doc to match.
+
 ## Architecture (non-negotiable)
 - `Packages/JBCore` is the functional core: pure Swift value types and functions.
   - Never import SwiftUI, UIKit or RealityKit there.

@@ -1,6 +1,6 @@
 # Just Beyond – Development Plan (Era 3 test rollout)
 
-Draft 8 · 28 Nov 2026 (S0.6 done: continuous coastline detail, reshaped after the phone test; Later gains four items. Earlier on 28 Nov: S0.5 phone-tuned: the one-finger slide zoom was cut, the coast ends at 20 pt/s, a vertical drag always reaches the pole; Later gains a one-thumb zoom out. Earlier on 28 Nov: S0.6 Coastline detail, built before S0.2c so G0 measures the real coastline; G0 stress scene at 10x zoom and the densest view; about 281 hours. Earlier on 28 Nov: S1.6 Legible globe; S4.5 Inside the airport; labels in the G0 stress scene. Earlier, 27 Nov: G0 measurement; S0.2 tasks; globe math in JBGeo; S0.5 globe feel; S1.5 drags from the selected airport) · Solo developer, working when there's time, coding with Claude Sonnet, designing with Claude Opus, on a free Apple Account until late M7 (section 8). **Replaces Draft 1** (the phase plan), keeping its ground rules and art approach. How the code is built is in the **Software Design** doc; exact behaviours are in the **Era 3 Systems Detail**. Copy this doc into the repo as `docs/development-plan.md`.
+Draft 8 · 28 Nov 2026 · Solo developer, working when there's time, coding with Claude Sonnet, designing with Claude Opus, on a free Apple Account until late M7 (section 8). **Replaces Draft 1** (the phase plan), keeping its ground rules and art approach. How the code is built is in the **Software Design** doc; exact behaviours are in the **Era 3 Systems Detail**. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 
 **Scope of this rollout:** from an empty repo to an **external TestFlight of Era 3 on the whole globe** (gate G3). Weekly challenges with Game Center, the timelapse, the App Store page and launch come after this plan. Everything through M6, and M7's challenges and accessibility work, is built and tested with a free Apple Account; the paid membership is bought after S7.3, before S7.2, S7.4 and gate G3 (section 8).
 
@@ -73,7 +73,7 @@ A GitHub Projects board with four columns: **Later**, **Next** (shaped, ready), 
 
 ### 1.6 Cool-down after each milestone (1–2 sessions)
 
-No new features. Fix the bugs in Later that matter; refactor what hurt; update the docs from what you learned (a behaviour that differs from the Systems Detail is either a bug or a doc change, decided on purpose); write ADRs; regenerate fixtures; reshape the next milestone's slices. **Refresh the repo's `docs/` snapshots:** Opus hands over each project doc that changed since the last refresh (Systems Detail, Development Plan, Software Design), with the snapshot line redated, and you commit them as `docs: refresh snapshots`. (Decided 27 Nov 2026; at the M1 cool-down, revisit whether the repo should become the master copy, synced into the project.)
+No new features. Fix the bugs in Later that matter; refactor what hurt; update the docs from what you learned (a behaviour that differs from the Systems Detail is either a bug or a doc change, decided on purpose); write ADRs; regenerate fixtures; reshape the next milestone's slices. There is no snapshot step: the repo's `docs/` is the master copy of the Systems Detail, the Development Plan and the Software Design (1.10).
 
 ### 1.7 Every ~5 sessions: a 15-minute review
 
@@ -93,6 +93,16 @@ Look at the board. Hours spent against appetites. Is the next slice still the ri
 - [ ] If the behaviour differs from the Systems Detail, the doc is updated or a bug is filed.
 - [ ] `NEXT.md` points to the next slice.
 
+### 1.10 Where the docs live
+
+Decided 28 Nov 2026; replaces the snapshot refreshes of 27 Nov.
+
+- **The repo is master** for `docs/development-plan.md`, `docs/software-design.md` and `docs/systems-detail.md`. The project holds only a short pointer to each.
+- **The project is master** for the GDD, the Era 3 Crossroads Spec, Airports, Milestones & Rewards and the Research & Model Findings.
+- **Opus edits the repo docs** in a session with the repo attached: it proposes the exact edit, and after your OK applies it as a small find-and-replace and commits `docs: <what changed>` to `main`. It never rewrites a whole doc.
+- **No changelog in the header.** Each doc's first line is just its draft and date; git history is the change log. Decisions keep their "Decided <date>" notes in the text.
+- **Sonnet doesn't edit design docs** unless you ask, and then only with targeted edits, never a full rewrite.
+
 ---
 
 ## 2. Working with Sonnet and Opus
@@ -108,7 +118,7 @@ For each task:
 
 **Rules for Sonnet** (also in `CLAUDE.md`): never edit a test or fixture to make code pass without asking; nothing in JBCore imports SwiftUI or UIKit, reads the clock, uses `random()` or touches files; no new dependencies; one task per conversation (clear between tasks); use Plan mode for anything touching more than three files.
 
-**Opus designs** (here, in the project): shaping new slices, design questions, reviewing a slice's approach before a big build, reading bot reports and tuning, and every doc change. Opus proposes each doc edit and applies it after your OK. If something changes the GDD, it goes through the project first.
+**Opus designs** (in the project, with the repo attached for its three docs, 1.10): shaping new slices, design questions, reviewing a slice's approach before a big build, reading bot reports and tuning, and every doc change. Opus proposes each doc edit and applies it after your OK. If something changes the GDD, it goes through the project first.
 
 ---
 

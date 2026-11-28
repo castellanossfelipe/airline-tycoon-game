@@ -2,6 +2,18 @@ import Foundation
 
 /// What gate G0's stress scene puts on the globe. Temporary: goes away at S0.4.
 public enum StressScene {
+    public struct Arc: Codable, Equatable, Sendable {
+        public var from: LatLon
+        public var to: LatLon
+
+        public init(from: LatLon, to: LatLon) {
+            self.from = from
+            self.to = to
+        }
+    }
+
+    public static let arcs: [Arc] = []
+
     private static let columns = 5
     private static let rows = 8
 

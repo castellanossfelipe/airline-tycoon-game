@@ -14,6 +14,30 @@ private let views: [GlobeCamera] = [
 ]
 
 struct StressSceneTests {
+    @Test func stressSceneHasTwentyArcs() {
+        #expect(StressScene.arcs.count == 20)
+    }
+
+    @Test func aStressArcCrossesTheAntimeridian() {
+        #expect(StressScene.arcs.contains { arc in
+            let longitudes = GreatCircle.arc(from: arc.from, to: arc.to).map { LatLon($0).lonDeg }
+            // A jump of more than half way round between neighbours is the line at 180°.
+            return zip(longitudes, longitudes.dropFirst()).contains { abs($0 - $1) > 180 }
+        })
+    }
+
+    @Test func aStressArcRunsNearAPole() {
+        #expect(StressScene.arcs.contains { arc in
+            GreatCircle.arc(from: arc.from, to: arc.to).contains { abs(LatLon($0).latDeg) > 75 }
+        })
+    }
+
+    @Test func aStressArcIsOverTenThousandKilometres() {
+        #expect(StressScene.arcs.contains { arc in
+            angle(arc.from.unitVector, arc.to.unitVector) * Earth.radiusKm > 10_000
+        })
+    }
+
     @Test(arguments: views)
     func everyStressLabelStartsOnScreen(camera: GlobeCamera) {
         let places = StressScene.labelPlaces(for: camera, in: viewport)

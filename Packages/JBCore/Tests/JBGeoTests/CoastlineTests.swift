@@ -186,3 +186,25 @@ private struct Fixture: Decodable {
         #expect(drawn.reduce(0) { $0 + $1.count } == view.points, name)
     }
 }
+
+/// A circle 28° wide has an arc about 0.5% longer than the straight line across it. On the real
+/// coast the chunks are too small for that to change a count, so this one is made big.
+@Test func cullingUsesStraightLineRadiusNotArcLength() {
+    let radius = 28.0 * .pi / 180
+    let straight = 2 * sin(radius / 2)
+    let zoom = 6.0
+    // Half the screen's width, in globe radii: a middle this far out and no more is on screen.
+    let edge = phone.width / 2 / (phone.globeRadius * zoom)
+
+    /// A chunk about a place on the equator whose projected middle is `beyond` past the screen's side.
+    func wide(beyond: Double) -> CoastlineChunk {
+        let lon = asin(edge + beyond) * 180 / .pi
+        return chunk([(28, lon), (0, lon + 28), (-28, lon), (0, lon - 28)])
+    }
+
+    let between = wide(beyond: (straight + radius) / 2)
+    #expect(abs(between.radius - radius) < 1e-9)
+    #expect(lines([between], lat: 0, lon: 0, zoom: zoom).isEmpty)
+    // Just within the straight-line radius it is kept.
+    #expect(lines([wide(beyond: straight - 0.0005)], lat: 0, lon: 0, zoom: zoom).count == 1)
+}

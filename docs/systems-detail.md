@@ -1,8 +1,6 @@
-> **Snapshot of the Project doc "Just Beyond – Era 3 Systems Detail", dated 28 Nov 2026.** The Project is the source of truth. Edit it there, then re-copy here (refresh at each milestone cool-down).
-
 # Just Beyond – Era 3 Systems Detail
 
-Draft 2 · 25 Nov 2026 (26 Nov: `maxStops` is a playtest setting, 5.1 and 14; **27 Nov: this doc is now master for numbers**, and the number conflicts with the Balance Sheet are settled; 16.1 globe gestures; **28 Nov: 16.2–16.5, a legible globe and entering an airport**; Screens and 14 updated to match; **28 Nov, later: 16.6 coastline detail; gesture zoom to 10 (16.1, 16.5); 2.2 land mask source; globe radius 187 pt (16.2, 18)**; **28 Nov, evening: 16.1 as phone-tuned: slide zoom cut, coast ends at 20 pt/s, a vertical drag always reaches the pole**) · Companion to the Era 3 Crossroads Spec. The Spec says *what* each system is and *why*; this doc says **exactly how it behaves**, so it can be coded and tested. The Software Design doc says how it's built.
+Draft 2 · 25 Nov 2026 (26 Nov: `maxStops` is a playtest setting, 5.1 and 14; **27 Nov: this doc is now master for numbers**, and the number conflicts with the Balance Sheet are settled; 16.1 globe gestures; **28 Nov: 16.2–16.5, a legible globe and entering an airport**; Screens and 14 updated to match; **28 Nov, later: 16.6 coastline detail; gesture zoom to 10 (16.1, 16.5); 2.2 land mask source; globe radius 187 pt (16.2, 18)**; **28 Nov, evening: 16.1 as phone-tuned: slide zoom cut, coast ends at 20 pt/s, a vertical drag always reaches the pole**; **28 Nov, night: 16.6 rewritten after the phone test: continuous coastline detail, islands appear by size**) · Companion to the Era 3 Crossroads Spec. The Spec says *what* each system is and *why*; this doc says **exactly how it behaves**, so it can be coded and tested. The Software Design doc says how it's built.
 
 **How to read the numbers**
 
@@ -596,7 +594,7 @@ Decided 28 Nov 2026 (Development Plan S1.6). **The globe draws what you're doing
 | Airport selected | It, its routes, the cities they reach | — | Other routes at 40% [tune] |
 | Planning (a plane at the selected airport) | Cities with outbound margin ≥ 0 (4.1) | **Just beyond**: margin from −25% to 0 [tune], or blocked only by the band (4.3), named with the gap ("+340 km", "band"); at most 3, smallest gap first [tune] | Far: still drawn and tappable, never named |
 
-1. **Dots.** Every curated airport always has a dot: 4 pt, shrinking to 2.5 pt at zoom 1 [tune]. A regional town is drawn only if it is at least 28 pt [tune] from every dot already drawn (curated first, then towns by population), so towns appear sooner over empty oceans than in crowded Europe.
+1. **Dots.** Every curated airport always has a dot: 4 pt, shrinking to 2.5 pt at zoom 1 [tune]. A regional town is drawn only if it is at least 28 pt [tune] from every dot already drawn (curated first, then towns by population), so towns appear sooner over empty oceans than in crowded Europe. At wide zoom an airport's island may be too small to draw (16.6), so the dot is its only mark.
 2. **Names.** Candidates in order: the selected airport; the snap target while drawing (16.3); just beyond; your cities by passengers this year; the next history marker in view; gateways (G) by population; crossroads candidates (X); the rest by population; regional towns only from zoom 4 [tune]. Each tries four spots (right, left, above, below) and is placed if it overlaps no placed name, no higher-ranked dot, the card and the screen edge (4 pt padding [tune]). At most 12 names on screen [tune]. Points within 15° of the rim get no name [tune].
 3. **Stillness.** While the camera moves faster than 20 pt/s at the screen middle [tune], names are only removed (when they collide or leave the screen), never added. Below that speed the layout reruns and new names fade in over 0.12 s [tune]. A placed name keeps its spot unless it collides, so names never jitter.
 4. **Routes.** Lines that share a city fan apart by 2 pt [tune] over their first 20 pt, so a hub shows how many lines it has. The selected airport's routes draw bold.
@@ -626,7 +624,7 @@ Decided 28 Nov 2026 (Development Plan S4.5). **The airport is the globe's deepes
 1. **Way in.** Selecting an airport never enters it. The airport card has one button, **"Go to {city}"**, for any airport, served or not (so you can study an unserved runway before you fly there). It opens the airport view: the field plan in the top half, the airport card below.
 2. **First arrival.** The first time you press "Go to {city}" after the city becomes yours (your first route or charter landing there; your start city at the start of the game, 14), the full dive plays, about 1.6 s [tune]:
    - 0.00–0.50 s: a camera flight (16.4) to the airport at zoom 10 (about 1,330 km across the screen); other airports fade.
-   - 0.50–1.15 s: four nested square frames, labelled 1,000 km, 100 km, 10 km and 1 km, rush outward past the screen edge, each with a soft tick rising in pitch and a light haptic. The coastline fades to nothing by the 100 km frame, because the coastline data is visibly wrong at close range (at that scale even level 2's ~2 km accuracy is several points off, 16.6).
+   - 0.50–1.15 s: four nested square frames, labelled 1,000 km, 100 km, 10 km and 1 km, rush outward past the screen edge, each with a soft tick rising in pitch and a light haptic. The coastline fades to nothing by the 100 km frame, because the coastline data is visibly wrong at close range (at that scale even the finest detail, 5 km features, is several points off, 16.6).
    - 1.15–1.60 s: the runways draw themselves at true heading with their lengths; your plane lands on the plan (if none is based there yet, the first plane that served it); buildings, the name and the date stamp ("Gander · 1949") appear; a settling chord and one firmer haptic.
    Each city's first arrival plays once per save; the save records which cities have had theirs.
 3. **Every other visit:** no zoom. The airport view fades in over 0.2 s [tune]. Only what changed since your last visit animates: a runway extension draws onto the runway end, a pending choice appears as a dotted building outline, a newly based plane taxis in.
@@ -641,7 +639,7 @@ Decided 28 Nov 2026 (Development Plan S4.5). **The airport is the globe's deepes
 
 ### 16.6 Coastline detail
 
-Decided 28 Nov 2026 (Development Plan S0.6). **Real islands stay on the map at every zoom, and detail never costs frames.**
+Decided 28 Nov 2026 (Development Plan S0.6); **made continuous after the phone test the same night** (three fixed levels popped at zoom 3 and 6; Douglas-Peucker left hairline spikes). **Detail grows smoothly with zoom, an island appears once it is big enough to read, and detail never costs frames.**
 
 **What each zoom shows** (iPhone 13, globe radius 187 pt, 1 pt ≈ 0.166 mm):
 
@@ -655,22 +653,30 @@ Decided 28 Nov 2026 (Development Plan S0.6). **Real islands stay on the map at e
 At zoom 10 Long Island (6–9 pt wide) and Long Island Sound (1.5–9 pt) read clearly; Manhattan is a 1 pt sliver and the East River is under 0.3 pt, so anything that small belongs to the airport view (16.5). Picking needs zoom 2–3 (16.2); checking a tight gap against a coast or island needs zoom 6–8 (a 1% Dakota gap of 15 km is 0.4 pt at zoom 1 and 3.5 pt at zoom 8).
 
 1. **Source.** Natural Earth 10m coastline plus 10m minor islands coastline, v5.1.2 (public domain), built by `tools/build_coastlines.py` with the standard library only. 10m suits the screen scale to about zoom 20, so nothing finer is needed on the globe.
-2. **Three nested levels.** Each level's points are a subset of the next level's (simplified coarse to fine), so switching level never moves a point that stays.
+2. **Continuous detail.** The build simplifies with weighted Visvalingam (effective area, sharp angles weighted down by 0.7, Mapshaper's setting). Every point gets an effective area, which decides the zoom at which it first appears. A point is drawn when its feature is about 0.88 pt at the current zoom: 30 km at zoom 1, 10 km at zoom 3, 5 km at zoom 6 [tune]. Detail stops growing at zoom 6 (5 km features; about 0.9 pt at zoom 6, 1.5 pt at zoom 10). Because the areas are monotonic, the points drawn only grow as you zoom in: new points appear, none move or vanish, so nothing pops. The file stores each point as [lon, lat, step], where the step is 0 (zoom 6) to 19 (zoom 1), about 10% apart in zoom (a plain zoom number made the file 2.04 MB). Coordinates are stored to 2 decimals (~1.1 km, 0.33 pt at zoom 10).
+   *Why not Douglas-Peucker:* it keeps every narrow fjord tip as a hairline spike, which made Greenland and Norway look furry on the phone (28 Nov 2026); Mapshaper's guide says it "tends to introduce visible spikes" at high simplification, and recommends weighted Visvalingam for smoother lines.
+3. **Islands appear by size.** An island ring is drawn from the zoom at which it is about 3 pt across (its greatest great-circle distance between two points) and has at least 6 points (counting the closing repeat). Every island is drawn from zoom 6, whatever its size. It fades in over a factor of 1.2 in zoom, ending at that zoom, so it never pops. Built values [tune], zoom where an island starts to show and where it is fully there:
 
-   | Level | Drawn at zoom | Coast within | Islands kept |
-   | --- | --- | --- | --- |
-   | 0 | below 2.5 | 0.15° (~17 km) [tune] | 50 km across or more, plus any near a keep point (3) |
-   | 1 | 2.5 to below 6 | 0.05° (~5.5 km) [tune] | 10 km across or more, plus any near a keep point |
-   | 2 | 6 and up | 0.02° (~2.2 km) [tune] | every island |
+   | Island | Starts | Fully there |
+   | --- | --- | --- |
+   | Tenerife | 1.01 | 1.21 |
+   | Oahu | 1.22 | 1.46 |
+   | Guam | 1.77 | 2.13 |
+   | Nassau | 2.84 | 3.41 |
+   | Malta | 3.43 | 4.11 |
+   | Bermuda | 3.77 | 4.52 |
+   | Wake | 5.00 | 6.00 |
 
-   Each level's error is about 0.5 pt or less at its lowest zoom (0.65 pt at zoom 10). Coordinates are stored to 2 decimals (~1.1 km, 0.33 pt at zoom 10).
-3. **Keep points.** `data/coast_keep.csv` lists places whose island must draw at every level: Bermuda, Nassau, Guam, Wake, Midway, Canton, Johnston, Kwajalein, Tarawa, Iwo Jima, Ascension, Santa Maria, Lajes, Cocos and Malta. From S3.1 every curated airport is a keep point too. An island within 30 km of a keep point is kept at every level; at zoom 1 it shows as a 1 pt speck.
-4. **No island is erased.** Simplification never leaves an island ring with fewer than 4 points.
-5. **Culling.** Lines are split into chunks of at most 128 points, each with a bounding circle. A chunk is projected and drawn only if it can touch the screen (near side of the globe, inside the screen's cap). Level choice and culling are pure functions in JBGeo.
-6. **Budget.** At most 12,000 coastline points stroked in the worst view [tune], checked at build time over a grid of views (every 5°, each level at its lowest zoom). Measured 28 Nov 2026: worst views about 10,000–13,000 points (Norway and Europe just after a level switch), most views 2,000–8,000, against about 3,400 for today's 110m at zoom 1. If G0 misses with this, the globe draws one level coarser while the camera moves (under about 1.5 pt of change while moving).
-7. **The coastline is drawn only.** The rules use the land mask (2.2), never the coastlines.
+   Only islands over about 102 km are fully drawn at zoom 1. **Keep places get no exception:** at wide zoom the airport's dot, not the island, marks it (16.2; the dots arrive in S1.6). *(Decided 28 Nov 2026, night, after the phone test: islands under about 3 pt looked like wonky triangles. This replaces "every island with an airport shows at every zoom, as a speck at zoom 1".)*
+4. **Small islands keep their shape.** Rings under 50 km use a 2 km feature size, so a 20 km island has a real outline, and keep-place islands up to 200 km keep every source point. Rings so small that rounding to 2 decimals collapses them (about 2,400 of 4,100 islands under 10 km) still draw as specks or lines; accepted.
+5. **Pinned points** are never removed: chunk ends (so chunks join), each island ring's two farthest-apart points (so a long thin island keeps its length: New Ireland stays about 100% long; every island of 6 km or more keeps at least 70%), and every source point of a keep-place island.
+6. **Keep points.** `data/coast_keep.csv` lists places whose island must be in the data with its real shape: Bermuda, Nassau, Guam, Wake, Midway, Canton, Johnston, Kwajalein, Tarawa, Iwo Jima, Ascension, Santa Maria, Lajes, Cocos and Malta. Each has a coastline within 5 km from zoom 6, where every island is drawn. From S3.1 every curated airport is a keep point too. Tarawa uses Bonriki for now: Hawkins Field on Betio, the Era 3 field, is 9 km from the nearest 10m coast, so it fails the 5 km check (decide at S3.1).
+7. **No island is erased.** An island ring never has fewer than 4 points in the file, and is never drawn with fewer than 6.
+8. **Culling.** Lines are split into chunks of at most 64 points, each with a bounding circle and the smallest zoom at which any of its points appears. A chunk is projected and drawn only if (a) some of its circle is on the near side of the globe and (b) its projected centre is within the circle's straight-line radius of the screen rectangle (390×844 pt at the view's zoom). A chunk with nothing to draw at this zoom is skipped. Detail choice, fade and culling are pure functions in JBGeo. The projection's axes are computed once per frame.
+9. **Budget.** At most 16,000 coastline points stroked in the worst view [tune]; the target is 12,000 [tune], to be settled on the phone and at G0. Checked at build time over a grid of views (every 5°, every 0.5 zoom from 1 to 10, plus finer steps near the worst). Built 28 Nov 2026: worst views 13,873 at zoom 5.1 (65°N 10°E, just after the smallest islands start to fade in), 13,683 at zoom 6 (60°N 10°E), 5,944 at zoom 1, 7,392 at zoom 10; the old 110m coast was about 3,400 at zoom 1. Phone, Release, iPhone 13, 28 Nov 2026: launch 0.17–0.42 s; at zoom 2.43 with 1,335 points, 2.03 ms average and 3.16 ms at the 95th percentile (not the G0 verdict; points were not the main cost). JBGeo's choosing and projecting took 0.36–0.75 ms on a Mac in release; all 7,658 chunks are checked every frame, and a coarse grid could cut that if G0 needs it. If G0 misses, the globe raises the feature size while the camera moves (about 1.5 pt of change).
+10. **The coastline is drawn only.** The rules use the land mask (2.2), never the coastlines.
 
-**Measured 28 Nov 2026 (Natural Earth v5.1.2):** 110m has none of Bermuda, Guam, Wake, Midway, Canton, the Azores, Malta, Mauritius, Ascension or Tarawa, and the Bahamas only as one crude shape. 50m adds Bermuda, Guam, the Azores, Nassau, Midway and Canton but still misses Wake, Iwo Jima, Kwajalein, Johnston and Cocos. 10m plus minor islands has them all, and has Long Island and Manhattan as their own islands. Level sizes: level 0 about 12,600 points, level 1 about 45,000, level 2 about 108,000; one nested file about 1.8 MB *(verify at build)*. Sources: [Natural Earth](https://www.naturalearthdata.com/) [V], [natural-earth-vector v5.1.2](https://github.com/nvkelso/natural-earth-vector) [V].
+**Measured 28 Nov 2026 (Natural Earth v5.1.2):** 110m has none of Bermuda, Guam, Wake, Midway, Canton, the Azores, Malta, Mauritius, Ascension or Tarawa, and the Bahamas only as one crude shape. 50m adds Bermuda, Guam, the Azores, Nassau, Midway and Canton but still misses Wake, Iwo Jima, Kwajalein, Johnston and Cocos. 10m plus minor islands has them all, and has Long Island and Manhattan as their own islands. The built file is 1.93 MB (limit 2 MB; about 16 KB to spare, so anything that adds points needs a trade). Sources: [Natural Earth](https://www.naturalearthdata.com/) [V], [natural-earth-vector v5.1.2](https://github.com/nvkelso/natural-earth-vector) [V], [Mapshaper, simplification guide](https://mapshaper.org/docs/guides/simplification.html) [V], [Visvalingam & Whyatt 1993](https://doi.org/10.1179/000870493786962263) [V].
 
 ---
 
@@ -706,4 +712,5 @@ These come straight from the research and must pass in the Swift code. Expected 
 - [ ] History-airline networks for the seven starts
 - [ ] Runway-end coverage in OurAirports for the 166, including closed fields such as Kai Tak *(verify)*
 - [x] The globe radius at zoom 1 on the iPhone 13: 187 pt, from the S0.2 code (closed 28 Nov 2026; 16.2 and 16.5 updated)
-- [ ] Coastline level tolerances and the 12,000-point budget: confirm on the phone at G0 (16.6)
+- [ ] Coastline point target (12,000, ceiling 16,000), the 0.88 pt feature size and the fixed cost per frame: confirm on the phone at G0 (16.6)
+- [ ] Tarawa's Era 3 field (Hawkins Field, Betio) is 9 km from the nearest 10m coast: decide at S3.1 how curated airports meet the 5 km check

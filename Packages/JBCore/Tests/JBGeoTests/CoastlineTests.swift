@@ -5,37 +5,93 @@ import Testing
 /// An iPhone 13: the globe's radius at zoom 1 is half the width, less 8 pt.
 private let phone = GlobeViewport(width: 390, height: 844, globeRadius: 187)
 
-private func chunk(_ places: [(lat: Double, lon: Double)], level: Int = 0) -> CoastlineChunk {
-    CoastlineChunk(places.map { CoastlinePoint(LatLon(latDeg: $0.lat, lonDeg: $0.lon), level: level) })
+private func chunk(_ places: [(lat: Double, lon: Double)], appearing: Double = 1) -> CoastlineChunk {
+    CoastlineChunk(places.map { CoastlinePoint(LatLon(latDeg: $0.lat, lonDeg: $0.lon), appearZoom: appearing) })
 }
 
-private func lines(_ chunks: [CoastlineChunk], lat: Double, lon: Double, zoom: Double = 1) -> [[Vector3]] {
-    Coastline(minZooms: [0, 3, 6], chunks: chunks)
+private func visible(_ chunks: [CoastlineChunk], lat: Double, lon: Double, zoom: Double = 1) -> [CoastlineLine] {
+    Coastline(fadeFactor: 1.2, chunks: chunks)
         .visibleLines(camera: GlobeCamera(centre: LatLon(latDeg: lat, lonDeg: lon), zoom: zoom), viewport: phone)
 }
 
-// Levels.
-
-@Test(arguments: [(1, 0), (2.99, 0), (3, 1), (5.99, 1), (6, 2), (10, 2)] as [(Double, Int)])
-func zoomBelowThreeDrawsLevelZero(zoom: Double, level: Int) {
-    #expect(Coastline(minZooms: [0, 3, 6], chunks: []).level(forZoom: zoom) == level)
+private func lines(_ chunks: [CoastlineChunk], lat: Double, lon: Double, zoom: Double = 1) -> [[Vector3]] {
+    visible(chunks, lat: lat, lon: lon, zoom: zoom).map(\.points)
 }
 
-private let mixed = [(0.0, 0), (1.0, 2), (2.0, 1), (3.0, 2), (4.0, 0)].map {
-    CoastlinePoint(LatLon(latDeg: 0, lonDeg: $0.0), level: $0.1)
+// What a zoom draws.
+
+/// An island that appears at zoom 2, its coast filling in after.
+private let island = [(0.0, 2.0), (1.0, 5.0), (2.0, 3.0), (3.0, 6.0), (4.0, 2.0)].map {
+    CoastlinePoint(LatLon(latDeg: 0, lonDeg: $0.0), appearZoom: $0.1)
 }
 
-@Test(arguments: [(0, [0, 4]), (1, [0, 2, 4]), (2, [0, 1, 2, 3, 4])] as [(Int, [Double])])
-func aLevelKeepsOnlyItsPointsAndCoarserOnes(level: Int, longitudes: [Double]) {
-    let expected = longitudes.map { LatLon(latDeg: 0, lonDeg: $0).unitVector }
-    #expect(CoastlineChunk(mixed).points(atLevel: level) == expected)
+private func places(_ longitudes: [Double]) -> [Vector3] {
+    longitudes.map { LatLon(latDeg: 0, lonDeg: $0).unitVector }
 }
 
-@Test func aChunkWithNoPointsAtALevelIsNotDrawn() {
-    let fine = chunk([(0, 0), (0, 1)], level: 2)
-    #expect(lines([fine], lat: 0, lon: 0, zoom: 1).isEmpty)
-    #expect(lines([fine], lat: 0, lon: 0, zoom: 3).isEmpty)
-    #expect(lines([fine], lat: 0, lon: 0, zoom: 6) == [fine.points(atLevel: 2)])
+@Test(arguments: [(2, [0, 4]), (2.9, [0, 4]), (3, [0, 2, 4]), (5, [0, 1, 2, 4]), (6, [0, 1, 2, 3, 4]),
+                  (10, [0, 1, 2, 3, 4])] as [(Double, [Double])])
+func aZoomDrawsThePointsThatHaveAppeared(zoom: Double, longitudes: [Double]) {
+    #expect(CoastlineChunk(island).points(atZoom: zoom) == places(longitudes))
+}
+
+@Test func pointsOnlyAppearAsZoomGrows() {
+    let built = CoastlineChunk(island)
+    var before: [Vector3] = []
+    for zoom in stride(from: 1.0, through: 10, by: 0.1) {
+        let now = built.points(atZoom: zoom)
+        #expect(before.allSatisfy(now.contains), "zoom \(zoom)")
+        before = now
+    }
+    #expect(before.count == island.count)
+}
+
+@Test(arguments: [(1, false), (2.49, false), (2.51, true), (3, true), (10, true)] as [(Double, Bool)])
+func islandAppearsOnlyWhenBigEnough(zoom: Double, drawn: Bool) {
+    // The build gives each island its zoom by size; here it is 3.
+    let island = chunk([(0, 0), (0, 1)], appearing: 3)
+    #expect(lines([island], lat: 0, lon: 0, zoom: zoom).isEmpty == !drawn)
+}
+
+@Test func islandFadeRampsWithZoom() {
+    let island = chunk([(0, 0), (0, 1)], appearing: 3)
+    func opacity(_ zoom: Double) -> Double { island.opacity(atZoom: zoom, fadeFactor: 1.2) }
+
+    #expect(opacity(2.5) == 0)
+    // Halfway through the fade, in ratios of zoom.
+    #expect(abs(opacity(3 / 1.2.squareRoot()) - 0.5) < 1e-9)
+    #expect(opacity(2.99) < 1)
+    #expect(opacity(3) == 1)
+    #expect(opacity(10) == 1)
+    let ramp = stride(from: 2.5, through: 3, by: 0.05).map(opacity)
+    #expect(ramp == ramp.sorted())
+    #expect(visible([island], lat: 0, lon: 0, zoom: 2.8).map(\.opacity) == [opacity(2.8)])
+}
+
+@Test func aFadingIslandIsDrawnWithThePointsItWillAppearWith() {
+    #expect(lines([CoastlineChunk(island)], lat: 0, lon: 0, zoom: 1.8) == [places([0, 4])])
+}
+
+@Test func chunkWithNothingToDrawIsSkipped() {
+    let late = chunk([(0, 0), (0, 1)], appearing: 6)
+    let always = chunk([(1, 0), (1, 1)])
+    #expect(late.appearZoom == 6)
+    #expect(lines([late, always], lat: 0, lon: 0, zoom: 1) == [always.points(atZoom: 1)])
+    #expect(lines([late, always], lat: 0, lon: 0, zoom: 4.9) == [always.points(atZoom: 4.9)])
+    #expect(lines([late, always], lat: 0, lon: 0, zoom: 6).count == 2)
+}
+
+@Test func theFileGivesEachPointItsZoomAsAStep() throws {
+    let json = """
+    {"detail": {"fullZoom": 6, "zoomSteps": 19, "fadeFactor": 1.2},
+     "lines": [[[0, 0, 19], [1, 0, 0], [2, 0, 19]]]}
+    """
+    let coastline = try JSONDecoder().decode(CoastlineFile.self, from: Data(json.utf8)).coastline
+    let chunk = try #require(coastline.chunks.first)
+    #expect(coastline.fadeFactor == 1.2)
+    #expect(chunk.appearZoom == 1)
+    #expect(chunk.points(atZoom: 5.99) == places([0, 2]))
+    #expect(chunk.points(atZoom: 6) == places([0, 1, 2]))
 }
 
 // Bounding circles.
@@ -43,8 +99,8 @@ func aLevelKeepsOnlyItsPointsAndCoarserOnes(level: Int, longitudes: [Double]) {
 private func expectCircleHolds(_ places: [(lat: Double, lon: Double)], within limitDeg: Double,
                                sourceLocation: SourceLocation = #_sourceLocation) {
     let built = chunk(places)
-    #expect(built.points(atLevel: 0).count == places.count, sourceLocation: sourceLocation)
-    for point in built.points(atLevel: 0) {
+    #expect(built.points(atZoom: 1).count == places.count, sourceLocation: sourceLocation)
+    for point in built.points(atZoom: 1) {
         #expect(angle(built.middle, point) <= built.radius + 1e-12, sourceLocation: sourceLocation)
     }
     #expect(built.radius <= limitDeg * .pi / 180, sourceLocation: sourceLocation)
@@ -108,7 +164,7 @@ func chunkStraddlingTheLimbOrScreenEdgeIsKept(places: [(Double, Double)], zoom: 
                 culled += chunks.count - drawn.count
                 for piece in chunks where onScreen(piece, camera) {
                     shown += 1
-                    #expect(drawn.contains(piece.points(atLevel: 2)), "centre \(lat) \(lon) zoom \(zoom)")
+                    #expect(drawn.contains(piece.points(atZoom: zoom)), "centre \(lat) \(lon) zoom \(zoom)")
                 }
             }
         }
@@ -119,7 +175,7 @@ func chunkStraddlingTheLimbOrScreenEdgeIsKept(places: [(Double, Double)], zoom: 
 
 /// Whether any place along the chunk's segments shows on the phone.
 private func onScreen(_ chunk: CoastlineChunk, _ camera: GlobeCamera) -> Bool {
-    let points = chunk.points(atLevel: 0)
+    let points = chunk.points(atZoom: 10)
     return zip(points, points.dropFirst()).contains { a, b in
         (0...20).contains { step in
             let t = Double(step) / 20
@@ -156,7 +212,7 @@ private func onScreen(_ chunk: CoastlineChunk, _ camera: GlobeCamera) -> Bool {
 private struct Fixture: Decodable {
     struct View: Decodable {
         var lat, lon, zoom: Double
-        var level, chunks, points: Int
+        var chunks, points, fading: Int
     }
 
     var width, height, globeRadius: Double
@@ -181,9 +237,9 @@ private struct Fixture: Decodable {
         let camera = GlobeCamera(centre: LatLon(latDeg: view.lat, lonDeg: view.lon), zoom: view.zoom)
         let drawn = coastline.visibleLines(camera: camera, viewport: viewport)
         let name: Comment = "centre \(view.lat) \(view.lon) zoom \(view.zoom)"
-        #expect(coastline.level(forZoom: view.zoom) == view.level, name)
         #expect(drawn.count == view.chunks, name)
-        #expect(drawn.reduce(0) { $0 + $1.count } == view.points, name)
+        #expect(drawn.reduce(0) { $0 + $1.points.count } == view.points, name)
+        #expect(drawn.filter { $0.opacity < 1 }.reduce(0) { $0 + $1.points.count } == view.fading, name)
     }
 }
 

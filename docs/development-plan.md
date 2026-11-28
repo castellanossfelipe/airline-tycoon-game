@@ -97,7 +97,7 @@ Look at the board. Hours spent against appetites. Is the next slice still the ri
 
 Decided 28 Nov 2026; replaces the snapshot refreshes of 27 Nov.
 
-- **The repo is master** for `docs/development-plan.md`, `docs/software-design.md` and `docs/systems-detail.md`. The project holds only a short pointer to each.
+- **The repo is master** for `docs/development-plan.md`, `docs/software-design.md` and `docs/systems-detail.md`. The project keeps no copies of them.
 - **The project is master** for the GDD, the Era 3 Crossroads Spec, Airports, Milestones & Rewards and the Research & Model Findings.
 - **Opus edits the repo docs** in a session with the repo attached: it proposes the exact edit, and after your OK applies it as a small find-and-replace and commits `docs: <what changed>` to `main`. It never rewrites a whole doc.
 - **No changelog in the header.** Each doc's first line is just its draft and date; git history is the change log. Decisions keep their "Decided <date>" notes in the text.

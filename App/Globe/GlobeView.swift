@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The turning globe: the place under your finger stays under it, it coasts when you let go, and taps zoom.
 struct GlobeView: View {
-    /// The on-screen frame numbers. Set to false before anything merges to main.
-    private static let showsFrameStats = true
+    /// The on-screen frame numbers. Off by default; turn on to measure (gate G0).
+    private static let showsFrameStats = false
 
     let scene: GlobeScene
     @State private var motion: GlobeMotion

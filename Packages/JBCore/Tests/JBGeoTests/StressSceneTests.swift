@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import JBGeo
 
@@ -36,6 +37,27 @@ struct StressSceneTests {
         #expect(StressScene.arcs.contains { arc in
             angle(arc.from.unitVector, arc.to.unitVector) * Earth.radiusKm > 10_000
         })
+    }
+
+    @Test func zoomOneNeverShowsFewerThanFortyLabelsOverAFullTurn() {
+        let start = views[0]
+        let places = StressScene.sceneLabelPlaces(for: start, in: viewport)
+        var camera = start
+        // Every tenth of a degree.
+        let lowest = (0..<3_600).map { step in
+            camera.centre.lonDeg = remainder(start.centre.lonDeg + Double(step) / 10, 360)
+            return places.filter { camera.screenPoint(of: $0, in: viewport) != nil }.count
+        }.min() ?? 0
+        #expect(lowest >= 40)
+    }
+
+    @Test(arguments: views)
+    func onlyZoomOneHasLabelsOnTheFarSide(camera: GlobeCamera) {
+        let places = StressScene.sceneLabelPlaces(for: camera, in: viewport)
+        let projection = OrthographicProjection(centre: camera.centre)
+        let hidden = places.filter { projection.project($0).depth < 0 }.count
+        #expect(places.count == (camera.zoom == 1 ? 80 : 40))
+        #expect(camera.zoom == 1 ? hidden > 0 : hidden == 0)
     }
 
     @Test(arguments: views)

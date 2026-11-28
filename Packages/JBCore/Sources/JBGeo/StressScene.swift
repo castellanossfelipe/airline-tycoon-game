@@ -35,6 +35,11 @@ public enum StressScene {
     private static let columns = 5
     private static let rows = 8
 
+    /// Every label place of one view, those on the far side too.
+    public static func sceneLabelPlaces(for camera: GlobeCamera, in viewport: GlobeViewport) -> [LatLon] {
+        labelPlaces(for: camera, in: viewport)
+    }
+
     /// Places for the labels of one view, worked out once when it is chosen, so that they then turn
     /// with the globe: a grid over the part of the screen the globe fills, each place nudged off it.
     public static func labelPlaces(for camera: GlobeCamera, in viewport: GlobeViewport) -> [LatLon] {

@@ -1,4 +1,4 @@
-S0.2c on branch `s0.2c-g0`, checkpoint 1 (core green): next is the app side (themes, stress scene, controls, HUD), after Felipe picks the 1x/4x/10x view centres. No failing test.
+S0.2c on branch `s0.2c-g0`, checkpoint 2: the app is ready to install; waiting for Felipe's G0 measurements, then the ADR 0002 draft. No failing test.
 
 ## Later
 

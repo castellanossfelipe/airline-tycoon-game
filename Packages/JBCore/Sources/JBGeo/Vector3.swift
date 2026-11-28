@@ -1,3 +1,5 @@
+import Foundation
+
 /// x is 0°N 0°E, y is 0°N 90°E, z is the north pole.
 public struct Vector3: Codable, Equatable, Sendable {
     public var x: Double
@@ -20,6 +22,11 @@ public struct Vector3: Codable, Equatable, Sendable {
 
     var length: Double {
         dot(self).squareRoot()
+    }
+
+    /// The angle between two directions, in radians.
+    func angle(to other: Vector3) -> Double {
+        atan2(cross(other).length, dot(other))
     }
 
     var normalized: Vector3 {

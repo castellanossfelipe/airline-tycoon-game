@@ -13,7 +13,7 @@ struct ContentView: View {
         let newYork = LatLon(latDeg: 40.71, lonDeg: -74.01)
         let london = LatLon(latDeg: 51.51, lonDeg: -0.13)
         return GlobeScene(
-            coastlines: Coastlines.load(),
+            coastlines: Coastlines.bundled,
             arcs: [.init(from: newYork, to: london)],
             // A placeholder radius, not a game number.
             rings: [.init(centre: newYork, radiusKm: 2_500)])

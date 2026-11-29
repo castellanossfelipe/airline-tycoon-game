@@ -1,4 +1,4 @@
-S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded by JBWorld; check on the phone that the console says "Loaded 60 airports". Tidy after it done: CI also rebuilds the data and runs pytest (tools.yml). Next: S0.4 (issue #6), starting with the test for `apply(createRoute)`.
+S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded by JBWorld; check on the phone that the console says "Loaded 60 airports". The tidy after it is done: CI also rebuilds the airports and land mask and runs pytest (tools.yml). Next: S0.4 (issue #6), starting with the test for `apply(createRoute)`.
 
 ## Later
 
@@ -14,3 +14,5 @@ S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded
 - ENFB is also the OurAirports code of an oil platform (Statfjord B); the S3.1 regional-town filter must exclude it so ids never collide.
 - S0.3 deferred issue #4's 'dated runway entries in date order' test to S3.1, when dated runways arrive.
 - allow_type exists for BGBW only; if S3.1 finds more mistyped real fields, use the same column.
+- build_coastlines.py settles near-tie corners by float noise. On Linux chunk 406 differs from the Mac (one corner of a 1.6 km island, 0.01 deg). A fixed tie rule would also change chunks 129, 943, 3262, 4096 and 5241 on the Mac, so it was not applied (decided 29 Nov 2026). CI skips test_no_source_point_is_far_from_the_line_at_sample_zooms for this reason. Revisit only if coastlines are ever rebuilt off the Mac.
+- test_no_source_point_is_far_from_the_line_at_sample_zooms first checks that a rebuild matches the committed chunks, not only the distance rule its name describes; split it at the cool-down.

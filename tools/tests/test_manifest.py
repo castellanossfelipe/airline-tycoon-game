@@ -25,17 +25,6 @@ def test_manifest_hashes_match_the_built_files():
         assert entry == {"version": 1, "sha256": sha256(WORLD / name)}, name
 
 
-def test_the_manifest_lists_the_data_files_and_not_itself(tmp_path):
-    (tmp_path / "b.bin").write_bytes(b"two")
-    (tmp_path / "a.json").write_bytes(b"one")
-    (tmp_path / ".DS_Store").write_bytes(b"noise")
-    build_world.write_manifest(tmp_path)
-    first = (tmp_path / "manifest.json").read_bytes()
-    build_world.write_manifest(tmp_path)
-    assert (tmp_path / "manifest.json").read_bytes() == first
-    assert list(json.loads(first)["files"]) == ["a.json", "b.bin"]
-
-
 # Each script on its own, with made-up sources in place of the real ones.
 
 BUILT = ["airports.json", "coastlines.json", "landmask.bin"]

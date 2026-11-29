@@ -3,14 +3,14 @@
 
 The airports are curated in data/airports_era3.csv; position and elevation come from OurAirports,
 joined on the row's `ourairports` id if it has one, otherwise on its ICAO `id`. `id` is the key
-saves store, not a claim about which field was in use in 1946. manifest.json, beside it, holds the
-SHA-256 of every built data file; each build script rewrites it.
+saves store, not a claim about which field was in use in 1946.
 """
 import csv
-import hashlib
 import json
 import urllib.request
 from pathlib import Path
+
+import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 # OurAirports updates every night, so one commit of its data repository is pinned.
@@ -25,8 +25,6 @@ REQUIRED = ["id", "city", "name", "tags"]
 TAGS = set("SHXGIBRW")
 # A heliport, seaplane base or oil platform is the wrong record, unless the row allows its type.
 AIRPORT_TYPES = {"large_airport", "medium_airport", "small_airport", "closed"}
-# The version of each built file's format, as manifest.json states it.
-MANIFEST_VERSION = 1
 
 
 def read_csv(path):
@@ -70,14 +68,6 @@ def build(curated, source, output):
     output.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
 
 
-def write_manifest(directory):
-    files = {path.name: {"version": MANIFEST_VERSION,
-                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-             for path in sorted(directory.iterdir())
-             if path.suffix in {".json", ".bin"} and path.name != "manifest.json"}
-    (directory / "manifest.json").write_text(json.dumps({"files": files}, indent=2) + "\n")
-
-
 def fetch(url, path):
     """Downloads a source into the cache, once. It takes its name only when whole."""
     if not path.exists():
@@ -90,7 +80,7 @@ def fetch(url, path):
 def main():
     fetch(URL, CACHE / SOURCE)
     build(CURATED, CACHE / SOURCE, OUTPUT)
-    write_manifest(OUTPUT.parent)
+    manifest.update(OUTPUT)
 
 
 if __name__ == "__main__":

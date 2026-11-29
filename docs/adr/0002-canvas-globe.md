@@ -6,7 +6,9 @@ Date: 28 Nov 2026 · Status: Accepted
 Gate G0 (Development Plan, M0): can a SwiftUI `Canvas` globe hold 60 fps on the test iPhone with the S0.6 coastlines, arcs, a range ring and labels? Pass: p95 draw time ≤ 8 ms and no hitches [tune]. Metal was the fallback.
 
 ## Decision
-**G0 passes. The globe stays on Canvas**, behind the `GlobeRenderer` protocol. Metal is not tried.
+**G0 is accepted as good enough, and the globe stays on Canvas**, behind the `GlobeRenderer` protocol. Metal is not tried.
+
+**This is the product owner's decision (Felipe, 28 Nov 2026), not a result that met every part of the rule.** The draw time met its limit; the hitch rule was not fully met or fully tested (Hitches, below). No more tests are being run for G0.
 
 ## How it was measured
 - Every phone number below: **Release build, iPhone 13 (iPhone14,5), 60 Hz, iOS 27.2.1**, Low Power Mode off, brightness 0.60, thermal state nominal at the start and end of every run.
@@ -93,12 +95,15 @@ Run 1's hitches (Release, iPhone 13, iOS 27.2.1):
 
 Recording 1's two hitches were one frame each: 16.67 ms at 2.14 s, and 16.69 ms at 12.45 s ("expensive render, 4 offscreen passes").
 
-**The rule applied** (Felipe's call, 28 Nov 2026): no stall over 100 ms during drag, flick, pinch or spin, and under 5 ms of hitching per second. The plan's wording was "no hitches [tune]". The rule applied is stricter than having no limit, but looser than the plan: it allows a single dropped frame, and in fact about one every 3.3 s.
+**The rule** (Felipe, 28 Nov 2026): no stall over 100 ms during drag, flick, pinch or spin, and under 5 ms of hitching per second. The plan's wording was "no hitches [tune]". The rule is stricter than having no limit, but looser than the plan: it allows a single dropped frame, and in fact about one every 3.3 s.
 
-**How the recordings sit against it:**
-- Recordings 1 and 2 (68.8 s of drag, flick and pinch) meet both parts.
-- Run 1 as a whole does not: 6.9 ms per second, and one stall of 200 ms. Without that stall it would be 3.3 ms per second. What was being done at 49.97 s was not recorded.
-- Neither recording 1 nor 2 includes a spin.
+**Met:**
+- Recordings 1 and 2 (68.8 s of drag, flick and pinch): no stall over 100 ms, and under 5 ms of hitching per second.
+
+**Not fully met:**
+- **Under 5 ms per second:** run 1 as a whole had 6.9 ms. Without its 200 ms stall it would be 3.3 ms.
+- **No stall over 100 ms:** run 1 had one of 200 ms. What was being done at that moment was not recorded.
+- **Spin:** no recording was made of the spin alone (open item 2).
 
 ### What a frame is made of (view A, 1x)
 
@@ -131,7 +136,7 @@ The coast choice (detail, fade, culling and picking the points) took 0.74 to 1.4
 **No coarse grid.** The worst p95 of the whole draw is 5.59 ms, 2.4 ms under the limit. A grid would only save part of the culling, which is itself only part of the coast choice. Look again if the number of chunks grows (S3.1, when every airport becomes a coast keep point) or if a 120 Hz target is adopted.
 
 ## Coast point budget
-The target stays **12,000 points [tune]**. D and E drew up to 14,032 and passed (Release, iPhone 13, iOS 27.2.1), under the 16,000 ceiling. **Nothing above 14,032 points was measured, so the 16,000 ceiling is unmeasured.** The Systems Detail edit (16.6, 18) is to follow at cool-down.
+The target stays **12,000 points [tune]**. D and E drew up to 14,032 within the draw-time limit (Release, iPhone 13, iOS 27.2.1), under the 16,000 ceiling. **Nothing above 14,032 points was measured, so the 16,000 ceiling is unmeasured.** The Systems Detail edit (16.6, 18) is to follow at cool-down.
 
 ## 60 Hz only
 The iPhone 13 shows 60 frames a second, one every 16.7 ms. **Nothing was tested at 120 Hz.** The 8 ms limit is half of a 60 Hz frame. Whether to cap the game at 60 frames a second is an open question for the plan.
@@ -144,7 +149,7 @@ At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4
 - **Lighter in routes:** 20 arcs, against about 60 routes in Software Design 8's wording of the Canvas fallback.
 - **Not in it:** airport dots, the label layout, reach tones, route fanning (S1.6).
 
-So this pass does not cover the finished globe. **At S1.6, measure again with 60 arcs, airport dots and the label layout in the scene.**
+So this result does not cover the finished globe. **At S1.6, measure again with 60 arcs, airport dots and the label layout in the scene.**
 
 ## iOS version
 Only one iOS version could be tested, 27.2.1: the Mac has no simulator runtime, and there is one phone. **The deployment target of 18.0 is therefore untested**, and this ADR makes no claim about a minimum iOS. The decision is left to the cool-down.
@@ -155,4 +160,5 @@ Only one iOS version could be tested, 27.2.1: the Mac has no simulator runtime, 
 - The stress scene, switches and reports are temporary and go at S0.4.
 
 ## Open items
-- **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). It did not recur in 68.8 s of drag, flick and pinch. **Its cause is unknown.**
+1. **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). **Cause unknown.** It did not recur in 68 s of drag, flick and pinch. **Tripwire:** if a stall over 100 ms is seen again, it becomes a bug to fix at S0.4.
+2. **No recording was made of the spin alone.** Run 1 probably included some spinning, but that is an inference, not a record.

@@ -2,6 +2,7 @@ S0.2c on branch `s0.2c-g0`: done, ADR 0002 accepted (G0 passed, Canvas). Waiting
 
 ## Later
 
+- G0 open item: a 200 ms stall at 49.97 s of Instruments run 1, cause unknown (ADR 0002).
 - Cool-down: minimum iOS (18.0 untested, ADR 0002); cap the game at 60 fps or not; 12,000 coast point target doc edit.
 - Tarawa: Hawkins Field on Betio is 9 km from the nearest 10m coast, so the 5 km check will fail at S3.1. Decide then.
 - S1.6: airports get dots, so review how Wake, Bermuda and the others read at wide zoom.

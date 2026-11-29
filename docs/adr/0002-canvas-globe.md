@@ -69,7 +69,36 @@ The phone figures below come from the app's run reports: stress on, coast on, HU
 - The centres of A to C were chosen for this gate: A is where the app opens, B has the ring and arcs, and C has coast at 10x (40°N 40°W has none there).
 
 ### Hitches
-Instruments Animation Hitches, 30 s on view E, HUD off, with drag, flick and pinch: **no hitches** (Release, iPhone 13, iOS 27.2.1). This was **one 30 s run, on view E only**; the other views were not checked for hitches. The app was run from the Home Screen with no debugger attached.
+Instruments Animation Hitches, with Time Profiler, Thread Activity and Hangs on in all three recordings (**Release, iPhone 13, iOS 27.2.1**). These recordings replace the earlier report of one 30 s run on view E with no hitches.
+
+| Recording | What was done | Length | Hitches | Hitch time | Per second | Hang marks | Measured on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Run 1 | Everything from launch: setup and touch | 55.8 s | 9 | 383.5 ms | 6.9 ms | near 8.7, 18.4 and 50 s | Release, iPhone 13, iOS 27.2.1 |
+| Recording 1 | Drag and flick only, view E | 33 s | 2 | 33.4 ms | 1.0 ms | none | Release, iPhone 13, iOS 27.2.1 |
+| Recording 2 | Pinch only, view E | 35.8 s | 0 | 0 ms | 0 ms | one near 2.6 s, during launch | Release, iPhone 13, iOS 27.2.1 |
+
+Run 1's hitches (Release, iPhone 13, iOS 27.2.1):
+
+| At | Length | Instruments' cause |
+| --- | --- | --- |
+| 2.55 s | 33.33 ms | expensive render |
+| 2.73 s | 16.67 ms | not noted |
+| 8.72 s | 33.38 ms | app update |
+| 9.21 s | 16.69 ms | app update |
+| 18.38 s | 16.70 ms | app update |
+| 18.45 s | 16.70 ms | app update |
+| 26.74 s | 16.71 ms | expensive render |
+| 40.61 s | 33.33 ms | app update |
+| 49.97 s | 199.99 ms | none tagged |
+
+Recording 1's two hitches were one frame each: 16.67 ms at 2.14 s, and 16.69 ms at 12.45 s ("expensive render, 4 offscreen passes").
+
+**The rule applied** (Felipe's call, 28 Nov 2026): no stall over 100 ms during drag, flick, pinch or spin, and under 5 ms of hitching per second. The plan's wording was "no hitches [tune]". The rule applied is stricter than having no limit, but looser than the plan: it allows a single dropped frame, and in fact about one every 3.3 s.
+
+**How the recordings sit against it:**
+- Recordings 1 and 2 (68.8 s of drag, flick and pinch) meet both parts.
+- Run 1 as a whole does not: 6.9 ms per second, and one stall of 200 ms. Without that stall it would be 3.3 ms per second. What was being done at 49.97 s was not recorded.
+- Neither recording 1 nor 2 includes a spin.
 
 ### What a frame is made of (view A, 1x)
 
@@ -124,3 +153,6 @@ Only one iOS version could be tested, 27.2.1: the Mac has no simulator runtime, 
 - The renderer stays Canvas. No G0 fallback is applied: coastline feature size while moving stays unused.
 - The `GlobeRenderer` protocol stays, so the choice can be revisited.
 - The stress scene, switches and reports are temporary and go at S0.4.
+
+## Open items
+- **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). It did not recur in 68.8 s of drag, flick and pinch. **Its cause is unknown.**

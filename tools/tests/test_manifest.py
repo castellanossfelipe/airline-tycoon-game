@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import build_coastlines
+import build_landmask
 import build_world
 
 WORLD = Path(__file__).resolve().parents[2] / "App/Resources/World"
@@ -71,3 +72,44 @@ def test_rebuilding_coastlines_alone_leaves_a_valid_manifest(tmp_path, monkeypat
     assert (world / "coastlines.json").read_text() != "old"
     built = json.loads((world / "manifest.json").read_text())["files"]
     assert built == {name: {"version": 1, "sha256": sha256(world / name)} for name in BUILT}
+
+
+def run_world_build(tmp_path, monkeypatch, world):
+    cache = tmp_path / "cache-world"
+    cache.mkdir()
+    (cache / build_world.SOURCE).write_text(
+        "ident,type,latitude_deg,longitude_deg,elevation_ft\nAAAA,small_airport,1,2,3\n")
+    curated = tmp_path / "curated.csv"
+    curated.write_text("id,city,name,tags,ourairports,allow_type,note\nAAAA,Town,Field,H,,,\n")
+    monkeypatch.setattr(build_world, "CACHE", cache)
+    monkeypatch.setattr(build_world, "CURATED", curated)
+    monkeypatch.setattr(build_world, "OUTPUT", world / "airports.json")
+    build_world.main()
+
+
+def run_landmask_build(tmp_path, monkeypatch, world):
+    cache = tmp_path / "cache-land"
+    cache.mkdir()
+    for name in build_landmask.SOURCES:
+        (cache / name).write_text(json.dumps(
+            {"features": [{"geometry": {"type": "Polygon", "coordinates": [SQUARE]}}]}))
+    monkeypatch.setattr(build_landmask, "CACHE", cache)
+    monkeypatch.setattr(build_landmask, "OUTPUT", world / "landmask.bin")
+    build_landmask.main()
+
+
+def test_the_manifest_lists_the_three_data_files_and_never_itself(tmp_path, monkeypatch):
+    world = tmp_path / "World"
+    world.mkdir()
+    (world / ".DS_Store").write_bytes(b"noise")
+    runs = [run_world_build, run_landmask_build, run_coastline_build]
+    for number, run in enumerate(runs):
+        (tmp_path / f"first-{number}").mkdir()
+        run(tmp_path / f"first-{number}", monkeypatch, world)
+    first = (world / "manifest.json").read_bytes()
+    assert list(json.loads(first)["files"]) == ["airports.json", "coastlines.json", "landmask.bin"]
+    # A second run of all three writes the same manifest.
+    for number, run in enumerate(runs):
+        (tmp_path / f"second-{number}").mkdir()
+        run(tmp_path / f"second-{number}", monkeypatch, world)
+    assert (world / "manifest.json").read_bytes() == first

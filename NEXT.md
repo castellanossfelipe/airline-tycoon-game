@@ -1,4 +1,4 @@
-S0.3 (issue #4) stopped on branch s0.3-data-v0 before any build code: EDDI is not an OurAirports ident, ENFB resolves to Statfjord B (an oil platform), and London has 28 airports within 2,000 km (limit 25). Next after Felipe decides: pytest for build_world.py.
+S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded by JBWorld; check on the phone that the console says "Loaded 60 airports". Next: S0.4 (issue #6), starting with the test for `apply(createRoute)`.
 
 ## Later
 

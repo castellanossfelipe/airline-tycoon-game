@@ -79,10 +79,12 @@ def write_manifest(directory):
 
 
 def fetch(url, path):
-    """Downloads a source into the cache, once."""
+    """Downloads a source into the cache, once. It takes its name only when whole."""
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, path)
+        part = path.with_name(path.name + ".part")
+        urllib.request.urlretrieve(url, part)
+        part.replace(path)
 
 
 def main():

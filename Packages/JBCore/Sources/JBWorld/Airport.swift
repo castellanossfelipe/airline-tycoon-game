@@ -52,11 +52,21 @@ public enum AirportsFile {
     public static func decode(_ data: Data) throws -> [Airport] {
         do {
             return try JSONDecoder().decode([Airport].self, from: data)
-        } catch let DecodingError.keyNotFound(key, context) {
-            guard let entry = context.codingPath.first?.intValue else {
-                throw DecodingError.keyNotFound(key, context)
-            }
-            throw AirportsFileError.missingField(key.stringValue, entry: entry)
+        } catch let error as DecodingError {
+            throw missingField(in: error) ?? error
         }
+    }
+
+    /// A field that is absent, or there as null.
+    private static func missingField(in error: DecodingError) -> (any Error)? {
+        let path: [any CodingKey]
+        switch error {
+        case let .keyNotFound(key, context): path = context.codingPath + [key]
+        case let .valueNotFound(_, context): path = context.codingPath
+        default: return nil
+        }
+        // The path is the entry's place in the array, then the field.
+        guard path.count == 2, let entry = path[0].intValue else { return nil }
+        return AirportsFileError.missingField(path[1].stringValue, entry: entry)
     }
 }

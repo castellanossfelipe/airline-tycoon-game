@@ -15,8 +15,22 @@ public struct LandMask: Codable, Equatable, Sendable {
         self.bits = bits
     }
 
+    /// A decoded mask is held to the same rule as a built one.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard let mask = LandMask(columns: try container.decode(Int.self, forKey: .columns),
+                                  rows: try container.decode(Int.self, forKey: .rows),
+                                  bits: try container.decode([UInt8].self, forKey: .bits))
+        else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .bits, in: container, debugDescription: "not one bit for every cell")
+        }
+        self = mask
+    }
+
     /// Whether the cell holding the place is land.
     public func isLand(_ place: LatLon) -> Bool {
+        guard place.latDeg.isFinite, place.lonDeg.isFinite else { return false }
         // The north pole is the far edge of the top row; longitude goes round.
         let row = min(max(Int((place.latDeg + 90) / 180 * Double(rows)), 0), rows - 1)
         let east = Int(((place.lonDeg + 180) / 360 * Double(columns)).rounded(.down))

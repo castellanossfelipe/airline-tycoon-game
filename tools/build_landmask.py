@@ -8,7 +8,6 @@ and one bit to a cell, row by row from the south, each from 180 W, the lowest bi
 import json
 import math
 import struct
-import urllib.request
 from pathlib import Path
 
 import build_world
@@ -73,9 +72,7 @@ def build(sources, output):
 
 def main():
     for name in SOURCES:
-        if not (CACHE / name).exists():
-            CACHE.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(BASE_URL + name, CACHE / name)
+        build_world.fetch(BASE_URL + name, CACHE / name)
     build([CACHE / name for name in SOURCES], OUTPUT)
     build_world.write_manifest(OUTPUT.parent)
 

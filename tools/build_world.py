@@ -66,6 +66,10 @@ def build(curated, source, output):
     output.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
 
 
+def write_manifest(directory):
+    raise NotImplementedError
+
+
 def main():
     if not (CACHE / SOURCE).exists():
         CACHE.mkdir(parents=True, exist_ok=True)

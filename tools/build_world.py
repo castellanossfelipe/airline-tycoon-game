@@ -73,8 +73,11 @@ def fetch(url, path):
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + ".part")
-        urllib.request.urlretrieve(url, part)
-        part.replace(path)
+        try:
+            urllib.request.urlretrieve(url, part)
+            part.replace(path)
+        finally:
+            part.unlink(missing_ok=True)
 
 
 def main():

@@ -1,7 +1,8 @@
-S0.2c on branch `s0.2c-g0`: G0 passed (Canvas); ADR 0002 has every run and waits for Felipe's review. Don't accept or merge before it. After: merge, then S0.3 (issue #4). No failing test.
+S0.2c on branch `s0.2c-g0`: done, ADR 0002 accepted (G0 passed, Canvas). Waiting for Felipe's word to merge; then close issue #3 and start S0.3 (issue #4). No failing test.
 
 ## Later
 
+- Cool-down: minimum iOS (18.0 untested, ADR 0002); cap the game at 60 fps or not; 12,000 coast point target doc edit.
 - Tarawa: Hawkins Field on Betio is 9 km from the nearest 10m coast, so the 5 km check will fail at S3.1. Decide then.
 - S1.6: airports get dots, so review how Wake, Bermuda and the others read at wide zoom.
 - Culling checks all 7,658 coast chunks every frame. G0 needs no grid (ADR 0002); look again at S3.1.

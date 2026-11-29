@@ -1,6 +1,6 @@
 # ADR 0002: The globe is drawn in 2D with SwiftUI Canvas
 
-Date: 28 Nov 2026 · Status: Draft, for review
+Date: 28 Nov 2026 · Status: Accepted
 
 ## Context
 Gate G0 (Development Plan, M0): can a SwiftUI `Canvas` globe hold 60 fps on the test iPhone with the S0.6 coastlines, arcs, a range ring and labels? Pass: p95 draw time ≤ 8 ms and no hitches [tune]. Metal was the fallback.
@@ -69,7 +69,7 @@ The phone figures below come from the app's run reports: stress on, coast on, HU
 - The centres of A to C were chosen for this gate: A is where the app opens, B has the ring and arcs, and C has coast at 10x (40°N 40°W has none there).
 
 ### Hitches
-Instruments Animation Hitches, 30 s on view E, HUD off, with drag, flick and pinch: **no hitches** (Release, iPhone 13, iOS 27.2.1).
+Instruments Animation Hitches, 30 s on view E, HUD off, with drag, flick and pinch: **no hitches** (Release, iPhone 13, iOS 27.2.1). This was **one 30 s run, on view E only**; the other views were not checked for hitches. The app was run from the Home Screen with no debugger attached.
 
 ### What a frame is made of (view A, 1x)
 
@@ -102,10 +102,10 @@ The coast choice (detail, fade, culling and picking the points) took 0.74 to 1.4
 **No coarse grid.** The worst p95 of the whole draw is 5.59 ms, 2.4 ms under the limit. A grid would only save part of the culling, which is itself only part of the coast choice. Look again if the number of chunks grows (S3.1, when every airport becomes a coast keep point) or if a 120 Hz target is adopted.
 
 ## Coast point budget
-The target stays **12,000 points [tune]**. D and E drew up to 14,032 and passed (Release, iPhone 13, iOS 27.2.1), under the 16,000 ceiling. The Systems Detail edit (16.6, 18) is to follow at cool-down.
+The target stays **12,000 points [tune]**. D and E drew up to 14,032 and passed (Release, iPhone 13, iOS 27.2.1), under the 16,000 ceiling. **Nothing above 14,032 points was measured, so the 16,000 ceiling is unmeasured.** The Systems Detail edit (16.6, 18) is to follow at cool-down.
 
 ## 60 Hz only
-The iPhone 13 shows 60 frames a second, one every 16.7 ms. **Nothing was tested at 120 Hz.**
+The iPhone 13 shows 60 frames a second, one every 16.7 ms. **Nothing was tested at 120 Hz.** The 8 ms limit is half of a 60 Hz frame. Whether to cap the game at 60 frames a second is an open question for the plan.
 
 At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4.4 to 5.6 ms at p95; Release, iPhone 13, iOS 27.2.1), drawing would take about half to two thirds of the frame, leaving 2.7 ms in the worst view for everything else, the render server included. The slowest frames (up to 14.10 ms; same build, phone and iOS) would not fit at all. That is arithmetic, not a result: a 120 Hz phone has a different chip. An iPhone app may also need an Info.plist key to run above 60 Hz *(verify)*; the project does not set it.
 
@@ -118,7 +118,7 @@ At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4
 So this pass does not cover the finished globe. **At S1.6, measure again with 60 arcs, airport dots and the label layout in the scene.**
 
 ## iOS version
-Tested on iOS 27.2.1 only. **This ADR makes no claim about a minimum iOS.** The project's deployment target is 18.0 and was not tested.
+Only one iOS version could be tested, 27.2.1: the Mac has no simulator runtime, and there is one phone. **The deployment target of 18.0 is therefore untested**, and this ADR makes no claim about a minimum iOS. The decision is left to the cool-down.
 
 ## Consequences
 - The renderer stays Canvas. No G0 fallback is applied: coastline feature size while moving stays unused.

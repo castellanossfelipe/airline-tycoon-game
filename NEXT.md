@@ -1,4 +1,4 @@
-S0.2 (issue #3) done: G0 accepted as good enough by Felipe's decision, globe stays on Canvas (ADR 0002). Next slice: S0.3 (issue #4).
+S0.3 (issue #4) stopped on branch s0.3-data-v0 before any build code: EDDI is not an OurAirports ident, ENFB resolves to Statfjord B (an oil platform), and London has 28 airports within 2,000 km (limit 25). Next after Felipe decides: pytest for build_world.py.
 
 ## Later
 
@@ -10,3 +10,4 @@ S0.2 (issue #3) done: G0 accepted as good enough by Felipe's decision, globe sta
 - Culling checks all 7,658 coast chunks every frame. G0 needs no grid (ADR 0002); look again at S3.1.
 - S1.6: re-measure G0 with 60 arcs, airport dots and the label layout in the scene (G0 had 20 arcs, no dots, no layout; ADR 0002).
 - The label draw time moved between sections at G0 and is not understood (ADR 0002).
+- S0.3 v0 airports carry id, city, name, tags only; populations, traits, dated runways and names, successor, hot flag and runway ends arrive in the full data build. Paris, Rome, Oslo and London use the 1946 field (see note column).

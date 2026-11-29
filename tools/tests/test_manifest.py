@@ -2,6 +2,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+
 import build_coastlines
 import build_landmask
 import build_world
@@ -113,3 +115,16 @@ def test_the_manifest_lists_the_three_data_files_and_never_itself(tmp_path, monk
         (tmp_path / f"second-{number}").mkdir()
         run(tmp_path / f"second-{number}", monkeypatch, world)
     assert (world / "manifest.json").read_bytes() == first
+
+
+@pytest.mark.parametrize("run, own", [
+    (run_world_build, "airports.json"),
+    (run_landmask_build, "landmask.bin"),
+    (run_coastline_build, "coastlines.json"),
+], ids=["world", "landmask", "coastlines"])
+def test_each_script_updates_only_its_own_manifest_entry(tmp_path, monkeypatch, run, own):
+    world = made_up_world(tmp_path / "World")
+    run(tmp_path, monkeypatch, world)
+    stale = {"version": 1, "sha256": "stale"}
+    expected = {name: stale for name in BUILT} | {own: {"version": 1, "sha256": sha256(world / own)}}
+    assert json.loads((world / "manifest.json").read_text())["files"] == expected

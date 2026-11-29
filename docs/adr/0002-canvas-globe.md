@@ -17,61 +17,105 @@ Gate G0 (Development Plan, M0): can a SwiftUI `Canvas` globe hold 60 fps on the 
 
 ## Results
 
-### Draw time, p95 (limit 8 ms)
+The phone figures below come from the app's run reports: stress on, coast on, HUD off, Grey box theme, **Release, iPhone 13, iOS 27.2.1**. Launch to first globe draw was 0.20 s (run 1) and 0.25 s (run 2).
 
-| View | Centre, zoom | Coast points, still (1) | Label places | Run 1 | Run 2 | Measured on |
-| --- | --- | --- | --- | --- | --- | --- |
-| A | 40°N 40°W, 1x | 4,810 | 80 | 4.75 ms | 4.88 ms | Release, iPhone 13, iOS 27.2.1 |
-| B | New York, 4x | 7,015 | 40 | 4.39 ms | 4.37 ms | Release, iPhone 13, iOS 27.2.1 |
-| C | London, 10x | 5,020 | 40 | 4.81 ms | 4.86 ms | Release, iPhone 13, iOS 27.2.1 |
-| D | 65°N 10°E, 5.1x | 13,873 | 40 | 5.59 ms | 5.18 ms | Release, iPhone 13, iOS 27.2.1 |
-| E | 60°N 10°E, 6x | 13,683 | 40 | 5.17 ms | 5.15 ms | Release, iPhone 13, iOS 27.2.1 |
+### Draw time (limit: p95 ≤ 8 ms)
 
-- **D is 5.2 to 5.6 ms:** its runs differ by 0.41 ms. The other views differ by 0.15 ms or less.
-- (1) Computed on a Mac for a 390×844 view, not read from the phone. D and E are the densest views of the S0.6 point budget. During a sway they hold 13,206 to 13,980 (D) and 13,287 to 14,025 (E), so the movement does not make them much easier.
+| View | Centre, zoom | Run | Median | p95 | Max | Frames in 60 s (per second) | Measured on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 40°N 40°W, 1x | 1 | 4.32 ms | 4.75 ms | 11.44 ms | 3,637 (60.6) | Release, iPhone 13, iOS 27.2.1 |
+| A | | 2 | 4.34 ms | 4.88 ms | 10.44 ms | 3,635 (60.6) | Release, iPhone 13, iOS 27.2.1 |
+| B | New York, 4x | 1 | 4.13 ms | 4.39 ms | 8.53 ms | 3,636 (60.6) | Release, iPhone 13, iOS 27.2.1 |
+| B | | 2 | 4.17 ms | 4.37 ms | 10.06 ms | 3,628 (60.5) | Release, iPhone 13, iOS 27.2.1 |
+| C | London, 10x | 1 | 4.35 ms | 4.81 ms | 9.88 ms | 3,647 (60.8) | Release, iPhone 13, iOS 27.2.1 |
+| C | | 2 | 4.40 ms | 4.86 ms | 9.00 ms | 3,638 (60.6) | Release, iPhone 13, iOS 27.2.1 |
+| D | 65°N 10°E, 5.1x | 1 | 4.91 ms | 5.59 ms | 11.48 ms | 3,615 (60.2) | Release, iPhone 13, iOS 27.2.1 |
+| D | | 2 | 4.90 ms | 5.18 ms | 7.85 ms | 3,619 (60.3) | Release, iPhone 13, iOS 27.2.1 |
+| E | 60°N 10°E, 6x | 1 | 4.67 ms | 5.17 ms | 14.10 ms | 3,620 (60.3) | Release, iPhone 13, iOS 27.2.1 |
+| E | | 2 | 4.68 ms | 5.15 ms | 12.15 ms | 3,613 (60.2) | Release, iPhone 13, iOS 27.2.1 |
+
+- **D is 5.2 to 5.6 ms at p95:** its runs differ by 0.41 ms. The other views differ by 0.15 ms or less.
+- **Single frames went over 8 ms** in every view, up to 14.10 ms. The gate is on p95, and none reached the 16.7 ms of a 60 Hz frame.
+- **The frame counts are of draws, not of screen refreshes.** They are a little over 60 a second on a 60 Hz screen, so some draws were extra (or a run lasted slightly over 60 s); not looked into. They cannot show a dropped frame; Instruments does that.
+- The reports are stamped when a run ends, 62 to 79 s apart, so the pauses between runs were short. Thermal state stayed nominal throughout.
+
+### Coast choice and labels, per run
+
+| View | Run | Coast choice median / p95 / max | Labels median / p95 / max | Measured on |
+| --- | --- | --- | --- | --- |
+| A | 1 | 0.84 / 1.00 / 2.30 ms | 1.08 / 1.32 / 2.95 ms | Release, iPhone 13, iOS 27.2.1 |
+| A | 2 | 0.84 / 0.99 / 3.61 ms | 1.08 / 1.33 / 2.98 ms | Release, iPhone 13, iOS 27.2.1 |
+| B | 1 | 0.81 / 0.90 / 2.17 ms | 0.79 / 0.83 / 1.47 ms | Release, iPhone 13, iOS 27.2.1 |
+| B | 2 | 0.83 / 0.89 / 2.05 ms | 0.79 / 0.84 / 1.48 ms | Release, iPhone 13, iOS 27.2.1 |
+| C | 1 | 1.29 / 1.33 / 4.77 ms | 0.81 / 1.05 / 1.95 ms | Release, iPhone 13, iOS 27.2.1 |
+| C | 2 | 1.29 / 1.37 / 3.36 ms | 0.80 / 1.03 / 2.09 ms | Release, iPhone 13, iOS 27.2.1 |
+| D | 1 | 1.02 / 1.42 / 3.64 ms | 0.31 / 0.37 / 0.85 ms | Release, iPhone 13, iOS 27.2.1 |
+| D | 2 | 1.03 / 1.07 / 2.56 ms | 0.31 / 0.37 / 0.78 ms | Release, iPhone 13, iOS 27.2.1 |
+| E | 1 | 0.72 / 0.74 / 3.59 ms | 0.35 / 0.42 / 2.30 ms | Release, iPhone 13, iOS 27.2.1 |
+| E | 2 | 0.73 / 0.75 / 2.86 ms | 0.35 / 0.41 / 1.49 ms | Release, iPhone 13, iOS 27.2.1 |
+
+### Points and labels drawn
+
+| View | Coast points, still (Mac) | Coast points over a run (phone) | Labels drawn of places (phone) | Measured on |
+| --- | --- | --- | --- | --- |
+| A | 4,810 | 4,231 to 5,765 | 55 to 67 of 80 | Release, iPhone 13, iOS 27.2.1 |
+| B | 7,015 | 6,730 to 7,082 | 40 of 40 | Release, iPhone 13, iOS 27.2.1 |
+| C | 5,020 | 4,521 to 5,378 | 40 of 40 | Release, iPhone 13, iOS 27.2.1 |
+| D | 13,873 | 13,206 to 13,988 | 40 of 40 | Release, iPhone 13, iOS 27.2.1 |
+| E | 13,683 | 13,287 to 14,032 | 40 of 40 | Release, iPhone 13, iOS 27.2.1 |
+
+- The ranges cover both runs. The "still" column was computed on a Mac for a 390×844 view; the phone reports hold no still counts.
+- D and E are the densest views of the S0.6 point budget. The movement does not make them much easier: their lowest counts are within 5% of the still ones.
 - The centres of A to C were chosen for this gate: A is where the app opens, B has the ring and arcs, and C has coast at 10x (40°N 40°W has none there).
 
 ### Hitches
 Instruments Animation Hitches, 30 s on view E, HUD off, with drag, flick and pinch: **no hitches** (Release, iPhone 13, iOS 27.2.1).
 
-### What a frame is made of (view A, 1x, median draw time)
+### What a frame is made of (view A, 1x)
 
-| Switches | Median | Measured on |
-| --- | --- | --- |
-| Stress off, coast off | 0.26 ms (p95 0.29 ms) | Release, iPhone 13, iOS 27.2.1 |
-| Stress on, coast off | 4.02 ms | Release, iPhone 13, iOS 27.2.1 |
-| Stress on, coast on | 4.34 ms | Release, iPhone 13, iOS 27.2.1 |
+| Switches | Draw median / p95 / max | Labels median | Coast choice median | Measured on |
+| --- | --- | --- | --- | --- |
+| Stress off, coast off | 0.26 / 0.29 / 2.59 ms | 0.00 ms | 0.00 ms | Release, iPhone 13, iOS 27.2.1 |
+| Stress on, coast off | 4.02 / 4.43 / 5.06 ms | 3.00 ms | 0.00 ms | Release, iPhone 13, iOS 27.2.1 |
+| Stress on, coast on (runs 1, 2) | 4.32, 4.34 / 4.75, 4.88 / 11.44, 10.44 ms | 1.08 ms | 0.84 ms | Release, iPhone 13, iOS 27.2.1 |
+
+The two coast-off rows are one run each: stress off 3,701 draws (61.7 a second), stress on 3,676 (61.3).
 
 - **The fixed cost per frame is 0.26 ms** (disc, ring, the one New York–London arc; HUD off).
 - Turning stress on adds about 3.8 ms (20 arcs in place of one, and the labels; the ring is in both). This is not a fixed cost: it depends on what is in the scene.
-- Adding the coast raises the total by about 0.3 ms (Release, iPhone 13, iOS 27.2.1). **That is a net difference between two runs, not the coast's own cost:** the timings of the parts moved too (below).
+- Adding the coast raises the median total by about 0.3 ms. **That is a net difference between runs, not the coast's own cost:** the coast choice alone takes 0.84 ms with the coast on, more than the whole difference, because the label time moved the other way (below).
 
 ### The label time is not understood
-At 1x, the timed label section took about 3.0 ms with the coast off and 1.1 ms with it on (Release, iPhone 13, iOS 27.2.1), for the same label places. Less coast should not make labels dearer.
+At 1x, with the same 80 places, the median label time was 3.00 ms with the coast off and 1.08 ms with it on (Release, iPhone 13, iOS 27.2.1). Less coast should not make labels dearer.
 
-So part of the frame's cost is moving between sections of the closure. Possible causes, **neither tested**:
+Across the views it also tends to fall as the coast gets heavier: 40 labels took a median of about 0.8 ms in B and C (5,000 to 7,000 points) and 0.31 to 0.35 ms in D and E (13,000 to 14,000 points). The views differ in other ways too, so this is a pattern, not a proof.
+
+Possible causes, **neither tested**:
+- With less work per frame, iOS may run the CPU at a lower clock, so the same work takes longer. The pattern above fits this.
 - Canvas may put off some preparation until a later call, so the time lands on whichever section triggers it.
-- With less work per frame, iOS may run the CPU at a lower clock, so the same work takes longer.
 
-Do not take either figure as the cost of the labels. The total draw time, which the gate uses, includes all of it. Times of single sections, in this ADR or the HUD, are indications only.
+Do not take any of these figures as the cost of the labels. The total draw time, which the gate uses, includes all of it. Times of single sections, in this ADR or the HUD, are indications only.
 
 ## Culling grid: not needed now
-The coast choice (detail, fade, culling and picking the points) took about 1.0 to 1.4 ms at p95 on the busiest views (Release, iPhone 13, iOS 27.2.1). On a Mac it was 0.36 ms (Release; S0.6).
+The coast choice (detail, fade, culling and picking the points) took 0.74 to 1.42 ms at p95 across the five views, highest in D and C, with single frames up to 4.77 ms (Release, iPhone 13, iOS 27.2.1). It does not simply follow the points drawn: C has about 5,000 and E about 13,700. On a Mac it was 0.36 ms (Release; S0.6).
 
-**No coarse grid.** The worst p95 of the whole draw is 5.6 ms, 2.4 ms under the limit. A grid would only save part of the culling, which is itself only part of the 1.0 to 1.4 ms. Look again if the number of chunks grows (S3.1, when every airport becomes a coast keep point) or if a 120 Hz target is adopted.
+**No coarse grid.** The worst p95 of the whole draw is 5.59 ms, 2.4 ms under the limit. A grid would only save part of the culling, which is itself only part of the coast choice. Look again if the number of chunks grows (S3.1, when every airport becomes a coast keep point) or if a 120 Hz target is adopted.
+
+## Coast point budget
+The target stays **12,000 points [tune]**. D and E drew up to 14,032 and passed (Release, iPhone 13, iOS 27.2.1), under the 16,000 ceiling. The Systems Detail edit (16.6, 18) is to follow at cool-down.
 
 ## 60 Hz only
 The iPhone 13 shows 60 frames a second, one every 16.7 ms. **Nothing was tested at 120 Hz.**
 
-At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4.4 to 5.6 ms at p95; Release, iPhone 13, iOS 27.2.1), drawing would take about half to two thirds of the frame, leaving 2.7 ms in the worst view for everything else, the render server included. That is arithmetic, not a result: a 120 Hz phone has a different chip, and the p95 says nothing about the slowest frames. An iPhone app may also need an Info.plist key to run above 60 Hz *(verify)*; the project does not set it.
+At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4.4 to 5.6 ms at p95; Release, iPhone 13, iOS 27.2.1), drawing would take about half to two thirds of the frame, leaving 2.7 ms in the worst view for everything else, the render server included. The slowest frames (up to 14.10 ms; same build, phone and iOS) would not fit at all. That is arithmetic, not a result: a 120 Hz phone has a different chip. An iPhone app may also need an Info.plist key to run above 60 Hz *(verify)*; the project does not set it.
 
 ## What the stress scene does and does not cover
 - **Much heavier than the game in text:** 40 or 80 label places, against at most 12 names on screen (Systems Detail 16.2).
 - **Heavier in coast than most play:** D and E are the worst views of the coast.
-- **Lighter in routes:** 20 arcs. Software Design 8 words the Canvas fallback in terms of 60 routes, which were not tested.
+- **Lighter in routes:** 20 arcs, against about 60 routes in Software Design 8's wording of the Canvas fallback.
 - **Not in it:** airport dots, the label layout, reach tones, route fanning (S1.6).
 
-So this pass does not cover the finished globe. Measure again at S1.6 and with a full network.
+So this pass does not cover the finished globe. **At S1.6, measure again with 60 arcs, airport dots and the label layout in the scene.**
 
 ## iOS version
 Tested on iOS 27.2.1 only. **This ADR makes no claim about a minimum iOS.** The project's deployment target is 18.0 and was not tested.
@@ -80,6 +124,3 @@ Tested on iOS 27.2.1 only. **This ADR makes no claim about a minimum iOS.** The 
 - The renderer stays Canvas. No G0 fallback is applied: coastline feature size while moving stays unused.
 - The `GlobeRenderer` protocol stays, so the choice can be revisited.
 - The stress scene, switches and reports are temporary and go at S0.4.
-
-## Still to add before this is accepted
-Not in the numbers received so far: the full run reports (frame rate, maximum draw time, coast-choice and label times per view, point and label counts on the phone).

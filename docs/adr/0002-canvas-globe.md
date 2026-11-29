@@ -152,7 +152,11 @@ At 120 Hz a frame lasts 8.3 ms. If a phone drew these scenes in the same time (4
 So this result does not cover the finished globe. **At S1.6, measure again with 60 arcs, airport dots and the label layout in the scene.**
 
 ## iOS version
-Only one iOS version could be tested, 27.2.1: the Mac has no simulator runtime, and there is one phone. **The deployment target of 18.0 is therefore untested**, and this ADR makes no claim about a minimum iOS. The decision is left to the cool-down.
+G0 was measured on one iOS version only, 27.2.1: the Mac has no simulator runtime, and there is one phone.
+
+**iOS 18 check, 28 Nov 2026:** the app was built and run (**Debug build, Xcode attached**) on an 11-inch iPad Pro (4th generation), iPadOS 18.7.8. It opened and drew the globe, drag and pinch worked, and the switches and labels showed normally. This was a "does it run" check only. **Nothing was timed**, because it was a Debug build and a different chip.
+
+**The deployment target stays at 18.0**, with this check behind it. **iOS 18.0 itself and iPhones on iOS 18 remain untested.** This ADR makes no claim about performance on iOS 18.
 
 ## Consequences
 - The renderer stays Canvas. No G0 fallback is applied: coastline feature size while moving stays unused.

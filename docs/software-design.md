@@ -57,7 +57,7 @@ Following Gary Bernhardt's "functional core, imperative shell" pattern: the core
 JustBeyond/                         (git root, GitHub)
 ├─ CLAUDE.md                        rules for Claude Code (Sonnet)
 ├─ NEXT.md                          one line: where the last session stopped
-├─ .github/workflows/               core.yml (Linux) and app.yml (macOS), on every push and pull request
+├─ .github/workflows/               core.yml (Linux), tools.yml (Linux) and app.yml (macOS), on every push and pull request
 ├─ scripts/check.sh                 run before every push: core tests, then the app build and tests
 ├─ JustBeyond.xcodeproj
 ├─ App/                             the iPhone app target (shell)
@@ -295,6 +295,7 @@ A command-line tool (`swift run jb-bots --start NYC --player fast --days 40`) th
 - **Locally, always:** `swift test --package-path Packages/JBCore` before every commit (seconds), and `scripts/check.sh` (core tests, then the app build and tests on a simulator, unsigned) before every push. It can be installed as the git pre-push hook.
 - **GitHub Actions** (the repo is public, so GitHub's standard hosted runners are free; checked 26 Nov 2026):
   - `core.yml`: every push to `main` and every pull request, on Ubuntu in the official Swift container matching local Xcode (Swift 6.4 with Xcode 27.2): `swift test --package-path Packages/JBCore`.
+  - `tools.yml`: every push and pull request, on Ubuntu: rebuilds the world and landmask from the pinned sources, fails if `App/Resources/World` differs from the committed files, and runs `python3 -m pytest tools/tests` (one coastline rebuild test is skipped on Linux because of a float tie, see NEXT.md).
   - `app.yml`: every push to `main`, every pull request and every `pt-*` tag, and on demand, on the standard `xcode-27` runner (not `xcode-27-xlarge`, which is billed even on public repos): builds the app for the simulator with signing off (and runs the app tests once `AppTests` exists).
   - Workflows have read-only permissions and no secrets; GitHub's default asks for your approval before a first-time contributor's pull request runs them.
 - **Tester builds before the membership:** built from a `pt-<n>` tag and installed from Xcode on your own devices.

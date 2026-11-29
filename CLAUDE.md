@@ -50,7 +50,7 @@ Read only the sections the task points to.
 - One suite: `swift test --package-path Packages/JBCore --filter <SuiteName>`
 - App build: `xcodebuild build -scheme JustBeyond -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO`
 - App tests (once `AppTests` exists): `xcodebuild test -scheme JustBeyond -destination 'platform=iOS Simulator,name=<an installed iPhone>'`
-- CI: `.github/workflows/core.yml` (Linux) and `app.yml` (macOS) run on every push to `main` and every pull request.
+- CI: `.github/workflows/core.yml` (Linux), `tools.yml` (Linux) and `app.yml` (macOS) run on every push to `main` and every pull request.
 - Data build: `python3 tools/build_world.py && python3 -m pytest tools/tests`
 - Bots (from M5): `swift run --package-path Packages/JBSimBots jb-bots --start NYC --player typical --days 40`
 

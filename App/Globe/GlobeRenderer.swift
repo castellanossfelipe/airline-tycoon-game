@@ -13,9 +13,18 @@ struct GlobeScene: Equatable, Sendable {
         var radiusKm: Double
     }
 
+    struct Label: Equatable, Sendable {
+        var text: String
+        /// Worked out once, so a frame needs no trigonometry for it.
+        var position: Vector3
+    }
+
     var coastlines: Coastline
     var arcs: [Arc] = []
     var rings: [Ring] = []
+    var labels: [Label] = []
+    /// Off to measure what a frame costs without the coast, its selection and culling included.
+    var showsCoast = true
 }
 
 /// Draws a scene as seen by `camera`. Canvas first; Metal is gate G0's fallback.
@@ -25,5 +34,5 @@ protocol GlobeRenderer {
     /// The globe's radius in points at zoom 1, in a view of this size. Drags are measured against it.
     func globeRadius(in size: CGSize) -> Double
 
-    func view(of scene: GlobeScene, camera: GlobeCamera, recorder: FrameRecorder) -> Body
+    func view(of scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme, recorder: FrameRecorder) -> Body
 }

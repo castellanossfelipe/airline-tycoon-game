@@ -9,7 +9,7 @@ private let viewport = GlobeViewport(width: 390, height: 844, globeRadius: 187)
 private let views: [GlobeCamera] = [
     GlobeCamera(centre: LatLon(latDeg: 40, lonDeg: -40), zoom: 1),
     GlobeCamera(centre: LatLon(latDeg: 40.71, lonDeg: -74.01), zoom: 4),
-    GlobeCamera(centre: LatLon(latDeg: 40.71, lonDeg: -74.01), zoom: 10),
+    GlobeCamera(centre: LatLon(latDeg: 51.51, lonDeg: -0.13), zoom: 10),
     GlobeCamera(centre: LatLon(latDeg: 65, lonDeg: 10), zoom: 5.1),
     GlobeCamera(centre: LatLon(latDeg: 60, lonDeg: 10), zoom: 6),
 ]

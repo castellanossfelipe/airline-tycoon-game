@@ -1,0 +1,61 @@
+id,city,name,tags,ourairports,allow_type,note
+KLGA,New York,LaGuardia,S G,,,Idlewild from 1 Jul 1948
+KPHL,Philadelphia,Philadelphia,H,,,
+KBOS,Boston,Boston,H G,,,
+KDCA,Washington,Washington National,H G,,,
+CYUL,Montreal,Dorval,H G,,,
+CYYZ,Toronto,Malton,H G,,,
+KCLE,Cleveland,Cleveland,G,,,
+TXKF,Bermuda,Kindley Field,X I,,,Flying boats until 1948 then landplanes
+KMDW,Chicago,Midway,G,,,
+EHAM,Amsterdam,Schiphol,S G,,,
+EBBR,Brussels,Brussels,H G,,,
+EDDF,Frankfurt,Frankfurt,H G,,,
+EGLL,London,Heathrow,H G,,,Heathrow civil from 31 May 1946
+EDDH,Hamburg,Hamburg,H G,,,
+LFPB,Paris,Le Bourget,H G,,,Orly main field later (verify)
+EDDI,Berlin,Tempelhof,H G,DE-0456,,
+EKCH,Copenhagen,Kastrup,H G,,,
+EGPK,Prestwick,Prestwick,X,,,
+BIRK,Reykjavik,Reykjavik,S,,,
+BIKF,Keflavik,Keflavik,X B,,,
+BIVM,Vestmannaeyjar,Vestmannaeyjar,H,,,Opened 13 Nov 1946
+BIIS,Isafjordur,Isafjordur,H W,,,Water only in Era 3
+BIAR,Akureyri,Akureyri,H,,,New airport 5 Dec 1954
+BIEG,Egilsstadir,Egilsstadir,H,,,
+BGBW,Narsarsuaq,Narsarsuaq,X B,,heliport,OurAirports types the real field as a heliport; coordinates checked
+BGSF,Sondre Stromfjord,Sondre Stromfjord,X B,,,
+CYQX,Gander,Gander,X,,,
+CYYR,Goose Bay,Goose Bay,X,,,
+EINN,Shannon,Shannon,X,,,
+CYFB,Frobisher Bay,Frobisher Bay,X R,,,Refuel only
+LPAZ,Santa Maria,Santa Maria,X,,,
+LPPT,Lisbon,Lisbon,G,,,
+LEMD,Madrid,Barajas,G,,,
+LIRA,Rome,Ciampino,G,,,
+CYHZ,Halifax,Halifax,G,,,
+KDTW,Detroit,Detroit,G,,,
+KSTL,St. Louis,Lambert,G,,,
+KATL,Atlanta,Atlanta,G,,,
+KMIA,Miami,Miami,G,,,
+CYWG,Winnipeg,Winnipeg,X G,,,
+KHOU,Houston,Houston,G,,,
+KMSP,Minneapolis,Minneapolis,G,,,
+MYNN,Nassau,Nassau,G,,,"1946 field was Oakes Field; position is the later field, fixed at S3.1"
+MUHA,Havana,Rancho Boyeros,G,,,
+TJSJ,San Juan,San Juan,X G,,,"1946 field was Isla Grande; position is the later field, fixed at S3.1"
+EIDW,Dublin,Dublin,G,,,
+ENFB,Oslo,Fornebu,G,NO-0099,,
+ESSB,Stockholm,Bromma,G,,,
+EFHK,Helsinki,Helsinki,G,,,
+LSZH,Zurich,Zurich,G,,,
+LOWW,Vienna,Vienna,G,,,
+LIML,Milan,Linate,G,,,
+LKPR,Prague,Prague,G,,,
+EPWA,Warsaw,Warsaw,G,,,
+GMMN,Casablanca,Casablanca,G,,,"1946 field was Anfa; position is the later field, fixed at S3.1"
+GCLP,Las Palmas,Gando,X,,,
+MKJP,Kingston,Kingston,G,,,
+TTPP,Port of Spain,Piarco,G,,,
+DAAG,Algiers,Maison Blanche,G,,,
+SVMI,Caracas,Maiquetia,G,,,

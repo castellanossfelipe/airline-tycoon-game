@@ -1,4 +1,4 @@
-S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded by JBWorld; check on the phone that the console says "Loaded 60 airports". Next: S0.4 (issue #6), starting with the test for `apply(createRoute)`.
+S0.3 (issue #4) done: 60 airports and the 0.25° land mask are built and decoded by JBWorld; check on the phone that the console says "Loaded 60 airports". Tidy after it done: CI also rebuilds the data and runs pytest (tools.yml). Next: S0.4 (issue #6), starting with the test for `apply(createRoute)`.
 
 ## Later
 

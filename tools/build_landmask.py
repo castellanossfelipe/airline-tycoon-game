@@ -11,6 +11,8 @@ import struct
 import urllib.request
 from pathlib import Path
 
+import build_world
+
 ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
             "v5.1.2/geojson/")
@@ -75,6 +77,7 @@ def main():
             CACHE.mkdir(parents=True, exist_ok=True)
             urllib.request.urlretrieve(BASE_URL + name, CACHE / name)
     build([CACHE / name for name in SOURCES], OUTPUT)
+    build_world.write_manifest(OUTPUT.parent)
 
 
 if __name__ == "__main__":

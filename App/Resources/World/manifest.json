@@ -1,0 +1,16 @@
+{
+  "files": {
+    "airports.json": {
+      "version": 1,
+      "sha256": "4b724298414171d5b8636a2819d0e9283c27a7e6f4cb24e0006ed784baa16a5a"
+    },
+    "coastlines.json": {
+      "version": 1,
+      "sha256": "f4b4b3c586ad21ab066eaf3fef88cf696d1dd3d73757fa5ad63383a5a9ab230c"
+    },
+    "landmask.bin": {
+      "version": 1,
+      "sha256": "83472d144154b1bc882409cfc1c5c55538077527b4aa3f50c2427306ce990e1d"
+    }
+  }
+}

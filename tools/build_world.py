@@ -3,9 +3,11 @@
 
 The airports are curated in data/airports_era3.csv; position and elevation come from OurAirports,
 joined on the row's `ourairports` id if it has one, otherwise on its ICAO `id`. `id` is the key
-saves store, not a claim about which field was in use in 1946.
+saves store, not a claim about which field was in use in 1946. manifest.json, beside it, holds the
+SHA-256 of every built data file; each build script rewrites it.
 """
 import csv
+import hashlib
 import json
 import urllib.request
 from pathlib import Path
@@ -23,6 +25,8 @@ REQUIRED = ["id", "city", "name", "tags"]
 TAGS = set("SHXGIBRW")
 # A heliport, seaplane base or oil platform is the wrong record, unless the row allows its type.
 AIRPORT_TYPES = {"large_airport", "medium_airport", "small_airport", "closed"}
+# The version of each built file's format, as manifest.json states it.
+MANIFEST_VERSION = 1
 
 
 def read_csv(path):
@@ -67,7 +71,11 @@ def build(curated, source, output):
 
 
 def write_manifest(directory):
-    raise NotImplementedError
+    files = {path.name: {"version": MANIFEST_VERSION,
+                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+             for path in sorted(directory.iterdir())
+             if path.suffix in {".json", ".bin"} and path.name != "manifest.json"}
+    (directory / "manifest.json").write_text(json.dumps({"files": files}, indent=2) + "\n")
 
 
 def main():
@@ -75,6 +83,7 @@ def main():
         CACHE.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(URL, CACHE / SOURCE)
     build(CURATED, CACHE / SOURCE, OUTPUT)
+    write_manifest(OUTPUT.parent)
 
 
 if __name__ == "__main__":

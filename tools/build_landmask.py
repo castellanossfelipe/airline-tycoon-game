@@ -11,6 +11,7 @@ import struct
 from pathlib import Path
 
 import build_world
+import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
@@ -74,7 +75,7 @@ def main():
     for name in SOURCES:
         build_world.fetch(BASE_URL + name, CACHE / name)
     build([CACHE / name for name in SOURCES], OUTPUT)
-    build_world.write_manifest(OUTPUT.parent)
+    manifest.update(OUTPUT)
 
 
 if __name__ == "__main__":

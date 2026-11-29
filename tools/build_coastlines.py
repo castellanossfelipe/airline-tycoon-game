@@ -10,8 +10,10 @@ import csv
 import heapq
 import json
 import math
-import urllib.request
 from pathlib import Path
+
+import build_world
+import manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
@@ -333,12 +335,15 @@ def build(sources, keep, output):
     output.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
-def main():
+def fetch_sources():
     for name in SOURCES:
-        if not (CACHE / name).exists():
-            CACHE.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(BASE_URL + name, CACHE / name)
+        build_world.fetch(BASE_URL + name, CACHE / name)
+
+
+def main():
+    fetch_sources()
     build([CACHE / name for name in SOURCES], KEEP, OUTPUT)
+    manifest.update(OUTPUT)
 
 
 if __name__ == "__main__":

@@ -78,10 +78,15 @@ def write_manifest(directory):
     (directory / "manifest.json").write_text(json.dumps({"files": files}, indent=2) + "\n")
 
 
+def fetch(url, path):
+    """Downloads a source into the cache, once."""
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(url, path)
+
+
 def main():
-    if not (CACHE / SOURCE).exists():
-        CACHE.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(URL, CACHE / SOURCE)
+    fetch(URL, CACHE / SOURCE)
     build(CURATED, CACHE / SOURCE, OUTPUT)
     write_manifest(OUTPUT.parent)
 

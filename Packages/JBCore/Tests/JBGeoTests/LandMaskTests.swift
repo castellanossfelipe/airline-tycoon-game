@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import JBGeo
 
@@ -27,4 +28,19 @@ func landMaskCoversThePolesAndTheAntimeridian(latDeg: Double, lonDeg: Double, bi
 @Test(arguments: [(4, 2, 0), (4, 2, 2), (0, 2, 0), (4, 0, 0)])
 func landMaskNeedsOneBitForEveryCell(columns: Int, rows: Int, bytes: Int) {
     #expect(LandMask(columns: columns, rows: rows, bits: Array(repeating: 0, count: bytes)) == nil)
+}
+
+@Test func landMaskSurvivesEncodingAndDecoding() throws {
+    let before = try mask(0b0101_0011)
+    #expect(try JSONDecoder().decode(LandMask.self, from: JSONEncoder().encode(before)) == before)
+}
+
+@Test func decodingALandMaskWithCellsMissingFails() {
+    let data = Data(#"{"columns":1440,"rows":720,"bits":[]}"#.utf8)
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(LandMask.self, from: data) }
+}
+
+@Test(arguments: [(Double.nan, 0.0), (0.0, Double.nan), (Double.infinity, 0.0), (0.0, -Double.infinity)])
+func aPlaceThatIsNotANumberIsNotLand(latDeg: Double, lonDeg: Double) throws {
+    #expect(try !mask(0xFF).isLand(LatLon(latDeg: latDeg, lonDeg: lonDeg)))
 }

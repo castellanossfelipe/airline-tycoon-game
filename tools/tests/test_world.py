@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,18 @@ def km(a, b):
 
 def test_there_are_60_airports():
     assert len(load()) == 60
+
+
+# The North Atlantic list of S0.3, as decided. Other regions arrive at S3.1.
+NORTH_ATLANTIC = """
+KLGA KPHL KBOS KDCA CYUL CYYZ KCLE TXKF KMDW EHAM EBBR EDDF EGLL EDDH LFPB EDDI EKCH EGPK BIRK BIKF
+BIVM BIIS BIAR BIEG BGBW BGSF CYQX CYYR EINN CYFB LPAZ LPPT LEMD LIRA CYHZ KDTW KSTL KATL KMIA CYWG
+KHOU KMSP MYNN MUHA TJSJ EIDW ENFB ESSB EFHK LSZH LOWW LIML LKPR EPWA GMMN GCLP MKJP TTPP DAAG SVMI
+""".split()
+
+
+def test_the_airports_are_the_60_of_the_north_atlantic_list():
+    assert sorted(airport["id"] for airport in load()) == sorted(NORTH_ATLANTIC)
 
 
 def test_every_airport_has_every_field():
@@ -209,3 +222,14 @@ def test_an_unknown_tag_fails_the_build(tmp_path):
 def test_a_repeated_id_fails_the_build(tmp_path):
     with pytest.raises(ValueError, match="AAAA"):
         build(tmp_path, [ROW, ROW], [RECORD])
+
+
+def test_an_interrupted_download_leaves_nothing_in_the_cache(tmp_path, monkeypatch):
+    def cut_off(url, path):
+        Path(path).write_text("half a fi")
+        raise OSError("connection lost")
+
+    monkeypatch.setattr(urllib.request, "urlretrieve", cut_off)
+    with pytest.raises(OSError):
+        build_world.fetch("https://example.invalid/source", tmp_path / "cache/source")
+    assert not (tmp_path / "cache/source").exists()

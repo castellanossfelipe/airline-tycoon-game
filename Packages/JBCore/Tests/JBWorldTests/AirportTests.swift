@@ -36,3 +36,11 @@ func missingRequiredFieldIsNamedInTheError(field: String) throws {
     #expect(String(decoding: data, as: UTF8.self) == "[\"CYQX\"]")
     #expect(try JSONDecoder().decode([AirportID].self, from: data) == [AirportID("CYQX")])
 }
+
+@Test(arguments: ["id", "city", "name", "tags", "latDeg", "lonDeg", "elevationFt"])
+func nullRequiredFieldIsNamedInTheError(field: String) throws {
+    var second = complete
+    second[field] = NSNull()
+    let data = try JSONSerialization.data(withJSONObject: [complete, second])
+    #expect(throws: AirportsFileError.missingField(field, entry: 1)) { try AirportsFile.decode(data) }
+}

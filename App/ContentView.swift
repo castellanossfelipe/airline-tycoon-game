@@ -7,7 +7,7 @@ import SwiftUI
 /// The globe with one card over it.
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var store = GameStore(airports: Airports.bundled)
+    let store: GameStore
     @State private var motion = GlobeMotion(camera: GlobeCamera(centre: LatLon(latDeg: 40, lonDeg: -40)))
     @State private var recorder = FrameRecorder()
     private let coastlines = Coastlines.bundled
@@ -94,7 +94,9 @@ private struct GameCard: View {
 
     private func hint(for state: GameState) -> String {
         if let selected = store.selected, let airport = store.world.airport(selected) {
-            return "From \(airport.city): tap a second airport"
+            // A route cannot be removed yet, so say what the next tap does before it does it.
+            let plane = state.idlePlanes.isEmpty ? "no plane is free, so none will fly it" : "your plane will fly it"
+            return "From \(airport.city): a second airport opens a route; \(plane)"
         }
         if state.routes.isEmpty { return "Tap two airports to open a route" }
         let flying = state.routes.values.filter { !$0.planes.isEmpty }.count
@@ -103,5 +105,5 @@ private struct GameCard: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(store: GameStore(airports: Airports.bundled))
 }

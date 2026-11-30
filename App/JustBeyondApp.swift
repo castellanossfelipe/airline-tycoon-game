@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct JustBeyondApp: App {
+    /// One game for the whole app: a second iPad window must not save over the first from a copy.
+    @State private var store = GameStore(airports: Airports.bundled)
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(store: store)
         }
     }
 }

@@ -103,6 +103,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public var simTime: FlightHours
     public var calendar: GameYears
     public var awayAnchor: GameYears?          // set while backgrounded (away cap)
+    public var wallClockSeconds: Double?       // wall-clock time at which simTime was true (Systems Detail 1.2)
     public var cash: Money
     public var cities: [AirportID: CityState]   // level, pending choices, options bought, extensions
     public var designs: [DesignID: Design]
@@ -178,7 +179,7 @@ static func advance(_ s: GameState, by dt: FlightHours, world: World, mode: Adva
 
 - **Economics.rates** runs the passenger allocation (Systems Detail 6.6) and is the expensive step. It is cached by a `networkRevision` that changes only when routes, planes, city options, the year or shares change. Target: under 20 ms for 60 routes on the test iPhone (iPhone 13, ADR 0002).
 - **The shell** calls `advance` once per second while the app is open (for the cash ticker and the calendar stamp), and once with the whole gap when the app returns to the foreground. Plane icons are drawn from `simTime` and each route's schedule at 60 fps without calling the core.
-- **Background mode** applies the away cap (Systems Detail 11.3). The shell records when the app went to the background in the save, so a force-quit doesn't lose it.
+- Every save carries `wallClockSeconds`, so a force-quit or crash loses no time. **Background mode** applies the away cap (Systems Detail 11.3).
 
 ---
 

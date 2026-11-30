@@ -14,6 +14,8 @@ public enum CommandError: Error, Equatable, Sendable {
     case unknownAirport(AirportID)
     case repeatedCity(AirportID)
     case tooFewStops
+    case unknownPlane(PlaneID)
+    case planeInUse(PlaneID)
 }
 
 public enum Engine {
@@ -23,7 +25,9 @@ public enum Engine {
         var state = state
         switch command {
         case let .createRoute(stops, planes):
-            if let error = refusal(ofStops: stops, world: world) { return .failure(error) }
+            if let error = refusal(ofStops: stops, world: world) ?? refusal(ofPlanes: planes, state: state) {
+                return .failure(error)
+            }
             // Nothing removes a route yet, so the count names the next one.
             let id = RouteID("route-\(state.routes.count + 1)")
             state.routes[id] = Route(id: id, stops: stops, planes: planes)
@@ -38,6 +42,15 @@ public enum Engine {
         for stop in stops {
             guard world.airport(stop) != nil else { return .unknownAirport(stop) }
             guard seen.insert(stop).inserted else { return .repeatedCity(stop) }
+        }
+        return nil
+    }
+
+    private static func refusal(ofPlanes planes: [PlaneID], state: GameState) -> CommandError? {
+        let busy = Set(state.routes.values.flatMap(\.planes))
+        for plane in planes {
+            guard state.fleet[plane] != nil else { return .unknownPlane(plane) }
+            guard !busy.contains(plane) else { return .planeInUse(plane) }
         }
         return nil
     }

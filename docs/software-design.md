@@ -1,4 +1,4 @@
-# Just Beyond – Software Design (Era 3 test rollout)
+# Span – Software Design (Era 3 test rollout)
 
 Draft 7 · 28 Nov 2026 · For Felipe and Claude Sonnet while coding. Built on a free Apple Account until late M7 (Development Plan 8). **What the game does** is in the GDD, the Era 3 Crossroads Spec and the **Era 3 Systems Detail** (formulas). **What gets built when** is in the Development Plan. This doc is **how it's built**. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 

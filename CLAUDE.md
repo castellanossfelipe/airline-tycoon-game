@@ -1,4 +1,4 @@
-# Just Beyond — rules for Claude Code
+# Span — rules for Claude Code
 
 A light airline tycoon for iPhone on the real globe, Era 3 (1946–57) first. Solo developer (Felipe). You implement; design decisions are made outside the repo and arrive as docs.
 

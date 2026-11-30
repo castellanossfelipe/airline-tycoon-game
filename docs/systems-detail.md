@@ -1,4 +1,4 @@
-# Just Beyond – Era 3 Systems Detail
+# Span – Era 3 Systems Detail
 
 Draft 2 · 28 Nov 2026 · Companion to the Era 3 Crossroads Spec. The Spec says *what* each system is and *why*; this doc says **exactly how it behaves**, so it can be coded and tested. The Software Design doc says how it's built. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 

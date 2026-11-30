@@ -24,7 +24,7 @@ let package = Package(
         .target(name: "JBStory", dependencies: ["JBSim"]),
         .testTarget(name: "JBStoryTests", dependencies: ["JBStory", "JBSim"]),
         .target(name: "JBSave", dependencies: ["JBSim"]),
-        .testTarget(name: "JBSaveTests", dependencies: ["JBSave", "JBSim", "JBWorld"]),
+        .testTarget(name: "JBSaveTests", dependencies: ["JBSave", "JBSim", "JBRules", "JBWorld"]),
         .testTarget(name: "JBCoreArchitectureTests"),
     ]
 )

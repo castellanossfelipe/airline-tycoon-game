@@ -22,7 +22,7 @@ TYPES = [
 ]
 TYPE_FIELDS = ["id", "name", "engines", "seats", "rangeKm", "cruiseKmh", "runwayNeedM", "pressurized",
                "arrives", "priceDollars", "runningCostPerFhDollars"]
-# Systems Detail's issue #37: only these two can be bought in S1.3.
+# Issue #36: only these two can be bought in S1.3.
 AVAILABLE_TYPES = {"dakota", "skymaster"}
 
 # Typed from 3.2: slot, id, name, then the multipliers (range, cruise, runway need, seats, price,

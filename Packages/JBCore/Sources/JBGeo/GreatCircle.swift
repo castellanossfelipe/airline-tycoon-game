@@ -21,6 +21,20 @@ public enum GreatCircle {
         return [a] + middle + [b]
     }
 
+    /// Systems Detail 2.1.
+    public static func distanceKm(from start: LatLon, to end: LatLon) -> Double {
+        start.unitVector.angle(to: end.unitVector) * Earth.radiusKm
+    }
+
+    /// The place `fraction` of the way along the path: 0 is `start`, 1 is `end`.
+    public static func place(from start: LatLon, to end: LatLon, fraction: Double) -> LatLon {
+        let a = start.unitVector
+        let b = end.unitVector
+        let turned = a.angle(to: b) * min(max(fraction, 0), 1)
+        if turned == 0 { return start }
+        return LatLon(a * cos(turned) + direction(from: a, to: b) * sin(turned))
+    }
+
     private static func direction(from a: Vector3, to b: Vector3) -> Vector3 {
         let across = b - a * a.dot(b)
         if across.length > 1e-9 { return across.normalized }

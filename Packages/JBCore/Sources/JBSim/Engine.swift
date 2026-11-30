@@ -39,6 +39,7 @@ public enum Engine {
     /// Moves the world forward. The same code for live play and time away (Systems Detail 1.3).
     /// Nothing changes the rate in S0.4, so there are no breakpoints yet.
     public static func advance(_ state: GameState, by dt: FlightHours) -> GameState {
+        guard dt.value.isFinite, dt.value > 0 else { return state }
         var state = state
         if !state.routes.isEmpty {
             state.cash.dollars += Placeholders.profitPerFh.dollars * dt.value

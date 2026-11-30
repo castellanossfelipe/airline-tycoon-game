@@ -2,7 +2,7 @@ import JBGeo
 import os
 import SwiftUI
 
-/// Spike measuring for gate G0. Untested by agreement; goes away at S0.4.
+/// Draw-time measuring, from gate G0. Untested by agreement; S1.6 measures with it again.
 
 /// Nearest-rank percentile: the smallest sample that at least `percent`% of the samples do not
 /// exceed, that is, number ceil(percent / 100 × count), counting from 1. No interpolation, so the

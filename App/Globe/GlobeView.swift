@@ -1,14 +1,18 @@
 import JBGeo
 import SwiftUI
 
-/// The turning globe: the place under your finger stays under it, it coasts when you let go, and taps zoom.
+/// The turning globe: the place under your finger stays under it, it coasts when you let go, and taps
+/// select or zoom.
 struct GlobeView: View {
+    /// Draw times over the globe, for the phone checks (Software Design 8).
+    static let showsFrameStats = false
+
     let scene: GlobeScene
     let theme: GlobeTheme
     let motion: GlobeMotion
     let recorder: FrameRecorder
-    /// Told the size of the view in the globe's terms, at the start and when it changes.
-    var onViewport: (GlobeViewport) -> Void = { _ in }
+    /// Told of a single tap, with the view it landed in.
+    var onTap: (ScreenPoint, GlobeViewport) -> Void = { _, _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kept in state for the label texts it holds.
     @State private var renderer = CanvasGlobeRenderer()
@@ -25,13 +29,18 @@ struct GlobeView: View {
             .gesture(GlobeTouchDown(motion: motion))
             .gesture(GlobeDrag(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
             .gesture(GlobePinch(motion: motion, viewport: viewport))
+            .gesture(GlobeTap(motion: motion) { onTap($0, viewport) })
             .gesture(GlobeDoubleTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
             .gesture(GlobeTwoFingerTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
-            .onChange(of: viewport, initial: true) { _, viewport in onViewport(viewport) }
         }
         .background(theme.background)
         .ignoresSafeArea()
         .accessibilityLabel("Globe")
+        .overlay(alignment: .top) {
+            if Self.showsFrameStats {
+                FrameHUD(recorder: recorder, lastZoom: motion.lastZoom)
+            }
+        }
     }
 
     private func viewport(of size: CGSize) -> GlobeViewport {

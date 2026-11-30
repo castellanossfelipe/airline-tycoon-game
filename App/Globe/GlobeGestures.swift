@@ -195,6 +195,29 @@ struct GlobePinch: UIGestureRecognizerRepresentable {
     }
 }
 
+/// A single tap selects at once: it does not wait to see whether a double-tap follows (Systems
+/// Detail 16.1, item 7).
+struct GlobeTap: UIGestureRecognizerRepresentable {
+    let motion: GlobeMotion
+    let action: (ScreenPoint) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures {
+        SimultaneousGestures()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let recognizer = UITapGestureRecognizer()
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        // A short drag or pinch can pass for a tap too.
+        guard motion.mayBeTap else { return }
+        action(screenPoint(context.converter.localLocation))
+    }
+}
+
 struct GlobeDoubleTap: UIGestureRecognizerRepresentable {
     let motion: GlobeMotion
     let viewport: GlobeViewport

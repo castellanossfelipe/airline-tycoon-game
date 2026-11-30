@@ -13,6 +13,15 @@ struct GlobeScene: Equatable, Sendable {
         var radiusKm: Double
     }
 
+    struct Dot: Equatable, Sendable {
+        enum Kind: Sendable {
+            case other, yours, selected
+        }
+
+        var position: Vector3
+        var kind: Kind
+    }
+
     struct Label: Equatable, Sendable {
         var text: String
         /// Worked out once, so a frame needs no trigonometry for it.
@@ -22,9 +31,9 @@ struct GlobeScene: Equatable, Sendable {
     var coastlines: Coastline
     var arcs: [Arc] = []
     var rings: [Ring] = []
+    var dots: [Dot] = []
+    var planes: [Vector3] = []
     var labels: [Label] = []
-    /// Off to measure what a frame costs without the coast, its selection and culling included.
-    var showsCoast = true
 }
 
 /// Draws a scene as seen by `camera`. Canvas first; Metal is gate G0's fallback.

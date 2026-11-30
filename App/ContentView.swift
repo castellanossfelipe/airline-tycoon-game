@@ -1,14 +1,104 @@
+import JBGeo
+import JBSim
+import JBWorld
 import OSLog
 import SwiftUI
 
+/// The globe with one card over it.
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var store = GameStore(airports: Airports.bundled)
+    @State private var motion = GlobeMotion(camera: GlobeCamera(centre: LatLon(latDeg: 40, lonDeg: -40)))
+    @State private var recorder = FrameRecorder()
+    private let coastlines = Coastlines.bundled
+
     var body: some View {
-        SpikeScreen()
-            // Nothing draws the airports until S0.4; this shows that the app can load them.
-            .task {
-                let count = Airports.bundled.count
-                Logger(subsystem: "JustBeyond", category: "World").notice("Loaded \(count) airports")
+        GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder) { touch, viewport in
+            store.tap(GlobePick.pick(at: touch, among: candidates, camera: motion.camera, viewport: viewport))
+        }
+        .overlay(alignment: .bottom) { GameCard(store: store) }
+        .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
+        .sensoryFeedback(.success, trigger: store.routesOpened)
+        // While the app is in front, once a second.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            store.activate()
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                store.catchUp()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { store.enterBackground() }
+        }
+        .task {
+            let count = store.airports.count
+            Logger(subsystem: "JustBeyond", category: "World").notice("Loaded \(count) airports")
+        }
+    }
+
+    private var candidates: [PickCandidate<AirportID>] {
+        store.airports.map {
+            PickCandidate(id: $0.id, place: $0.place, weight: store.state?.pickWeight(of: $0.id) ?? 1)
+        }
+    }
+
+    /// What the state looks like on the globe.
+    private var scene: GlobeScene {
+        var scene = GlobeScene(coastlines: coastlines)
+        let routes = (store.state?.routes.values.map { $0 } ?? []).sorted { $0.id < $1.id }
+        let yours = Set(routes.flatMap(\.stops))
+        scene.dots = store.airports.map { airport in
+            let kind: GlobeScene.Dot.Kind = airport.id == store.selected ? .selected
+                : yours.contains(airport.id) ? .yours : .other
+            return GlobeScene.Dot(position: airport.place.unitVector, kind: kind)
+        }
+        for route in routes {
+            let places = route.stops.compactMap { store.world.airport($0)?.place }
+            scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
+            if let state = store.state, !route.planes.isEmpty,
+               let place = Engine.planePosition(on: route, at: state.simTime, world: store.world) {
+                scene.planes.append(place.unitVector)
+            }
+        }
+        return scene
+    }
+}
+
+/// Cash, and what a tap will do next.
+private struct GameCard: View {
+    let store: GameStore
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if let problem = store.loadProblem {
+                Text(problem)
+                Text("It has been left untouched.")
+            } else if let state = store.state {
+                Text(state.cash.dollars, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    .font(.title2.monospacedDigit().bold())
+                Text(hint(for: state))
+                    .font(.footnote)
+                if let problem = store.saveProblem {
+                    Text(problem).font(.footnote).foregroundStyle(.red)
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(.black)
+        .padding(12)
+        .frame(maxWidth: 360)
+        .background(.white.opacity(0.9), in: .rect(cornerRadius: 12))
+        .padding([.horizontal, .bottom], 16)
+    }
+
+    private func hint(for state: GameState) -> String {
+        if let selected = store.selected, let airport = store.world.airport(selected) {
+            return "From \(airport.city): tap a second airport"
+        }
+        if state.routes.isEmpty { return "Tap two airports to open a route" }
+        let flying = state.routes.values.filter { !$0.planes.isEmpty }.count
+        return "\(state.routes.count) route\(state.routes.count == 1 ? "" : "s"), \(flying) flown"
     }
 }
 

@@ -9,10 +9,12 @@ func uniformWind(eastKmh: Double, northKmh: Double) throws -> WindGrid {
 
 /// A different wind in each 5° cell.
 private func unevenWind() throws -> WindGrid {
-    let cells = (0..<36).flatMap { row in
-        (0..<72).map { column in
-            Wind(eastKmh: Double((column * 7 + row) % 90) - 30, northKmh: Double((row * 5 + column) % 40) - 20)
-        }
+    let cells: [Wind] = (0..<2_592).map { (index: Int) -> Wind in
+        let row: Int = index / 72
+        let column: Int = index % 72
+        let east: Int = (column * 7 + row) % 90 - 30
+        let north: Int = (row * 5 + column) % 40 - 20
+        return Wind(eastKmh: Double(east), northKmh: Double(north))
     }
     return try #require(WindGrid(columns: 72, rows: 36, cells: cells))
 }

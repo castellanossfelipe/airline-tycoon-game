@@ -79,6 +79,7 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         }
         context.stroke(path(scene.rings.map { RangeRing.points(around: $0.centre, radiusKm: $0.radiusKm) }),
                        with: .color(theme.ring), lineWidth: theme.ringWidth)
+        context.stroke(path(scene.shapedRings), with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
                        with: .color(theme.arc), lineWidth: theme.arcWidth)
 

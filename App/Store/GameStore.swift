@@ -54,6 +54,11 @@ final class GameStore {
         if let command = tap.command { perform(command) }
     }
 
+    /// Forgets the airport selected on the globe, so that no later tap finishes a route from it.
+    func clearSelection() {
+        selected = nil
+    }
+
     /// A player's command: saved if it was accepted. Nil if there is no game.
     @discardableResult
     func perform(_ command: Command) -> Result<[Event], CommandError>? {

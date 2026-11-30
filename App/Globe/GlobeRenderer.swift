@@ -31,6 +31,8 @@ struct GlobeScene: Equatable, Sendable {
     var coastlines: Coastline
     var arcs: [Arc] = []
     var rings: [Ring] = []
+    /// Rings whose reach differs with the bearing, already as closed lines of points.
+    var shapedRings: [[Vector3]] = []
     var dots: [Dot] = []
     var planes: [Vector3] = []
     var labels: [Label] = []

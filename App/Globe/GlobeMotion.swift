@@ -51,6 +51,13 @@ final class GlobeMotion {
         self.camera = camera
     }
 
+    /// Turns to a place at once, stopping any movement.
+    func show(_ camera: GlobeCamera) {
+        coast = nil
+        zooming = nil
+        self.camera = camera
+    }
+
     /// The first finger of a gesture is on the glass.
     func touchDown(at point: ScreenPoint) {
         stoppedMovement = isMoving

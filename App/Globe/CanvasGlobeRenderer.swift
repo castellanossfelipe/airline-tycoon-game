@@ -46,7 +46,7 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         var coast: [CoastlineLine] = []
         // Timed apart from the stroking, to see whether culling needs a coarse grid.
         let choosing = clock.measure {
-            if scene.showsCoast { coast = scene.coastlines.visibleLines(camera: camera, viewport: viewport) }
+            coast = scene.coastlines.visibleLines(camera: camera, viewport: viewport)
         }
         let radius = viewport.globeRadius * camera.zoom
         let middle = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -81,6 +81,27 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                        with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
                        with: .color(theme.arc), lineWidth: theme.arcWidth)
+
+        /// A filled circle at each of those places that is on the near side.
+        func spots(_ places: [Vector3], radius: CGFloat, color: Color) {
+            var path = Path()
+            for place in places {
+                let projected = axes.project(place)
+                guard projected.depth >= 0 else { continue }
+                let point = onScreen(projected)
+                path.addEllipse(in: CGRect(x: point.x - radius, y: point.y - radius,
+                                           width: radius * 2, height: radius * 2))
+            }
+            context.fill(path, with: .color(color))
+        }
+
+        func dots(_ kind: GlobeScene.Dot.Kind) -> [Vector3] {
+            scene.dots.filter { $0.kind == kind }.map(\.position)
+        }
+        spots(dots(.other), radius: 2.5, color: theme.coast)
+        spots(dots(.yours), radius: 4, color: theme.arc)
+        spots(dots(.selected), radius: 8, color: theme.ring)
+        spots(scene.planes, radius: 6, color: theme.plane)
 
         // Labels: those on the near side and on the screen. No collision layout; that is S1.6.
         var labelsDrawn = 0

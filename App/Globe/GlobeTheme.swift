@@ -9,6 +9,7 @@ struct GlobeTheme: Equatable {
     var ring: Color
     var arc: Color
     var label: Color
+    var plane: Color
     var coastWidth: CGFloat = 1
     var ringWidth: CGFloat = 1.5
     var arcWidth: CGFloat = 2
@@ -20,7 +21,8 @@ struct GlobeTheme: Equatable {
         coast: Color(white: 0.25),
         ring: .blue,
         arc: .red,
-        label: .black)
+        label: .black,
+        plane: .black)
 
     static let paper = GlobeTheme(
         name: "Paper",
@@ -29,5 +31,6 @@ struct GlobeTheme: Equatable {
         coast: Color(red: 0.36, green: 0.26, blue: 0.16),
         ring: Color(red: 0.10, green: 0.35, blue: 0.38),
         arc: Color(red: 0.62, green: 0.16, blue: 0.10),
-        label: Color(red: 0.22, green: 0.15, blue: 0.09))
+        label: Color(red: 0.22, green: 0.15, blue: 0.09),
+        plane: Color(red: 0.10, green: 0.08, blue: 0.06))
 }

@@ -16,6 +16,19 @@ import csv
 import json
 import math
 import struct
+from pathlib import Path
+
+import build_landmask
+import build_world
+import manifest
+
+ROOT = Path(__file__).resolve().parents[1]
+# The land mask's pinned Natural Earth, so the two maps are of the same world.
+BASE_URL = build_landmask.BASE_URL
+SOURCE = "ne_10m_geography_marine_polys.geojson"
+CACHE = ROOT / "tools/cache"
+NAMES = ROOT / "data/ocean_names.csv"
+OUTPUT = ROOT / "App/Resources/World/oceans.bin"
 
 CELL_DEG = 1
 COLUMNS, ROWS = 360, 180
@@ -106,3 +119,13 @@ def build(source, names, output):
     fill_the_rest(cells)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(HEADER.pack(MAGIC, VERSION, COLUMNS, ROWS) + bytes(cells))
+
+
+def main():
+    build_world.fetch(BASE_URL + SOURCE, CACHE / SOURCE)
+    build(CACHE / SOURCE, NAMES, OUTPUT)
+    manifest.update(OUTPUT)
+
+
+if __name__ == "__main__":
+    main()

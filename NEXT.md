@@ -1,4 +1,4 @@
-M0 cool-down: tasks 1, 2 and 4 are merged; task 3 (clock mark never moves back) waits on local branch `cooldown-3-clock-mark` for the owner's OK to change `aClockSetBackCostsNothingAndTimeRunsOnFromThere`; after it, S1.1.
+M0 cool-down done: all four tasks are merged (the clock-mark rule was reversed; only the not-a-number guard was kept); next is S1.1.
 
 ## Later
 
@@ -16,7 +16,7 @@ M0 cool-down: tasks 1, 2 and 4 are merged; task 3 (clock mark never moves back) 
 - allow_type exists for BGBW only; if S3.1 finds more mistyped real fields, use the same column.
 - build_coastlines.py settles near-tie corners by float noise. On Linux chunk 406 differs from the Mac (one corner of a 1.6 km island, 0.01 deg). A fixed tie rule would also change chunks 129, 943, 3262, 4096 and 5241 on the Mac, so it was not applied (decided 29 Nov 2026). CI skips test_a_rebuild_gives_the_committed_chunks for this reason. Revisit only if coastlines are ever rebuilt off the Mac.
 - S0.4 deferred save backups (Software Design 7 keeps the last 3 versions): only `save.json` is kept.
-- S0.4 has no away cap (Systems Detail 11.3): the whole gap is earned. Setting the phone clock forward, back and forward again earns the same hours again; decide before real economics.
+- S0.4 has no away cap (Systems Detail 11.3): the whole gap is earned. Clock set back and forward again earns the same hours again. Accepted for a single-player offline game (decided 29 Nov 2026); revisit only if a global board scores cash (heritage challenges).
 - S0.4 pick weights are 1.5 (your cities) and 1.0 only; "in reach and just beyond" (1.5) and "far" (0.6) need range data.
 - A route cannot be removed or edited yet, the second tap commits at once, the same pair can be opened twice, and a double-tap on a second airport while one is selected opens a route. Review at S1.5.
 - `FrameRecorder.runSummary` and the report parts of `Phone` are unused until S1.6.

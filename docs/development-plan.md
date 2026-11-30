@@ -177,7 +177,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
-| S3.1 Global data | 8 h | All 166 airports, regional towns, surface tables, dated runways and names, coverage checks; rerun the S1.6 tap test on the full data (Europe and the US Northeast); every curated airport becomes a coastline keep point (Systems Detail 16.6; Tarawa's Betio field needs a decision, because it is 9 km from the nearest 10m coast) | pytest rules 3–5; Kai Tak and Johannesburg goldens; every curated airport has a coastline within 5 km from zoom 6 |
+| S3.1 Global data | 8 h | All 166 airports, regional towns, surface tables, dated runways and names, coverage checks; rerun the S1.6 tap test on the full data (Europe and the US Northeast); every curated airport becomes a coastline keep point (Systems Detail 16.6; Tarawa's Betio field needs a decision, because it is 9 km from the nearest 10m coast); each airport's setting (Köppen-Geiger 1 km map plus elevation, with overrides) and, for the biggest cities, a landmark with its from-year (Design Language 7.3a) | pytest rules 3–5; Kai Tak and Johannesburg goldens; every curated airport has a coastline within 5 km from zoom 6 |
 | S3.2 Calendar | 7 h | Rate, dated items, away cap, "Coming next" (11) | Away cap holds; dated items wait; growth measured from the start network |
 | S3.3 Starts | 7 h | Six types, surplus kit (Skymaster for Reykjavík), seven starts and the start picker | **First-hour golden: every start has 2+ routes at $100+/fh** |
 | S3.4 History's airline | 8 h | Dated openings, share formula, pooling, ghost drawing (6.4, 8) | First-there 70/40; clamps; service terms |
@@ -191,7 +191,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S4.2 Identities | 12 h | Offers from traits; four identities × three tiers as modifiers (9.2–9.3) | One test per option (24) |
 | S4.3 Charters | 8 h | Board, seeded arrivals, pioneer, special load, event; dispatch in three taps (10) | Same board whether watched or away; nothing expires |
 | S4.4 Cargo and mail | 4 h | Light cargo model (6.7) | Free port and Combi effects |
-| S4.5 Inside the airport | 7 h (breaker 9 h) | `runways.json`; the "Go to {city}" button; the airport view with runways, buildings, pending outlines and planes; the first-arrival dive, once per city; the 0.2 s fade on later visits and only-what-changed; the Airport arrivals setting; "Back to globe" to the exact view; dated moves; Reduce Motion and VoiceOver (Systems Detail 16.5); ADR 0010. Grey box | The first arrival plays once per city and is recorded in the save; later visits fade; "Every time" plays the dive on every visit; Reduce Motion always fades; projection handoff within 0.5 pt; the plan built from city state is deterministic; dive frame ≤ 8 ms |
+| S4.5 Inside the airport | 7 h (breaker 9 h) | `runways.json`; the "Go to {city}" button; the airport view with runways, buildings, pending outlines and planes; the first-arrival dive, once per city; the 0.2 s fade on later visits and only-what-changed; the Airport arrivals setting; "Back to globe" to the exact view; dated moves; Reduce Motion and VoiceOver (Systems Detail 16.5); ADR 0010. Grey box; the setting and landmark in grey box (Systems Detail 16.5 item 7) | The first arrival plays once per city and is recorded in the save; later visits fade; "Every time" plays the dive on every visit; Reduce Motion always fades; projection handoff within 0.5 pt; the plan built from city state is deterministic; dive frame ≤ 8 ms |
 
 ### M5 — The story (~36 h)
 
@@ -211,7 +211,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | Slice | Appetite | What |
 | --- | --- | --- |
 | S6.1 Style bible and theme | 6 h | The Era 3 style bible: the Design Language's Era 3 values made exact, the pictogram set, plane portrait templates for the six lookalikes; `WorldTheme`, `SignalStyle`, `InstrumentStyle` (Software Design) |
-| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; app icon draft from the style bible (AI art, section 7); night, lights and the era-change dawn (Systems Detail 16.7, Design Language 7.11) |
+| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; app icon draft from the style bible (AI art, section 7); night and lights (Systems Detail 16.7); setting motifs and landmark silhouettes (Design Language 7.3a); the app icon (Design Language 7.13) |
 | S6.3 Card and screen art pass | 6 h | Cards, workshop, hangar, morning edition, front pages |
 | S6.4 Sound and haptics | 4 h | One sound and one haptic per event kind; the dive's rising ticks and settling chord |
 | S6.5 First session | 6 h | The first session for all seven starts (Systems Detail 14), opening with the first-arrival dive into each start's airport |
@@ -248,6 +248,8 @@ These are research and design tasks, mostly with Opus in the project. Each must 
 | Event charter dates, airlift tonnage, the 1947 Kangaroo stop list | S4.3, S7.1 |
 | Era 3 style bible from the Design Language (exact palette, type, plane portrait references) | S6.1 |
 | Pictogram set, first 30 symbols (identities, buildings, loads) | S4.1 |
+| Landmark list with from-years and rights checks; setting motifs | S3.1, S4.5 |
+| Rules for players' own pictures on planes and their recolouring (Design Language 7.2a) | S5.6 |
 
 ---
 

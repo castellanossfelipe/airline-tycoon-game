@@ -161,8 +161,8 @@ G0 was measured on one iOS version only, 27.2.1: the Mac has no simulator runtim
 ## Consequences
 - The renderer stays Canvas. No G0 fallback is applied: coastline feature size while moving stays unused.
 - The `GlobeRenderer` protocol stays, so the choice can be revisited.
-- The stress scene, switches and reports are temporary and go at S0.4.
+- The stress scene went in the M0 cool-down (29 Nov 2026). FrameStats and the Phone report code stay for S1.6.
 
 ## Open items
-1. **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). **Cause unknown.** It did not recur in 68 s of drag, flick and pinch. **Tripwire:** if a stall over 100 ms is seen again, it becomes a bug to fix at S0.4.
+1. **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). **Cause unknown.** It did not recur in 68 s of drag, flick and pinch. **Tripwire:** if a stall over 100 ms is seen again, it becomes a bug to fix at S0.4. S0.4 phone check, 29 Nov 2026: no stall over 100 ms seen (duration and build not recorded). Stays open as a tripwire for S1.6.
 2. **No recording was made of the spin alone.** Run 1 probably included some spinning, but that is an inference, not a record.

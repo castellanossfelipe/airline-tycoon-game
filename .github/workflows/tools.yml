@@ -49,8 +49,9 @@ jobs:
       - name: Fetch the coastline sources the tests read
         run: python3 -c 'import sys; sys.path.insert(0, "tools"); import build_coastlines; build_coastlines.fetch_sources()'
       # Coastlines are not rebuilt here: near-ties in build_coastlines.py are settled by float noise,
-      # and chunk 406 differs on Linux. The skipped test still runs locally on the Mac.
+      # and chunk 406 differs on Linux. The test that compares a rebuild with the committed chunks is
+      # skipped here and runs locally on the Mac.
       - name: Data checks
         run: >-
           python3 -m pytest tools/tests
-          --deselect tools/tests/test_coastlines.py::test_no_source_point_is_far_from_the_line_at_sample_zooms
+          --deselect tools/tests/test_coastlines.py::test_a_rebuild_gives_the_committed_chunks

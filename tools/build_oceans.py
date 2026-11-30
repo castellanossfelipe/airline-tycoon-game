@@ -49,8 +49,11 @@ def fill(cells, rings, value):
 def build(source, names, output):
     with names.open(encoding="utf-8", newline="") as file:
         table = {row["name"]: OCEANS[row["ocean"]] for row in csv.DictReader(file)}
+    features = json.loads(source.read_text(encoding="utf-8"))["features"]
+    if unmapped := sorted({f["properties"]["name"] for f in features} - set(table)):
+        raise ValueError(f"{names.name} has no ocean for {unmapped}")
     cells = bytearray([UNSET]) * (COLUMNS * ROWS)
-    for feature in json.loads(source.read_text(encoding="utf-8"))["features"]:
+    for feature in features:
         value = table[feature["properties"]["name"]]
         for rings in polygons(feature["geometry"]):
             fill(cells, rings, value)

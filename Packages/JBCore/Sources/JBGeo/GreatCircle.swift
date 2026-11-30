@@ -8,10 +8,13 @@ public enum GreatCircle {
     /// Longest gap between two samples of a leg (Systems Detail 2.1).
     public static let sampleSpacingKm = 25.0
 
+    /// A leg this short or shorter has zero length. One place written two ways, such as 180° east
+    /// and west, measures a hair over 0.
+    static let zeroLengthKm = 1e-6
+
     /// Systems Detail 2.1: how many places a leg of this length is sampled at.
     public static func sampleCount(distanceKm: Double) -> Int {
-        // One place written two ways, such as 180° east and west, measures a hair over 0.
-        guard distanceKm > 1e-6 else { return 0 }
+        guard distanceKm > zeroLengthKm else { return 0 }
         return Int((distanceKm / sampleSpacingKm).rounded(.up))
     }
 
@@ -53,7 +56,8 @@ public enum GreatCircle {
         return LatLon(a * cos(turned) + direction(from: a, to: b) * sin(turned))
     }
 
-    private static func direction(from a: Vector3, to b: Vector3) -> Vector3 {
+    /// The heading at `a` of the path to `b`, as a direction along the ground.
+    static func direction(from a: Vector3, to b: Vector3) -> Vector3 {
         let across = b - a * a.dot(b)
         if across.length > 1e-9 { return across.normalized }
         // `b` is opposite `a`, so every direction leads there. Head north, or towards x from a pole.

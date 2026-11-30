@@ -1,4 +1,4 @@
-S1.1 Geography is built (ocean map, leg sampling, over-water km, leg ocean; #23); next is S1.2, starting with its test list.
+S1.2 Wind is built (wind data and wind.bin, tailwind per leg, wind-shaped ring distances; #33), phone check pending; next is S1.3, starting with its test list.
 
 ## Later
 
@@ -26,3 +26,9 @@ S1.1 Geography is built (ocean map, leg sampling, over-water km, leg ocean; #23)
 - S0.4's second-tap-opens-a-route is a stopgap; S1.5 replaces it with drawing and Engine.preview.
 - GameStore's write rules have no test; consider moving them into a core GameSession when S2.4 and S2.7 grow the save logic.
 - Lakes are not drawn and read as land: the coastline and land-mask sources have none. Great Lakes: consider ne_10m_lakes in the art pass (M6). Cosmetic only.
+- S1.2: the ring's bisection starts at [0, R x (V + strongest grid wind) / V]; Systems Detail 4.4 does not say. A 2 km scan (60 airports, R 1,500, V 270) found 3 bearings with more than one answer, up to about 4 km apart, and the start picks which.
+- S1.2: "a headwind of V or more gives 0" holds for a uniform headwind; on a varying wind the bisection could find a reach further out. The built wind peaks at 79 km/h, so no real design gets there.
+- S1.2: `WindGrid.wind(at:)` traps on a huge finite coordinate (1e300), as `LandMask` and `OceanMap` do. Only a corrupt coordinate can reach it; fix all three together.
+- S1.2: `Tailwind.kmh(from:bearingDeg:distanceKm:)` returns NaN for a NaN centre or bearing (the ring still gives 0). Guard it when S1.5 calls it.
+- S1.2: Software Design 3 and 6 do not yet list `extract_wind_source.py`, `reference_wind.py` or the committed `data/wind_ncep_600hpa.csv`.
+- NOAA says NCEP/NCAR Reanalysis 1 updates end in 2026; the committed CSV is all the build needs.

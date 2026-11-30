@@ -77,7 +77,7 @@ The tables live in the airports data and are curated by hand; rule 1 is automati
 ### 2.4 Wind
 
 - The wind grid gives an average wind vector (east, north components in km/h) at about 600 hPa for each 5° cell.
-- **Wind data:** NCEP/NCAR Reanalysis 1 long-term means at 600 hPa, the 12 months averaged (weighted by month length), the 2.5° grid shrunk to 5° cells by averaging each 2×2 block, m/s × 3.6 = km/h. It is a modern climatology standing in for 1946–57. A point reads the wind of the 5° cell that holds it. The 20 wind points of a leg sit at fractions (i + 0.5) / 20, so the way back uses the same points with the direction reversed: `tailwindBack` = −`tailwindOut`, before any ocean control effect. (Decided 30 Nov 2026.)
+- **Wind data:** NCEP/NCAR Reanalysis 1 long-term means at 600 hPa, the 12 months averaged (weighted by month length), the 2.5° grid shrunk to 5° cells by weighting the source nodes in each cell ¼, ½, ¼ in each direction (a cell's edge nodes are shared with its neighbours, so no row or column is left out and no side is favoured), m/s × 3.6 = km/h. It is a modern climatology standing in for 1946–57. A point reads the wind of the 5° cell that holds it. The 20 wind points of a leg sit at fractions (i + 0.5) / 20, so the way back uses the same points with the direction reversed: `tailwindBack` = −`tailwindOut`, before any ocean control effect. (Decided 30 Nov 2026.)
 - **Tailwind on a leg in one direction** = mean, over 20 points, of the wind vector projected onto the direction of travel at that point. Stored per leg as `tailwindOut` and `tailwindBack`.
 - **Ocean control effects** (Weather office, Pressure-pattern flying) apply to samples within 1,500 km of that city: headwind components × 0.5, or tailwind components × 1.5.
 
@@ -178,7 +178,7 @@ For a twin, every 25-km sample along the leg must be within `bandKm` of at least
 
 ### 4.4 The range ring on the globe
 
-For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Bearings are 0°, 5° … 355° from north. (Decided 30 Nov 2026.)
+For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Because the wind steps at each cell edge, the equation can have no exact solution on a bearing; the result is then a distance where the range still reaches and has run out 1 m further. Bearings are 0°, 5° … 355° from north. (Decided 30 Nov 2026.)
 
 ---
 

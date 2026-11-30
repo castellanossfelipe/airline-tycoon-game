@@ -62,8 +62,9 @@ struct ContentView: View {
         for route in routes {
             let places = route.stops.compactMap { store.world.airport($0)?.place }
             scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
-            if let state = store.state, !route.planes.isEmpty,
-               let place = Engine.planePosition(on: route, at: state.simTime, world: store.world) {
+            if let state = store.state, let cruise = state.cruiseKmh(of: route, in: store.world),
+               let place = Engine.planePosition(on: route, at: state.simTime, cruiseKmh: cruise,
+                                                world: store.world) {
                 scene.planes.append(place.unitVector)
             }
         }

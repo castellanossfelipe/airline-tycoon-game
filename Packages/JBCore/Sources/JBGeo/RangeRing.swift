@@ -40,6 +40,21 @@ public enum RangeRing {
         }
     }
 
+    /// The points of a wind-shaped ring: `distancesKm[i]` from `centre` on the bearing of that
+    /// index, closed on itself. Nothing for no distances.
+    public static func points(around centre: LatLon, distancesKm: [Double]) -> [Vector3] {
+        let north = centre.northVector
+        let east = centre.eastVector
+        let middle = centre.unitVector
+        let points = distancesKm.enumerated().map { index, distanceKm in
+            let bearing = Double(index) * windBearingStepDeg * .pi / 180
+            let heading = north * cos(bearing) + east * sin(bearing)
+            let angle = distanceKm / Earth.radiusKm
+            return middle * cos(angle) + heading * sin(angle)
+        }
+        return points + points.prefix(1)
+    }
+
     /// Points clockwise from due north of `centre`.
     public static func points(around centre: LatLon, radiusKm: Double) -> [Vector3] {
         if radiusKm <= 0 { return [centre.unitVector] }

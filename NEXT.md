@@ -25,3 +25,4 @@ S1.1a (ocean map) is merged (PR #29). S1.1b stopped on a question: issue #23 exp
 - Privacy manifest declares no APIs. Re-check it when UserDefaults (settings), file timestamps or disk-space calls arrive.
 - S0.4's second-tap-opens-a-route is a stopgap; S1.5 replaces it with drawing and Engine.preview.
 - GameStore's write rules have no test; consider moving them into a core GameSession when S2.4 and S2.7 grow the save logic.
+- Lakes are not drawn and read as land: the coastline and land-mask sources have none. Great Lakes: consider ne_10m_lakes in the art pass (M6). Cosmetic only.

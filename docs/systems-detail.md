@@ -54,13 +54,13 @@ There is very little. Where needed (which charter arrives, which town it names),
 ### 2.1 Distance and paths
 
 - Great-circle distance on a sphere of radius 6,371 km (haversine). Legs are flown along the great circle.
-- A leg of d km is sampled at n = ceil(d / 25) points, point i at fraction (i + 0.5) / n along the great circle, for the over-water share, ocean membership and the 60-minute band; every 1/20 of the leg for wind. A zero-length leg has no samples. (Decided 29 Nov 2026.)
+- A leg of d km is sampled at n = ceil(d / 25) points, point i at fraction (i + 0.5) / n along the great circle, for the over-water share, ocean membership and the 60-minute band; every 1/20 of the leg for wind. A zero-length leg has no samples: a leg of 1 mm or less, and one place written two ways (180° east or west, or a pole), count as zero length. (Decided 30 Nov 2026.)
 
 ### 2.2 Over-water distance and ocean membership
 
 - A **land mask** at 0.25° says whether a sample point is land or water. It is built by script from Natural Earth 10m land plus 10m minor islands; a cell is land if its centre is land. It is used only by the rules here and in 2.3, never drawn (the globe draws the coastlines, 16.6). (Decided 28 Nov 2026.)
 - **Small islands read as water**, and so do most island airports' own cells: checked 28 Nov 2026, 15 of 24 island airports tested read water at 0.25° (Bermuda's cell is 4% land, Wake's 1%), and 9 still did at 0.1°. This is accepted: an island is shorter than one 25 km sample, so it moves over-water km by at most one sample, about $1 on a fare. A finer mask would be false precision. Whether an airport is on an island comes from the data (2.3 rule 2), never from the mask, and the 60-minute band is measured from airports, not the mask (4.3).
-- An **ocean map** at 1° says which ocean a water point belongs to: Atlantic, Pacific, Indian, Arctic, Southern, or an inland sea (Mediterranean, Caribbean, etc., which count as their parent ocean except the Mediterranean, Black and Caspian seas, which count as none). Cells: 0 none, 1 Atlantic, 2 Pacific, 3 Indian, 4 Arctic, 5 Southern; a land cell takes its nearest water cell's value. (Decided 29 Nov 2026.)
+- An **ocean map** at 1° says which ocean a water point belongs to: Atlantic, Pacific, Indian, Arctic, Southern, or an inland sea (Mediterranean, Caribbean, etc., which count as their parent ocean except the Mediterranean, Black and Caspian seas, which count as none). Cells: 0 none, 1 Atlantic, 2 Pacific, 3 Indian, 4 Arctic, 5 Southern; a land cell takes its nearest water cell's value. The seas are assigned in `data/ocean_names.csv`: the Norwegian Sea is Atlantic; the Greenland and Barents seas and Hudson Bay are Arctic; the Java and Timor seas are Indian; the Arafura Sea and Bass Strait are Pacific; the Drake Passage is Southern; Gibraltar, Marmara, Azov and the straits that join the three inland seas count as none. Source areas with no name read as land, so their cells take the nearest water cell's value, measured on a flat map scaled by latitude in whole numbers, ties to the lower value. (Decided 30 Nov 2026.)
 - **Over-water km** of a leg = 25 km × number of water samples. A leg's ocean = the ocean with the most water samples, counted only if its samples × 25 km exceed 1,000 km, otherwise none; a tie goes to the lower map value. (Decided 29 Nov 2026.)
 
 ### 2.3 Surface link (fares and demand)
@@ -77,6 +77,7 @@ The tables live in the airports data and are curated by hand; rule 1 is automati
 ### 2.4 Wind
 
 - The wind grid gives an average wind vector (east, north components in km/h) at about 600 hPa for each 5° cell.
+- **Wind data:** NCEP/NCAR Reanalysis 1 long-term means at 600 hPa, the 12 months averaged (weighted by month length), the 2.5° grid shrunk to 5° cells by averaging each 2×2 block, m/s × 3.6 = km/h. It is a modern climatology standing in for 1946–57. A point reads the wind of the 5° cell that holds it. The 20 wind points of a leg sit at fractions (i + 0.5) / 20, so the way back uses the same points with the direction reversed: `tailwindBack` = −`tailwindOut`, before any ocean control effect. (Decided 30 Nov 2026.)
 - **Tailwind on a leg in one direction** = mean, over 20 points, of the wind vector projected onto the direction of travel at that point. Stored per leg as `tailwindOut` and `tailwindBack`.
 - **Ocean control effects** (Weather office, Pressure-pattern flying) apply to samples within 1,500 km of that city: headwind components × 0.5, or tailwind components × 1.5.
 
@@ -177,7 +178,7 @@ For a twin, every 25-km sample along the leg must be within `bandKm` of at least
 
 ### 4.4 The range ring on the globe
 
-For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes.
+For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Bearings are 0°, 5° … 355° from north. (Decided 30 Nov 2026.)
 
 ---
 

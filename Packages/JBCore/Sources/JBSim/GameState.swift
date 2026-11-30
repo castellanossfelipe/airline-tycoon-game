@@ -1,0 +1,38 @@
+import JBWorld
+
+public struct Route: Codable, Equatable, Sendable {
+    public var id: RouteID
+    public var stops: [AirportID]
+    public var planes: [PlaneID]
+
+    public init(id: RouteID, stops: [AirportID], planes: [PlaneID]) {
+        self.id = id
+        self.stops = stops
+        self.planes = planes
+    }
+}
+
+public struct Plane: Codable, Equatable, Sendable {
+    public var id: PlaneID
+
+    public init(id: PlaneID) {
+        self.id = id
+    }
+}
+
+/// Only what S0.4 needs of the sketch in Software Design 4.
+public struct GameState: Codable, Equatable, Sendable {
+    public static let currentSchemaVersion = 1
+
+    public var schemaVersion: Int
+    public var simTime: FlightHours
+    public var cash: Money
+    public var routes: [RouteID: Route]
+    public var fleet: [PlaneID: Plane]
+
+    public static func newGame() -> GameState {
+        let plane = Plane(id: PlaneID("plane-1"))
+        return GameState(schemaVersion: currentSchemaVersion, simTime: FlightHours(0),
+                         cash: Placeholders.startCash, routes: [:], fleet: [plane.id: plane])
+    }
+}

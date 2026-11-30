@@ -33,7 +33,10 @@ struct ContentView: View {
         }
         .task {
             let count = store.airports.count
-            Logger(subsystem: "JustBeyond", category: "World").notice("Loaded \(count) airports")
+            let log = Logger(subsystem: "JustBeyond", category: "World")
+            log.notice("Loaded \(count) airports")
+            // Nothing reads the ocean map yet; loading it here shows the app carries it.
+            if Oceans.bundled != nil { log.notice("Loaded oceans") }
         }
     }
 

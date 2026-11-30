@@ -16,6 +16,10 @@
       "version": 1,
       "sha256": "a7d2cb59361bd00f99daab603694dc389de3a806bf7f39a75199504809945291"
     },
+    "planes_era3.json": {
+      "version": 1,
+      "sha256": "4a90f0edf3363e640b295c00599f6dcda4e572cfe599f002284d2d185a2e3748"
+    },
     "wind.bin": {
       "version": 1,
       "sha256": "d90079fce7e058ff7d3c00b8847457629b66f09efe57cc4935ca32175d075e8a"

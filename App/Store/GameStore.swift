@@ -22,9 +22,9 @@ final class GameStore {
     @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
 
-    init(airports: [Airport], file: any SaveStore = FileSaveStore()) {
+    init(airports: [Airport], planes: PlaneCatalog, file: any SaveStore = FileSaveStore()) {
         self.airports = airports
-        world = World(airports: airports)
+        world = World(airports: airports, planes: planes)
         self.file = file
     }
 

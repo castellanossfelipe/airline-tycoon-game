@@ -128,7 +128,7 @@ A plane's price = type price × the product of its parts' price multipliers. The
 ### 3.3 Designs
 
 - A **design** = a type + one option per slot + a name the player gives it. Saved designs live in the hangar.
-- **Buying a plane** = picking a design and paying the type's price plus the part prices. The plane is built to that design.
+- **Buying a plane** = picking a design and paying the design's price: the type's price times the product of its parts' price multipliers (3.2). The plane is built to that design.
 - **Refitting** an existing plane to another design costs the part price difference plus a fee, and takes the plane off its route for 2 fh [tune]. Only at a city with an Overhaul base or at the plane's home city.
 - **War surplus (1946–47):** surplus Skymasters cost one third of the new price ($297,000 against $900,000). Surplus planes arrive in olive drab, bare metal or another airline's faded paint.
 

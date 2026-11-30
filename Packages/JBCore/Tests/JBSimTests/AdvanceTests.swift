@@ -29,3 +29,12 @@ struct AdvanceTests {
         #expect(Engine.advance(two, by: FlightHours(3)).cash == Engine.advance(one, by: FlightHours(3)).cash)
     }
 }
+
+struct AdvanceClockTests {
+    @Test(arguments: [0, 0.001, 1, 43_200.5])
+    func advanceMovesSimTimeByExactlyDt(hours: Double) {
+        var before = GameState.newGame()
+        before.simTime = FlightHours(12)
+        #expect(Engine.advance(before, by: FlightHours(hours)).simTime == FlightHours(12 + hours))
+    }
+}

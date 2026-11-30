@@ -10,7 +10,9 @@ public enum GreatCircle {
 
     /// Systems Detail 2.1: how many places a leg of this length is sampled at.
     public static func sampleCount(distanceKm: Double) -> Int {
-        Int((distanceKm / sampleSpacingKm).rounded(.up))
+        // One place written two ways, such as 180° east and west, measures a hair over 0.
+        guard distanceKm > 1e-6 else { return 0 }
+        return Int((distanceKm / sampleSpacingKm).rounded(.up))
     }
 
     /// The places a leg is sampled at: sample i of n at fraction (i + 0.5) / n.

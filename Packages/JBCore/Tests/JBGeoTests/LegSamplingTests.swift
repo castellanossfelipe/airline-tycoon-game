@@ -49,3 +49,12 @@ func samplesSitOnTheGreatCircleAtMost25KmApart(start: LatLon, end: LatLon) throw
     #expect(GreatCircle.sampleCount(distanceKm: 0) == 0)
     #expect(GreatCircle.samples(from: london, to: london).isEmpty)
 }
+
+/// 180° east is 180° west, and every longitude meets at a pole.
+@Test(arguments: [
+    (LatLon(latDeg: 0, lonDeg: 180), LatLon(latDeg: 0, lonDeg: -180)),
+    (LatLon(latDeg: 90, lonDeg: 0), LatLon(latDeg: 90, lonDeg: 120)),
+])
+func onePlaceWrittenTwoWaysIsAZeroLengthLeg(start: LatLon, end: LatLon) {
+    #expect(GreatCircle.samples(from: start, to: end).isEmpty)
+}

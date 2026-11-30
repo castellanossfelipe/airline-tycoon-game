@@ -64,6 +64,19 @@ def test_every_water_cell_of_the_land_mask_reads_a_mapped_ocean_cell():
     assert values and values <= {NONE, ATLANTIC, PACIFIC, INDIAN, ARCTIC, SOUTHERN}
 
 
+def test_only_water_round_the_mediterranean_black_and_caspian_seas_reads_no_ocean():
+    mask = LANDMASK.read_bytes()[build_landmask.HEADER.size:]
+    outside = []
+    for index in range(build_landmask.COLUMNS * build_landmask.ROWS):
+        if not mask[index // 8] >> (index % 8) & 1:
+            row, column = divmod(index, build_landmask.COLUMNS)
+            lat, lon = -90 + (row + 0.5) / 4, -180 + (column + 0.5) / 4
+            if (ocean_map()[HEADER.size + row // 4 * COLUMNS + column // 4] == NONE
+                    and not (30 < lat < 48 and -6 < lon < 55)):
+                outside.append((lat, lon))
+    assert outside == []
+
+
 def test_every_marine_area_name_in_the_source_is_in_the_table_once():
     named = {f["properties"]["name"] for f in json.loads(source().read_text(encoding="utf-8"))["features"]}
     with NAMES.open(encoding="utf-8", newline="") as file:

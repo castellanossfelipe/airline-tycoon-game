@@ -76,7 +76,9 @@ JustBeyond/                         (git root, GitHub)
 ├─ Packages/JBSimBots/              executable: era bots → CSV reports
 ├─ tools/
 │  ├─ build_world.py  build_wind.py  build_landmask.py  build_coastlines.py  build_oceans.py
+│  ├─ extract_wind_source.py        reads the NOAA monthly means into data/wind_ncep_600hpa.csv
 │  ├─ reference_geography.py        independent Python reference for the leg-geography fixture
+│  ├─ reference_wind.py             independent Python reference for the tailwind and ring fixtures
 │  ├─ export_fixtures.py            balance model → JSON fixtures
 │  ├─ balance/                      net.py, tests.py, starts.py (reference model, master for numbers; S2.0)
 │  └─ tests/                        pytest data checks
@@ -194,7 +196,7 @@ Python 3 scripts in `tools/`, run by hand when data changes; outputs are committ
 | `pairs.json` | Curated `noSurface` and `slowSurface` tables | JSON | small |
 | `era3.json` | `data/era3/*.json`: years, rules switched on, types, parts and keys, world multiplier, thresholds, liner curve, milestones, events, history-airline networks, starts and their kits, text templates, theme ID | JSON | < 500 KB |
 | `runways.json` | OurAirports `runways.csv` (runway ends and headings) + the curated dated runway entries, for the airport view (Systems Detail 16.5) | JSON: per airport, per dated entry, a list of runways as two end points | ~20 KB |
-| `wind.bin` | NOAA NCEP/NCAR long-term mean, ~600 hPa, 5° cells | Little-endian Float32 u,v grid with a small header | < 50 KB |
+| `wind.bin` | NOAA NCEP/NCAR long-term mean, ~600 hPa, 5° cells, from the committed `data/wind_ncep_600hpa.csv` | Little-endian Float32 u,v grid with a small header | < 50 KB |
 | `landmask.bin` | Natural Earth 10m land + 10m minor islands, 0.25°; a cell is land if its centre is land (Systems Detail 2.2). Used by the rules only, never drawn | Bitset with header | ~130 KB |
 | `oceans.bin` | Natural Earth marine areas, 1° | UInt8 grid with header | ~65 KB |
 | `coastlines.json` | Natural Earth 10m coastline + 10m minor islands coastline (v5.1.2), simplified with weighted Visvalingam so each point carries the zoom at which it appears, plus `data/coast_keep.csv` (Systems Detail 16.6). Decided 28 Nov 2026, replacing 110m; made continuous the same night | {source, scale, the detail rule's constants, lines}; each line is a chunk of ≤ 64 points with the smallest zoom step at which any point appears and, for an island ring, the zoom it appears at; each point [lon, lat, step] (step 0 = zoom 6 to 19 = zoom 1, about 10% apart), 2 decimals | < 2 MB (built 1.93 MB) |

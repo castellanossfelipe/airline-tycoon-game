@@ -178,7 +178,7 @@ For a twin, every 25-km sample along the leg must be within `bandKm` of at least
 
 ### 4.4 The range ring on the globe
 
-For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Because the wind steps at each cell edge, the equation can have no exact solution on a bearing; the result is then a distance where the range still reaches and has run out 1 m further. Bearings are 0°, 5° … 355° from north. (Decided 30 Nov 2026.)
+For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Because the wind steps at each cell edge, the equation can have no exact solution on a bearing; the result is then a distance where the range still reaches and has run out 1 m further. Bearings are 0°, 5° … 355° from north. The search runs from 0 to R × (V + the strongest wind in the grid) ÷ V. A bearing can have more than one answer, up to about 4 km apart; the one the search finds is used. A uniform headwind of V or more gives 0. (Decided 30 Nov 2026.)
 
 ---
 
@@ -685,7 +685,7 @@ At zoom 10 Long Island (6–9 pt wide) and Long Island Sound (1.5–9 pt) read c
 
 ## 17. Golden tests
 
-These come straight from the research and must pass in the Swift code. Expected values are exported by the balance model (`tools/balance/`, Development Plan S2.0) into test fixtures, so when the model changes, the fixtures are regenerated, not hand-edited. Until the model exists, the values below are the targets.
+These come straight from the research and must pass in the Swift code. Expected values are exported by the balance model (`tools/balance/`, Development Plan S2.0) into test fixtures, so when the model changes, the fixtures are regenerated, not hand-edited. Until the model exists, the values below are the targets. Wind-dependent values (Recife–Dakar, Aden–Bombay, Wake–Tokyo, Nairobi–Salisbury) come from the stand-in wind and are replaced when S2.0 reruns them with the NOAA grid.
 
 | Test | Expected (current values) |
 | --- | --- |
@@ -706,6 +706,7 @@ These come straight from the research and must pass in the Swift code. Expected 
 
 ## 18. Open items
 
+- [ ] Fuel share of running cost: Power and Economy engines change fuel cost, and 7.1 gives no split. Needed at S2.1
 - [ ] Rebuild the balance model (Development Plan, S2.0), apply ×1.7 fares, 1.0→5.0 and the history-airline share, and export fixtures
 - [ ] Level thresholds, flight capacity, charter pay and the liner curve: tune with the bots
 - [ ] Airlift minimum daily tonnage and the 1947 Kangaroo stop list *(verify)*

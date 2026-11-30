@@ -20,7 +20,8 @@ public struct GameSession: Equatable, Sendable {
     public mutating func apply(_ command: Command, world: World) -> Result<[Event], CommandError> {
         Engine.apply(command, to: state, world: world).map { new, events in
             state = new
-            routesOpened += 1
+            // Only a route that opened gives the route haptic.
+            routesOpened += events.count { if case .routeCreated = $0 { true } else { false } }
             return events
         }
     }

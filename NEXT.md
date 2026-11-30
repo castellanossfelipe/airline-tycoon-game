@@ -1,4 +1,4 @@
-M0 cool-down done: all four tasks are merged (the clock-mark rule was reversed; only the not-a-number guard was kept); next is S1.1.
+S1.1a (ocean map) is merged (PR #29). S1.1b stopped on a question: issue #23 expects New York to Montreal to have 0 water km, but the decided rules give 25 (one sample in the Hudson at the Tappan Zee); next, after the owner's answer: tests for leg sampling in JBGeo (branch s1.1b-leg-geography, reference and fixture committed).
 
 ## Later
 

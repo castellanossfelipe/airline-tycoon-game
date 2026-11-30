@@ -1,3 +1,5 @@
+import Foundation
+
 /// A wind, as the speed it blows to the east and to the north.
 public struct Wind: Codable, Equatable, Sendable {
     public var eastKmh: Double
@@ -25,6 +27,21 @@ public struct WindGrid: Codable, Equatable, Sendable {
         self.columns = columns
         self.rows = rows
         self.cells = cells
+    }
+
+    /// The wind of the cell holding the place, with no blending; calm for no place at all.
+    public func wind(at place: LatLon) -> Wind {
+        guard place.latDeg.isFinite, place.lonDeg.isFinite else { return Wind(eastKmh: 0, northKmh: 0) }
+        // The north pole is the far edge of the top row; longitude goes round.
+        let row = min(max(Int((place.latDeg + 90) / 180 * Double(rows)), 0), rows - 1)
+        let east = Int(((place.lonDeg + 180) / 360 * Double(columns)).rounded(.down))
+        let column = (east % columns + columns) % columns
+        return cells[row * columns + column]
+    }
+
+    /// The speed of the strongest wind anywhere: no tailwind can be more.
+    var strongestKmh: Double {
+        cells.map { hypot($0.eastKmh, $0.northKmh) }.max() ?? 0
     }
 
     /// A decoded grid is held to the same rule as a built one.

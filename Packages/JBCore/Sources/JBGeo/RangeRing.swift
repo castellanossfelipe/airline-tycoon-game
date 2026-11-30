@@ -5,6 +5,41 @@ public enum RangeRing {
     /// Bearing between two points of a ring. [tune]
     static let bearingStepDeg = 2.0
 
+    /// Bearing between two distances of a wind-shaped ring (Systems Detail 4.4).
+    static let windBearingStepDeg = 5.0
+    /// Halvings of the bisection (Systems Detail 4.4).
+    static let bisectionSteps = 40
+
+    /// Systems Detail 4.4: how far the range reaches on each of 72 bearings, clockwise from north.
+    ///
+    /// A distance d is where `stillAirRangeKm x (cruiseKmh + tailwind of d km) / cruiseKmh` runs
+    /// out. The wind steps at each cell edge, so that may equal d nowhere; the result is then a
+    /// distance the range still reaches, with the range run out 1 m further. All 0 without a range
+    /// and a speed.
+    public static func windDistancesKm(around centre: LatLon, stillAirRangeKm range: Double,
+                                       cruiseKmh cruise: Double, wind: WindGrid) -> [Double] {
+        let bearings = stride(from: 0.0, to: 360, by: windBearingStepDeg)
+        // The search starts between 0 and the range stretched by the strongest wind of the grid.
+        let longest = range * (cruise + wind.strongestKmh) / cruise
+        guard range > 0, cruise > 0, longest.isFinite else { return bearings.map { _ in 0 } }
+        return bearings.map { bearing in
+            var reached = 0.0, beyond = longest
+            for _ in 0..<bisectionSteps {
+                let middle = (reached + beyond) / 2
+                let tailwind = Tailwind.kmh(
+                    from: centre, bearingDeg: bearing, distanceKm: middle, wind: wind)
+                if range * (cruise + tailwind) / cruise >= middle {
+                    reached = middle
+                } else {
+                    beyond = middle
+                }
+            }
+            // A leg of no length meets no wind, so a headwind of the cruise speed or more still
+            // "reaches" that far, which is nowhere.
+            return reached > GreatCircle.zeroLengthKm ? reached : 0
+        }
+    }
+
     /// Points clockwise from due north of `centre`.
     public static func points(around centre: LatLon, radiusKm: Double) -> [Vector3] {
         if radiusKm <= 0 { return [centre.unitVector] }

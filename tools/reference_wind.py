@@ -100,7 +100,8 @@ def ring_distance(wind, start, bearing_deg, range_km, cruise_kmh):
             low = middle
         else:
             high = middle
-    return low
+    # No leg meets no wind: a headwind of the cruise speed or more must leave exactly nothing.
+    return low if low > 1e-6 else 0.0
 
 
 def legs():

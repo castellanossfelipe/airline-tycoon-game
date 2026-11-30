@@ -1,4 +1,4 @@
-S1.3 core is built (plane data, design stats, saveDesign, buyPlane, save version 2; #36), phone check pending; next is S1.3c, the workshop.
+S1.3c (#40) stopped before any code: the plane naming rule breaks the existing `PlaneSpeedTests` (it buys with an empty name); next is the answer on #40, then the three core fixes.
 
 ## Later
 
@@ -42,4 +42,4 @@ S1.3 core is built (plane data, design stats, saveDesign, buyPlane, save version
 - S1.3: fuel cost is read from engines only. A wing or tank fuel cost (Design works) would be ignored.
 - S1.3: prices in JBWorld and JBRules are bare `Double` dollars, because `Money` lives in JBSim.
 - M3: cabin comfort and cargo effects (3.2) are not in the data yet; only multipliers and keys.
-- Docs: Software Design 3 and 6 do not list `data/planes_era3.json`, `tools/build_planes.py` or `planes_era3.json` (6 puts types in `era3.json`). Systems Detail 3.3 says "paying the type's price plus the part prices"; 3.2 and the code multiply.
+- Docs: Software Design 3 and 6 do not list `data/planes_era3.json`, `tools/build_planes.py` or `planes_era3.json` (6 puts types in `era3.json`).

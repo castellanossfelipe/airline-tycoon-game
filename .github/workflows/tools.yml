@@ -1,7 +1,7 @@
 name: tools
 
-# The data pipeline on Linux: the airports and land mask in App/Resources/World are what the scripts
-# make from the pinned sources, and the data checks pass.
+# The data pipeline on Linux: the airports, land mask and ocean map in App/Resources/World are what the
+# scripts make from the pinned sources, and the data checks pass.
 on:
   push:
   pull_request:
@@ -34,7 +34,8 @@ jobs:
           import build_coastlines, build_landmask, build_world
           coast, land = (url.rstrip("/").split("/")[-2]
                          for url in (build_coastlines.BASE_URL, build_landmask.BASE_URL))
-          print(f"key=coast-{coast}-land-{land}-ourairports-{build_world.COMMIT}")
+          # The ocean map is read from the land mask's version.
+          print(f"key=coast-{coast}-land-oceans-{land}-ourairports-{build_world.COMMIT}")
           EOF
       - uses: actions/cache@v4
         with:
@@ -44,6 +45,7 @@ jobs:
         run: |
           python3 tools/build_world.py
           python3 tools/build_landmask.py
+          python3 tools/build_oceans.py
       - name: The built files are the committed ones
         run: git diff --exit-code --stat App/Resources/World
       - name: Fetch the coastline sources the tests read

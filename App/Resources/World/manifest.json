@@ -11,6 +11,10 @@
     "landmask.bin": {
       "version": 1,
       "sha256": "83472d144154b1bc882409cfc1c5c55538077527b4aa3f50c2427306ce990e1d"
+    },
+    "oceans.bin": {
+      "version": 1,
+      "sha256": "a7d2cb59361bd00f99daab603694dc389de3a806bf7f39a75199504809945291"
     }
   }
 }

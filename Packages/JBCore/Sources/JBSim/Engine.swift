@@ -1,12 +1,17 @@
+import JBRules
 import JBWorld
 
 /// A player's action.
 public enum Command: Codable, Equatable, Sendable {
     case createRoute(stops: [AirportID], planes: [PlaneID])
+    case saveDesign(Design)
+    case buyPlane(DesignID, name: String)
 }
 
 public enum Event: Codable, Equatable, Sendable {
     case routeCreated(RouteID)
+    case designSaved(DesignID)
+    case planeBought(PlaneID)
 }
 
 /// Why a command was refused, for the UI to show.
@@ -17,6 +22,12 @@ public enum CommandError: Error, Equatable, Sendable {
     case tooManyStops
     case unknownPlane(PlaneID)
     case planeInUse(PlaneID)
+    case badName
+    case nameTaken
+    case unknownOption
+    case notAvailable
+    case unknownDesign
+    case insufficientCash
 }
 
 public enum Engine {
@@ -33,6 +44,29 @@ public enum Engine {
             let id = RouteID("route-\(state.routes.count + 1)")
             state.routes[id] = Route(id: id, stops: stops, planes: planes, openedAt: state.simTime)
             return .success((state, [.routeCreated(id)]))
+
+        case let .saveDesign(design):
+            if let error = refusal(ofDesign: design, state: state, world: world) {
+                return .failure(error)
+            }
+            state.designCount += 1
+            let id = DesignID("design-\(state.designCount)")
+            state.designs[id] = design
+            return .success((state, [.designSaved(id)]))
+
+        case let .buyPlane(designID, name):
+            guard let design = state.designs[designID] else { return .failure(.unknownDesign) }
+            guard let stats = DesignRules.stats(of: design.spec, in: world.planes) else {
+                return .failure(.unknownOption)
+            }
+            guard DesignRules.isAvailable(design.spec, in: world.planes) else { return .failure(.notAvailable) }
+            // Cash never goes below zero; paying all of it is allowed.
+            guard state.cash.dollars >= stats.priceDollars else { return .failure(.insufficientCash) }
+            state.cash.dollars -= stats.priceDollars
+            state.planeCount += 1
+            let id = PlaneID("plane-\(state.planeCount)")
+            state.fleet[id] = Plane(id: id, name: name, spec: design.spec)
+            return .success((state, [.planeBought(id)]))
         }
     }
 
@@ -59,6 +93,15 @@ public enum Engine {
         var state = advance(state, by: FlightHours(gap / secondsPerFlightHour))
         state.wallClockSeconds = now
         return state
+    }
+
+    private static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
+        guard Design.nameLength.contains(design.name.count) else { return .badName }
+        let name = design.name.lowercased()
+        guard !state.designs.values.contains(where: { $0.name.lowercased() == name }) else { return .nameTaken }
+        guard DesignRules.stats(of: design.spec, in: world.planes) != nil else { return .unknownOption }
+        guard DesignRules.isAvailable(design.spec, in: world.planes) else { return .notAvailable }
+        return nil
     }
 
     private static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {

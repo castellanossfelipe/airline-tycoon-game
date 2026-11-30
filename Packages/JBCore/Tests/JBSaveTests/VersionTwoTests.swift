@@ -1,0 +1,66 @@
+import Foundation
+import JBRules
+import JBSave
+import JBSim
+import JBWorld
+import Testing
+
+private func spec(_ type: String, wings: String = "standard", engines: String = "standard",
+                  tanks: String = "standard") -> PlaneSpec {
+    PlaneSpec(type: PlaneTypeID(type), wings: PartID(wings), engines: PartID(engines), tanks: PartID(tanks))
+}
+
+/// What `save_v2.json` holds, written out here.
+private func versionTwoGame() -> GameState {
+    let oceanDak = spec("dakota", wings: "long-span", tanks: "extra")
+    var state = GameState.newGame()
+    state.simTime = FlightHours(40.5)
+    state.cash = Money(51_220.25)
+    state.wallClockSeconds = 1_800_000_000
+    state.designs = [
+        DesignID("design-1"): Design(name: "Ocean Dak", spec: oceanDak),
+        DesignID("design-2"): Design(name: "Hauler", spec: spec("skymaster", wings: "short-field",
+                                                                engines: "economy", tanks: "ferry")),
+    ]
+    state.designCount = 2
+    state.planeCount = 2
+    state.fleet[PlaneID("plane-2")] = Plane(id: PlaneID("plane-2"), name: "Shamrock", spec: oceanDak)
+    state.routes = [
+        RouteID("route-1"): Route(id: RouteID("route-1"), stops: [AirportID("KLGA"), AirportID("EGLL")],
+                                  planes: [PlaneID("plane-1")], openedAt: FlightHours(2.5)),
+        RouteID("route-2"): Route(id: RouteID("route-2"), stops: [AirportID("CYQX"), AirportID("EINN")],
+                                  planes: [PlaneID("plane-2")], openedAt: FlightHours(30)),
+    ]
+    return state
+}
+
+@Test func theVersionTwoGoldenSaveLoads() throws {
+    #expect(try SaveFile.decode(goldenSave("save_v2.json")) == versionTwoGame())
+}
+
+@Test func aVersionTwoStateRoundTripsEqual() throws {
+    let before = versionTwoGame()
+    #expect(try SaveFile.decode(SaveFile.encode(before)) == before)
+}
+
+@Test func aNewGameIsVersionTwoWithOneStandardDakotaAndNoDesigns() {
+    let state = GameState.newGame()
+    #expect(state.schemaVersion == 2)
+    #expect(state.fleet == [PlaneID("plane-1"): Plane(id: PlaneID("plane-1"), name: "", spec: .startingDakota)])
+    #expect(state.designs.isEmpty)
+    #expect(state.planeCount == 1)
+    #expect(state.designCount == 0)
+}
+
+@Test func aSaveNewerThanVersionTwoFailsClearlyAndTheFileIsNotModified() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
+    defer { try? FileManager.default.removeItem(at: file) }
+    let bytes = Data(#"{"schemaVersion": 3, "fleet": {}}"#.utf8)
+    try bytes.write(to: file)
+
+    let slot = SaveSlot(contents: try Data(contentsOf: file))
+
+    #expect(slot == .refused(.newerVersion(found: 3, supported: 2)))
+    #expect(!slot.mayWrite)
+    #expect(try Data(contentsOf: file) == bytes)
+}

@@ -23,8 +23,8 @@ let package = Package(
         .testTarget(name: "JBSimTests", dependencies: ["JBSim", "JBRules", "JBWorld", "JBGeo"]),
         .target(name: "JBStory", dependencies: ["JBSim"]),
         .testTarget(name: "JBStoryTests", dependencies: ["JBStory", "JBSim"]),
-        .target(name: "JBSave", dependencies: ["JBSim"]),
-        .testTarget(name: "JBSaveTests", dependencies: ["JBSave", "JBSim", "JBWorld"]),
+        .target(name: "JBSave", dependencies: ["JBSim", "JBRules"]),
+        .testTarget(name: "JBSaveTests", dependencies: ["JBSave", "JBSim", "JBRules", "JBWorld"]),
         .testTarget(name: "JBCoreArchitectureTests"),
     ]
 )

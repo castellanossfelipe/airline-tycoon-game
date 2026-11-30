@@ -14,6 +14,23 @@ public struct DesignStats: Codable, Equatable, Sendable {
 }
 
 public enum DesignRules {
+    /// A stand-in, not a rule: until there is a calendar, every option whose key is the start or a
+    /// year up to this one is open.
+    public static let placeholderYear = 1950
+
+    /// Whether the design can be saved and bought: the build offers the type and each option, and
+    /// each option's key is open. False for anything the catalog does not have.
+    public static func isAvailable(_ spec: PlaneSpec, in catalog: PlaneCatalog) -> Bool {
+        guard catalog.type(spec.type)?.available == true else { return false }
+        let chosen: [(PartID, PartSlot)] = [(spec.wings, .wings), (spec.engines, .engines),
+                                            (spec.tanks, .tanks), (spec.cabin, .cabin)]
+        return chosen.allSatisfy { id, slot in
+            guard let option = catalog.option(id, in: slot), option.available else { return false }
+            // A milestone cannot be earned yet.
+            return option.key.start == true || option.key.fromYear.map { $0 <= placeholderYear } == true
+        }
+    }
+
     /// Systems Detail 3.2, 3.3 and 4.1: multipliers stack by multiplying. Nil if the catalog does
     /// not have the type or one of the options.
     public static func stats(of spec: PlaneSpec, in catalog: PlaneCatalog) -> DesignStats? {

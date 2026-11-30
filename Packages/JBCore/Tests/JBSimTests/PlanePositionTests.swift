@@ -20,7 +20,7 @@ private func route(_ stops: [AirportID], openedAt: Double = 0) -> Route {
 }
 
 private func longitude(_ route: Route, at hours: Double) throws -> Double {
-    let place = try #require(Engine.planePosition(on: route, at: FlightHours(hours), world: equator))
+    let place = try #require(Engine.planePosition(on: route, at: FlightHours(hours), cruiseKmh: 270, world: equator))
     #expect(abs(place.latDeg) < 1e-6)
     return place.lonDeg
 }
@@ -56,7 +56,7 @@ struct PlanePositionTests {
 
     @Test func aRouteThroughAnAirportTheWorldDoesNotKnowHasNoPosition() {
         let unknown = route([west, AirportID("GONE")])
-        #expect(Engine.planePosition(on: unknown, at: FlightHours(1), world: equator) == nil)
+        #expect(Engine.planePosition(on: unknown, at: FlightHours(1), cruiseKmh: 270, world: equator) == nil)
     }
 
     @Test func createRouteStartsTheRotationNow() throws {

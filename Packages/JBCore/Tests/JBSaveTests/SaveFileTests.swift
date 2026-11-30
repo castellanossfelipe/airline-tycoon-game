@@ -17,13 +17,13 @@ func gameInProgress() -> GameState {
 }
 
 struct SaveRoundTripTests {
-    @Test func encodeThenDecodeGivesAnEqualStateAtSchemaVersionOne() throws {
+    @Test func encodeThenDecodeGivesAnEqualStateAtSchemaVersionTwo() throws {
         var state = gameInProgress()
         // Numbers with no short decimal form must survive too.
         state.cash = Money(100_000 + 1.0 / 3)
         state.simTime = FlightHours(0.1 + 0.2)
         let loaded = try SaveFile.decode(SaveFile.encode(state))
         #expect(loaded == state)
-        #expect(loaded.schemaVersion == 1)
+        #expect(loaded.schemaVersion == 2)
     }
 }

@@ -33,6 +33,17 @@ public struct Airport: Codable, Equatable, Sendable {
     public var lonDeg: Double
     public var elevationFt: Int
 
+    public init(id: AirportID, city: String, name: String, tags: [AirportTag], latDeg: Double, lonDeg: Double,
+                elevationFt: Int) {
+        self.id = id
+        self.city = city
+        self.name = name
+        self.tags = tags
+        self.latDeg = latDeg
+        self.lonDeg = lonDeg
+        self.elevationFt = elevationFt
+    }
+
     public var place: LatLon { LatLon(latDeg: latDeg, lonDeg: lonDeg) }
 }
 

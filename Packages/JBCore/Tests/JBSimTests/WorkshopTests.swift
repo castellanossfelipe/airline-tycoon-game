@@ -125,10 +125,12 @@ func withThePlaceholderYear1950EveryWingEngineAndTankOptionIsAvailableAndNoCabin
     for slot in [PartSlot.wings, .engines, .tanks] {
         let choices = model.choices(for: slot, in: world)
         #expect(choices.count == 3)
-        #expect(choices.allSatisfy(\.offered))
+        let closed = choices.filter { !$0.offered }
+        #expect(closed.isEmpty)
     }
     // No cabin but the Standard one every plane has.
-    #expect(model.choices(for: .cabin, in: world).filter(\.offered).map(\.id) == [.standard])
+    let cabins = model.choices(for: .cabin, in: world).filter { $0.offered }.map(\.id)
+    #expect(cabins == [.standard])
 }
 
 @Test func anOptionThatIsNotOfferedCannotBeChosen() throws {
@@ -214,8 +216,9 @@ func withThePlaceholderYear1950EveryWingEngineAndTankOptionIsAvailableAndNoCabin
 }
 
 @Test func theWorkshopOpensAtTheSelectedAirportOrElseWhereTheFirstRouteStarts() throws {
-    #expect(Workshop.openingAirport(selected: gander, state: try gameWithARoute()) == gander)
-    #expect(Workshop.openingAirport(selected: nil, state: try gameWithARoute()) == newYork)
+    let flying = try gameWithARoute()
+    #expect(Workshop.openingAirport(selected: gander, state: flying) == gander)
+    #expect(Workshop.openingAirport(selected: nil, state: flying) == newYork)
     #expect(Workshop.openingAirport(selected: nil, state: .newGame()) == nil)
 }
 
@@ -233,8 +236,8 @@ private let dak = DesignID("design-1")
 func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     let world = try planeWorld()
     let model = Workshop(airport: nil)
-    #expect(model.buying(in: try game(cash: 119_999, saved: saved), world: world)
-        == .cashShort(priceDollars: 120_000, shortDollars: 1))
+    let poor = try game(cash: 119_999, saved: saved)
+    #expect(model.buying(in: poor, world: world) == .cashShort(priceDollars: 120_000, shortDollars: 1))
 }
 
 @Test func aRefusedBuyLeavesCashAndFleetUnchanged() throws {
@@ -250,12 +253,13 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
 @Test func buyButtonAsksForASavedDesignFirst() throws {
     let world = try planeWorld()
     let model = Workshop(airport: nil)
-    #expect(model.buying(in: try game(cash: 500_000, saved: false), world: world)
-        == .notSaved(priceDollars: 120_000))
-    #expect(model.buying(in: try game(cash: 120_000), world: world) == .ready(dak, priceDollars: 120_000))
-    #expect(model.savedDesign(in: try game(cash: 0)) == dak)
+    let unsaved = try game(cash: 500_000, saved: false)
+    let justEnough = try game(cash: 120_000)
+    #expect(model.buying(in: unsaved, world: world) == .notSaved(priceDollars: 120_000))
+    #expect(model.buying(in: justEnough, world: world) == .ready(dak, priceDollars: 120_000))
+    #expect(model.savedDesign(in: justEnough) == dak)
     // Another set of parts is not that design.
-    #expect(workshop(dakota, [(.tanks, "extra")], in: world).savedDesign(in: try game(cash: 0)) == nil)
+    #expect(workshop(dakota, [(.tanks, "extra")], in: world).savedDesign(in: justEnough) == nil)
 }
 
 @Test func buyingAPlaneTakesExactlyTheDesignsPriceFromCash() throws {

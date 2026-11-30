@@ -45,7 +45,8 @@ public enum Engine {
             state.routes[id] = Route(id: id, stops: stops, planes: planes, openedAt: state.simTime)
             return .success((state, [.routeCreated(id)]))
 
-        case let .saveDesign(design):
+        case var .saveDesign(design):
+            design.name = Names.trimmed(design.name)
             if let error = refusal(ofDesign: design, state: state, world: world) {
                 return .failure(error)
             }
@@ -60,12 +61,15 @@ public enum Engine {
                 return .failure(.unknownOption)
             }
             guard DesignRules.isAvailable(design.spec, in: world.planes) else { return .failure(.notAvailable) }
+            // No name at all is an unnamed plane; one that is given must be a name.
+            let stored = Names.trimmed(name)
+            guard name.isEmpty || Names.length.contains(stored.count) else { return .failure(.badName) }
             // Cash never goes below zero; paying all of it is allowed.
             guard state.cash.dollars >= stats.priceDollars else { return .failure(.insufficientCash) }
             state.cash.dollars -= stats.priceDollars
             state.planeCount += 1
             let id = PlaneID("plane-\(state.planeCount)")
-            state.fleet[id] = Plane(id: id, name: name, spec: design.spec)
+            state.fleet[id] = Plane(id: id, name: stored, spec: design.spec)
             return .success((state, [.planeBought(id)]))
         }
     }
@@ -96,9 +100,12 @@ public enum Engine {
     }
 
     private static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
-        guard Design.nameLength.contains(design.name.count) else { return .badName }
+        guard Names.length.contains(design.name.count) else { return .badName }
         let name = design.name.lowercased()
-        guard !state.designs.values.contains(where: { $0.name.lowercased() == name }) else { return .nameTaken }
+        // An older save may hold a name with spaces round it.
+        guard !state.designs.values.contains(where: { Names.trimmed($0.name).lowercased() == name }) else {
+            return .nameTaken
+        }
         guard DesignRules.stats(of: design.spec, in: world.planes) != nil else { return .unknownOption }
         guard DesignRules.isAvailable(design.spec, in: world.planes) else { return .notAvailable }
         return nil

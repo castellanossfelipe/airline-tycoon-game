@@ -25,9 +25,6 @@ public struct Design: Codable, Equatable, Sendable {
         self.name = name
         self.spec = spec
     }
-
-    /// 1 to 24 characters.
-    static let nameLength = 1...24
 }
 
 public struct Plane: Codable, Equatable, Sendable {

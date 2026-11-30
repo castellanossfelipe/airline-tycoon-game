@@ -53,3 +53,39 @@ def test_a_sea_missing_from_the_table_fails_the_build_by_name(tmp_path):
     with pytest.raises(ValueError, match="New Sea"):
         build(tmp_path, seas, {"West": "pacific"})
     assert not (tmp_path / "oceans.bin").exists()
+
+
+def test_a_cell_in_no_sea_takes_the_nearest_seas_ocean(tmp_path):
+    # Land from 10 W to 10 E: each side is nearer its own sea.
+    seas = [sea("West", square(-180, -90, -10, 90)), sea("East", square(10, -90, 180, 90))]
+    data = build(tmp_path, seas, {"West": "pacific", "East": "indian"})
+    assert [cell(data, 0.5, -9.5), cell(data, 0.5, -0.5)] == [PACIFIC, PACIFIC]
+    assert [cell(data, 0.5, 0.5), cell(data, 0.5, 9.5)] == [INDIAN, INDIAN]
+    assert UNSET not in data[HEADER.size:]
+
+
+def test_the_nearest_sea_may_be_across_the_antimeridian(tmp_path):
+    seas = [sea("West", square(-180, -90, -170, 90)), sea("Far", square(100, -90, 110, 90))]
+    data = build(tmp_path, seas, {"West": "pacific", "Far": "indian"})
+    assert cell(data, 0.5, 179.5) == PACIFIC
+
+
+def test_a_degree_of_longitude_is_shorter_away_from_the_equator(tmp_path):
+    # From 60.5 N 0.5 E: 8 degrees east is about 440 km, 5 degrees north about 560 km.
+    seas = [sea("North", square(-1, 65, 2, 66)), sea("East", square(8, 60, 9, 61))]
+    data = build(tmp_path, seas, {"North": "arctic", "East": "atlantic"})
+    assert cell(data, 60.5, 0.5) == ATLANTIC
+
+
+def test_seas_equally_near_give_the_lower_value(tmp_path):
+    # One cell of land at 0.5 E, with a sea on each side of it.
+    for west, east in (("indian", "pacific"), ("pacific", "indian")):
+        seas = [sea("West", square(-180, -90, 0, 90)), sea("East", square(1, -90, 180, 90))]
+        data = build(tmp_path, seas, {"West": west, "East": east})
+        assert cell(data, 0.5, 0.5) == PACIFIC
+
+
+def test_an_unnamed_water_area_has_no_say(tmp_path):
+    seas = [sea("West", square(-180, -90, 0, 90)), sea(None, square(0, -90, 180, 90))]
+    data = build(tmp_path, seas, {"West": "pacific"})
+    assert set(data[HEADER.size:]) == {PACIFIC}

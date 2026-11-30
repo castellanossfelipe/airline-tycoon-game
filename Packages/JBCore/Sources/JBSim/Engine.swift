@@ -43,6 +43,7 @@ public enum Engine {
         if !state.routes.isEmpty {
             state.cash.dollars += Placeholders.profitPerFh.dollars * dt.value
         }
+        state.simTime.value += dt.value
         return state
     }
 

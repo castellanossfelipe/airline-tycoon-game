@@ -19,6 +19,7 @@ final class GameStore {
     let airports: [Airport]
     let world: World
     @ObservationIgnored private let file: any SaveStore
+    @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
 
     init(airports: [Airport], file: any SaveStore = FileSaveStore()) {
@@ -72,6 +73,7 @@ final class GameStore {
             slot = .refused(.unreadable(error.localizedDescription))
         }
         state = slot.state
+        mayWrite = slot.mayWrite
         if case let .refused(reason) = slot {
             loadProblem = reason.description
             log.error("save not loaded: \(reason.description)")
@@ -80,9 +82,8 @@ final class GameStore {
         }
     }
 
-    /// There is a state only if the file may be written (`SaveSlot.mayWrite`).
     private func save() {
-        guard let state else { return }
+        guard mayWrite, let state else { return }
         do {
             try file.write(SaveFile.encode(state))
             saveProblem = nil

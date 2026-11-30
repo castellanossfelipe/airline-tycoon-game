@@ -14,6 +14,7 @@ public enum CommandError: Error, Equatable, Sendable {
     case unknownAirport(AirportID)
     case repeatedCity(AirportID)
     case tooFewStops
+    case tooManyStops
     case unknownPlane(PlaneID)
     case planeInUse(PlaneID)
 }
@@ -35,7 +36,7 @@ public enum Engine {
         }
     }
 
-    /// Systems Detail 5.1: a route can't visit the same city twice.
+    /// Systems Detail 5.1: a route has 2 to 6 stops and can't visit the same city twice.
     /// Moves the world forward. The same code for live play and time away (Systems Detail 1.3).
     /// Nothing changes the rate in S0.4, so there are no breakpoints yet.
     public static func advance(_ state: GameState, by dt: FlightHours) -> GameState {
@@ -61,6 +62,7 @@ public enum Engine {
 
     private static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
         guard stops.count >= 2 else { return .tooFewStops }
+        guard stops.count <= 6 else { return .tooManyStops }
         var seen: Set<AirportID> = []
         for stop in stops {
             guard world.airport(stop) != nil else { return .unknownAirport(stop) }
@@ -70,10 +72,10 @@ public enum Engine {
     }
 
     private static func refusal(ofPlanes planes: [PlaneID], state: GameState) -> CommandError? {
-        let busy = Set(state.routes.values.flatMap(\.planes))
+        var busy = Set(state.routes.values.flatMap(\.planes))
         for plane in planes {
             guard state.fleet[plane] != nil else { return .unknownPlane(plane) }
-            guard !busy.contains(plane) else { return .planeInUse(plane) }
+            guard busy.insert(plane).inserted else { return .planeInUse(plane) }
         }
         return nil
     }

@@ -34,13 +34,15 @@ final class GlobeMotion {
     var isMoving: Bool { coast != nil || zooming != nil }
 
     /// Whether the touches on the glass have so far neither turned nor pinched the globe.
-    var mayBeTap: Bool { !movedGlobe && !hadTwoFingers }
+    var mayBeTap: Bool { !movedGlobe && !hadTwoFingers && !stoppedMovement }
 
     // Bookkeeping that draws nothing.
     @ObservationIgnored private var landed: ScreenPoint?
     @ObservationIgnored private var hadTwoFingers = false
     /// These touches have turned or pinched the globe, so they are no tap.
     @ObservationIgnored private var movedGlobe = false
+    /// These touches stopped a coast or a zoom: that is all they do (Systems Detail 16.1).
+    @ObservationIgnored private var stoppedMovement = false
     @ObservationIgnored private var grabbed: (point: ScreenPoint, fingers: Int)?
     @ObservationIgnored private var samples: [CameraSample] = []
     @ObservationIgnored private var lastFrame = Date.distantPast
@@ -51,6 +53,7 @@ final class GlobeMotion {
 
     /// The first finger of a gesture is on the glass.
     func touchDown(at point: ScreenPoint) {
+        stoppedMovement = isMoving
         coast = nil
         zooming = nil
         landed = point

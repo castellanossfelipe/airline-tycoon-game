@@ -17,8 +17,7 @@ public struct RouteTap: Codable, Equatable, Sendable {
             self.init(selected: picked, command: nil)
             return
         }
-        let busy = Set(state.routes.values.flatMap(\.planes))
-        let idle = state.fleet.keys.filter { !busy.contains($0) }.sorted()
-        self.init(selected: nil, command: .createRoute(stops: [from, picked], planes: Array(idle.prefix(1))))
+        let planes = Array(state.idlePlanes.prefix(1))
+        self.init(selected: nil, command: .createRoute(stops: [from, picked], planes: planes))
     }
 }

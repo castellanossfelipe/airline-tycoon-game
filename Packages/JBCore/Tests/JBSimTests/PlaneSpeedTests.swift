@@ -30,14 +30,17 @@ private func flying(_ bought: Design?) throws -> (GameState, Route) {
     return (state, try #require(state.routes.values.first))
 }
 
+/// The design bought, if any, and the speed its plane then flies at.
+private let speeds: [(Design?, Double)] = [
+    (nil, 270),
+    (design("Four", "skymaster"), 360),
+    // The design's cruise, not the type's: 270 x 0.95.
+    (design("Strip", wings: "short-field"), 256.5),
+]
+
 struct PlaneSpeedTests {
     /// Half the block time, the air time plus 0.3 fh, finds the plane half way.
-    @Test(arguments: [
-        (Design?.none, 270.0),
-        (design("Four", "skymaster"), 360),
-        // The design's cruise, not the type's: 270 x 0.95.
-        (design("Strip", wings: "short-field"), 256.5),
-    ])
+    @Test(arguments: speeds)
     func aPlaneFliesAtItsDesignsCruise(bought: Design?, cruiseKmh: Double) throws {
         let (state, route) = try flying(bought)
         let world = try equator()

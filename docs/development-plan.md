@@ -143,8 +143,8 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
-| S1.1 Geography | 5 h | Great circles, 25-km sampling, over-water km, ocean map (Systems Detail 2.1–2.2) | Known distances; Gander–Shannon is all water more than 100 km from either airport; New York–Montreal is all land |
-| S1.2 Wind | 6 h | `build_wind.py` (NOAA long-term mean, ~600 hPa, 5°); tailwind per leg both ways; wind-shaped ring (2.4, 4.4) | Westbound North Atlantic has a headwind; ring is longer east than west at Gander |
+| S1.1 Geography | 5 h | Great circles, 25-km sampling, over-water km, ocean map (Systems Detail 2.1–2.2). **Done 30 Nov 2026.** | Known distances; Gander–Shannon is all water more than 100 km from either airport; New York–Montreal is land but for one sample on the Hudson (25 km); Delhi–Nagpur is all land |
+| S1.2 Wind | 6 h | `build_wind.py` (NOAA long-term mean, ~600 hPa, 5°); tailwind per leg both ways; wind-shaped ring (2.4, 4.4); the NOAA source is committed as `data/wind_ncep_600hpa.csv`, so the build needs no network | Westbound North Atlantic has a headwind; ring is longer east than west at Gander |
 | S1.3 Planes and designs | 7 h | Dakota and Skymaster; wings, engines, tanks (cabin comes in M3); designs; workshop v0 with live ring and numbers (3) | Every part multiplier; design save and buy |
 | S1.4 Rules | 7 h | Runway factor, 60-minute band, route validation both ways (4.1–4.3) | Golden: Bermuda inside Dakota range but outside the band; Wake–Tokyo −1% / +11% once global data lands (M3) |
 | S1.5 Planning on the globe | 8 h | Drag from the selected airport to draw a route (other drags turn the globe; near the edge the globe turns toward the finger; Systems Detail 16.1 item 9); ring, gap in km, worst margin, band drawn red where broken; route card; `Engine.preview` (Software Design 4), so the card shows the consequence before the commitment, replacing S0.4's tap-two-airports stopgap | UI flow test: draw a route, including one to a city on the far side of the globe |

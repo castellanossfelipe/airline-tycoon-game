@@ -62,3 +62,12 @@ struct SplitAdvanceTests {
         #expect(Engine.advance(start, by: FlightHours(3.3)) == Engine.advance(start, by: FlightHours(3.3)))
     }
 }
+
+struct BackwardsTimeTests {
+    /// A phone clock set back must cost nothing (no penalty for being away).
+    @Test(arguments: [-1.0, -10_000, .nan, .infinity])
+    func advanceIgnoresATimeThatIsNotForward(hours: Double) throws {
+        let start = try gameWithARoute()
+        #expect(Engine.advance(start, by: FlightHours(hours)) == start)
+    }
+}

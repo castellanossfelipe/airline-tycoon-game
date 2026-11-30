@@ -9,12 +9,13 @@ import OSLog
 @Observable
 final class GameStore {
     /// Nil until loaded, and for good if the save cannot be loaded; then nothing is written.
-    private(set) var state: GameState?
+    private var session: GameSession?
+    var state: GameState? { session?.state }
     private(set) var selected: AirportID?
     private(set) var loadProblem: String?
     private(set) var saveProblem: String?
     /// Routes opened since launch, so that each one can be felt.
-    private(set) var routesOpened = 0
+    var routesOpened: Int { session?.routesOpened ?? 0 }
 
     let airports: [Airport]
     let world: World
@@ -30,14 +31,13 @@ final class GameStore {
 
     /// The app is in front: load if there is no game yet, then fly the whole time away at once.
     func activate() {
-        if state == nil { load() }
+        if session == nil { load() }
         catchUp()
     }
 
     /// Reads the clock and advances up to it.
     func catchUp() {
-        guard let current = state else { return }
-        state = Engine.catchUp(current, toWallSeconds: Date.now.timeIntervalSince1970)
+        session?.catchUp(toWallSeconds: Date.now.timeIntervalSince1970)
     }
 
     func enterBackground() {
@@ -51,18 +51,25 @@ final class GameStore {
         guard let current = state else { return }
         let tap = RouteTap(on: picked, selected: selected, state: current)
         selected = tap.selected
-        if let command = tap.command { apply(command, to: current) }
+        if let command = tap.command { perform(command) }
     }
 
-    private func apply(_ command: Command, to current: GameState) {
-        switch Engine.apply(command, to: current, world: world) {
-        case let .success((new, _)):
-            state = new
-            routesOpened += 1
-            save()
-        case let .failure(error):
-            log.error("command refused: \(String(describing: error))")
+    /// Forgets the airport selected on the globe, so that no later tap finishes a route from it.
+    func clearSelection() {
+        selected = nil
+    }
+
+    /// A player's command: saved if it was accepted. Nil if there is no game.
+    @discardableResult
+    func perform(_ command: Command) -> Result<[Event], CommandError>? {
+        catchUp()
+        let result = session?.apply(command, world: world)
+        switch result {
+        case .success: save()
+        case let .failure(error): log.error("command refused: \(String(describing: error))")
+        case nil: break
         }
+        return result
     }
 
     private func load() {
@@ -72,7 +79,7 @@ final class GameStore {
         } catch {
             slot = .refused(.unreadable(error.localizedDescription))
         }
-        state = slot.state
+        session = slot.state.map { GameSession(state: $0) }
         mayWrite = slot.mayWrite
         if case let .refused(reason) = slot {
             loadProblem = reason.description

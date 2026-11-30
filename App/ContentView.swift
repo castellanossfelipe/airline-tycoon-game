@@ -1,4 +1,5 @@
 import JBGeo
+import JBRules
 import JBSim
 import JBWorld
 import OSLog
@@ -11,12 +12,36 @@ struct ContentView: View {
     @State private var motion = GlobeMotion(camera: GlobeCamera(centre: LatLon(latDeg: 40, lonDeg: -40)))
     @State private var recorder = FrameRecorder()
     private let coastlines = Coastlines.bundled
+    /// Nil while the workshop is shut.
+    @State private var workshop: Workshop?
+    /// How much of the screen the workshop takes; the globe has the rest. [tune]
+    private let workshopShare = 0.62
 
     var body: some View {
-        GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder) { touch, viewport in
-            store.tap(GlobePick.pick(at: touch, among: candidates, camera: motion.camera, viewport: viewport))
+        GeometryReader { screen in
+            let cardHeight = screen.size.height * workshopShare
+            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder) { touch, viewport in
+                let picked = GlobePick.pick(at: touch, among: candidates, camera: motion.camera, viewport: viewport)
+                // In the workshop a tap only moves the ring: it never opens a route.
+                if workshop != nil { workshop?.tap(picked) } else { store.tap(picked) }
+            }
+            .padding(.bottom, workshop == nil ? 0 : cardHeight)
+            .overlay(alignment: .bottom) {
+                if let current = workshop {
+                    // Not `Binding($workshop)`, which traps if it is read after Close.
+                    let open = Binding(get: { workshop ?? current },
+                                       set: { if workshop != nil { workshop = $0 } })
+                    WorkshopCard(store: store, workshop: open) { workshop = nil }
+                        .frame(height: cardHeight)
+                } else {
+                    GameCard(store: store, openWorkshop: openWorkshop)
+                }
+            }
         }
-        .overlay(alignment: .bottom) { GameCard(store: store) }
+        // Works the ring out again only if the design or the airport has changed.
+        .onChange(of: workshop) { updateRing() }
+        .onChange(of: workshop?.airport) { showRingAirport() }
+        .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
         // While the app is in front, once a second.
@@ -43,6 +68,24 @@ struct ContentView: View {
         }
     }
 
+    private func openWorkshop() {
+        guard let state = store.state else { return }
+        let airport = Workshop.openingAirport(selected: store.selected, state: state)
+        store.clearSelection()
+        workshop = Workshop(airport: airport)
+        updateRing()
+        showRingAirport()
+    }
+
+    private func updateRing() {
+        if let wind = Winds.bundled { workshop?.updateRing(in: store.world, wind: wind) }
+    }
+
+    private func showRingAirport() {
+        guard let workshop, let place = workshop.airport.flatMap(store.world.airport)?.place else { return }
+        motion.show(GlobeCamera(centre: place, zoom: workshop.ringZoom(in: store.world)))
+    }
+
     private var candidates: [PickCandidate<AirportID>] {
         store.airports.map {
             PickCandidate(id: $0.id, place: $0.place, weight: store.state?.pickWeight(of: $0.id) ?? 1)
@@ -55,7 +98,7 @@ struct ContentView: View {
         let routes = (store.state?.routes.values.map { $0 } ?? []).sorted { $0.id < $1.id }
         let yours = Set(routes.flatMap(\.stops))
         scene.dots = store.airports.map { airport in
-            let kind: GlobeScene.Dot.Kind = airport.id == store.selected ? .selected
+            let kind: GlobeScene.Dot.Kind = airport.id == (workshop?.airport ?? store.selected) ? .selected
                 : yours.contains(airport.id) ? .yours : .other
             return GlobeScene.Dot(position: airport.place.unitVector, kind: kind)
         }
@@ -68,6 +111,9 @@ struct ContentView: View {
                 scene.planes.append(place.unitVector)
             }
         }
+        if let workshop, let centre = workshop.airport.flatMap(store.world.airport)?.place {
+            scene.shapedRings = [RangeRing.points(around: centre, distancesKm: workshop.ringKm)]
+        }
         return scene
     }
 }
@@ -75,6 +121,7 @@ struct ContentView: View {
 /// Cash, and what a tap will do next.
 private struct GameCard: View {
     let store: GameStore
+    let openWorkshop: () -> Void
 
     var body: some View {
         VStack(spacing: 4) {
@@ -86,6 +133,9 @@ private struct GameCard: View {
                     .font(.title2.monospacedDigit().bold())
                 Text(hint(for: state))
                     .font(.footnote)
+                Button("Workshop", action: openWorkshop)
+                    .buttonStyle(.bordered)
+                    .tint(Color(white: 0.2))
                 if let problem = store.saveProblem {
                     Text(problem).font(.footnote).foregroundStyle(.red)
                 }

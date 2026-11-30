@@ -1,4 +1,4 @@
-S1.3 core is built (plane data, design stats, saveDesign, buyPlane, save version 2; #36), phone check pending; next is S1.3c, the workshop.
+S1.3c workshop v0 is built on `s1.3c-workshop` (PR #42, #40), waiting for the phone check and Felipe's merge; after the merge, #41 (show the game as Span), then S1.4.
 
 ## Later
 
@@ -32,9 +32,6 @@ S1.3 core is built (plane data, design stats, saveDesign, buyPlane, save version
 - S1.2: `Tailwind.kmh(from:bearingDeg:distanceKm:)` returns NaN for a NaN centre or bearing (the ring still gives 0). Guard it when S1.5 calls it.
 - S1.2: Software Design 3 and 6 do not yet list `extract_wind_source.py`, `reference_wind.py` or the committed `data/wind_ncep_600hpa.csv`.
 - NOAA says NCEP/NCAR Reanalysis 1 updates end in 2026; the committed CSV is all the build needs.
-- Before S1.3c: `PlaneID` and `DesignID` sort as text, so plane-10 comes before plane-2 and the "first idle plane" would not be the oldest. Nothing can buy ten planes yet.
-- Before S1.3c: `GameStore.apply` counts every command as a route opened, so saveDesign or buyPlane through it would give the route haptic.
-- S1.3: `buyPlane` takes any plane name (empty, long, repeated), and a design name of only spaces is accepted. Decide the naming rules with the workshop.
 - S1.3: the v1 save is replaced by v2 at the first write, with no copy kept (save backups were deferred at S0.4). Add backups before the next format change.
 - S1.3: the v1 migration builds the current state directly and counts `planeCount` as the fleet's size. At version 3, make it a chain of steps.
 - S1.3: `PlanesFile` checks signs only; an absurd value (1e300 seats) would trap in `DesignRules.stats`. Only a typo in our own data could do it.
@@ -42,4 +39,12 @@ S1.3 core is built (plane data, design stats, saveDesign, buyPlane, save version
 - S1.3: fuel cost is read from engines only. A wing or tank fuel cost (Design works) would be ignored.
 - S1.3: prices in JBWorld and JBRules are bare `Double` dollars, because `Money` lives in JBSim.
 - M3: cabin comfort and cargo effects (3.2) are not in the data yet; only multipliers and keys.
-- Docs: Software Design 3 and 6 do not list `data/planes_era3.json`, `tools/build_planes.py` or `planes_era3.json` (6 puts types in `era3.json`). Systems Detail 3.3 says "paying the type's price plus the part prices"; 3.2 and the code multiply.
+- Docs: Software Design 3 and 6 do not list `data/planes_era3.json`, `tools/build_planes.py` or `planes_era3.json` (6 puts types in `era3.json`).
+- S1.3c: the 60-minute band (4.4) and the planning states of 16.2 (reachable, just beyond, far) are not drawn; they need S1.4's rules.
+- S1.3c: the workshop is built from the issue's grey-box summary; Design Language 7.6 and 5.1 are not in the repo. No planform, only a side view.
+- S1.3c: in the workshop a double-tap on an airport moves the camera on the first tap, so the second picks whatever is then under the finger (16.1 item 7).
+- S1.3c: in iPhone landscape or large Dynamic Type the fixed 62% card leaves little room for the slots. Lock orientation or let the whole card scroll (S6.3).
+- S1.3c: the cabin rule "sleeper only on pressurized types" is in the `Workshop` view-model; `Engine.apply` does not enforce it. Move it to `DesignRules` when M3 opens cabins.
+- S1.3c: a new game has $100,000 and the cheapest plane is $120,000 (placeholders).
+- S1.3c: `RouteID` still sorts as text (route-10 before route-2); only the drawing order uses it.
+- `BuyPlaneTests.swift:33` has a `try` with nothing to throw (a compiler warning).

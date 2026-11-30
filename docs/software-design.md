@@ -75,7 +75,8 @@ JustBeyond/                         (git root, GitHub)
 │  └─ Tests/<module>Tests/ + Tests/Fixtures/
 ├─ Packages/JBSimBots/              executable: era bots → CSV reports
 ├─ tools/
-│  ├─ build_world.py  build_wind.py  build_landmask.py  build_coastlines.py
+│  ├─ build_world.py  build_wind.py  build_landmask.py  build_coastlines.py  build_oceans.py
+│  ├─ reference_geography.py        independent Python reference for the leg-geography fixture
 │  ├─ export_fixtures.py            balance model → JSON fixtures
 │  ├─ balance/                      net.py, tests.py, starts.py (reference model, master for numbers; S2.0)
 │  └─ tests/                        pytest data checks

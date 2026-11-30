@@ -29,6 +29,9 @@ public struct GameState: Codable, Equatable, Sendable {
     public var cash: Money
     public var routes: [RouteID: Route]
     public var fleet: [PlaneID: Plane]
+    /// The background timestamp: the wall-clock time, in seconds since 1970, at which `simTime`
+    /// was true. The shell reads the clock; the save keeps this, so a force-quit loses no time.
+    public var wallClockSeconds: Double?
 
     public static func newGame() -> GameState {
         let plane = Plane(id: PlaneID("plane-1"))

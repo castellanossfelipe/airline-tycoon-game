@@ -48,6 +48,17 @@ public enum Engine {
         return state
     }
 
+    /// Systems Detail 1.1.
+    static let secondsPerFlightHour = 60.0
+
+    /// Advances once over the whole gap up to the wall-clock time the shell read, and notes it.
+    public static func catchUp(_ state: GameState, toWallSeconds now: Double) -> GameState {
+        let gap = now - (state.wallClockSeconds ?? now)
+        var state = advance(state, by: FlightHours(gap / secondsPerFlightHour))
+        state.wallClockSeconds = now
+        return state
+    }
+
     private static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
         guard stops.count >= 2 else { return .tooFewStops }
         var seen: Set<AirportID> = []

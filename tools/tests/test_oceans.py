@@ -1,6 +1,8 @@
 import json
 import struct
 
+import pytest
+
 import build_oceans
 
 # The layout, as landmask.bin: magic, version, columns, rows (little-endian), then one byte to a
@@ -44,3 +46,10 @@ def test_a_cell_whose_centre_is_in_a_sea_reads_that_seas_ocean(tmp_path):
     assert len(data) == HEADER.size + COLUMNS * ROWS
     assert [cell(data, 0, -90), cell(data, 0, 90)] == [PACIFIC, INDIAN]
     assert [cell(data, -89.5, -179.5), cell(data, 89.5, 179.5)] == [PACIFIC, INDIAN]
+
+
+def test_a_sea_missing_from_the_table_fails_the_build_by_name(tmp_path):
+    seas = [sea("West", square(-180, -90, 0, 90)), sea("New Sea", square(0, -90, 180, 90))]
+    with pytest.raises(ValueError, match="New Sea"):
+        build(tmp_path, seas, {"West": "pacific"})
+    assert not (tmp_path / "oceans.bin").exists()

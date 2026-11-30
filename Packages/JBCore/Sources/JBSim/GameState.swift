@@ -4,11 +4,14 @@ public struct Route: Codable, Equatable, Sendable {
     public var id: RouteID
     public var stops: [AirportID]
     public var planes: [PlaneID]
+    /// When the route's rotation began: its plane was at the first stop then.
+    public var openedAt: FlightHours
 
-    public init(id: RouteID, stops: [AirportID], planes: [PlaneID]) {
+    public init(id: RouteID, stops: [AirportID], planes: [PlaneID], openedAt: FlightHours) {
         self.id = id
         self.stops = stops
         self.planes = planes
+        self.openedAt = openedAt
     }
 }
 

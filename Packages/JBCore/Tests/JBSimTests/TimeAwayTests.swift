@@ -13,7 +13,7 @@ struct TimeAwayTests {
     }
 
     /// Systems Detail 1.1: one flight hour is 60 real seconds. No cap, however long the gap.
-    @Test(arguments: [1.0, 60, 90, 86_400 * 400])
+    @Test(arguments: [1.0, 60, 90, 86_400.0 * 400])
     func theWholeTimeAwayIsFlownAtOneFlightHourAMinute(seconds: Double) throws {
         let left = Engine.catchUp(try gameWithARoute(), toWallSeconds: now)
         let back = Engine.catchUp(left, toWallSeconds: now + seconds)

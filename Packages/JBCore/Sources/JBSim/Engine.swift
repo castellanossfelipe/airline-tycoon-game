@@ -30,7 +30,7 @@ public enum Engine {
             }
             // Nothing removes a route yet, so the count names the next one.
             let id = RouteID("route-\(state.routes.count + 1)")
-            state.routes[id] = Route(id: id, stops: stops, planes: planes)
+            state.routes[id] = Route(id: id, stops: stops, planes: planes, openedAt: state.simTime)
             return .success((state, [.routeCreated(id)]))
         }
     }

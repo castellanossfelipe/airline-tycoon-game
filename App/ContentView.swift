@@ -38,6 +38,8 @@ struct ContentView: View {
             // Nothing reads the ocean map or the wind yet; loading them here shows the app carries them.
             if Oceans.bundled != nil { log.notice("Loaded oceans") }
             if Winds.bundled != nil { log.notice("Loaded wind") }
+            let types = store.world.planes.types.count
+            log.notice("Loaded \(types) plane types")
         }
     }
 
@@ -109,5 +111,5 @@ private struct GameCard: View {
 }
 
 #Preview {
-    ContentView(store: GameStore(airports: Airports.bundled))
+    ContentView(store: GameStore(airports: Airports.bundled, planes: Planes.bundled))
 }

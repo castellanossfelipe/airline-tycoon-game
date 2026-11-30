@@ -54,6 +54,7 @@ public enum Engine {
 
     /// Advances once over the whole gap up to the wall-clock time the shell read, and notes it.
     public static func catchUp(_ state: GameState, toWallSeconds now: Double) -> GameState {
+        guard now.isFinite else { return state }
         let gap = now - (state.wallClockSeconds ?? now)
         var state = advance(state, by: FlightHours(gap / secondsPerFlightHour))
         state.wallClockSeconds = now

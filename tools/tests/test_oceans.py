@@ -1,9 +1,19 @@
+import csv
+import functools
+import hashlib
 import json
 import struct
+from pathlib import Path
 
 import pytest
 
+import build_landmask
 import build_oceans
+
+ROOT = Path(__file__).resolve().parents[2]
+OUTPUT = ROOT / "App/Resources/World/oceans.bin"
+LANDMASK = ROOT / "App/Resources/World/landmask.bin"
+NAMES = ROOT / "data/ocean_names.csv"
 
 # The layout, as landmask.bin: magic, version, columns, rows (little-endian), then one byte to a
 # cell, row by row from the south, each from 180 W.
@@ -16,6 +26,79 @@ def cell(data, lat, lon):
     row = min(int((lat + 90) // 1), ROWS - 1)
     column = int((lon + 180) // 1) % COLUMNS
     return data[HEADER.size + row * COLUMNS + column]
+
+
+@functools.cache
+def ocean_map():
+    return OUTPUT.read_bytes()
+
+
+def source():
+    path = build_oceans.CACHE / build_oceans.SOURCE
+    assert path.exists(), "run tools/build_oceans.py to fetch the source"
+    return path
+
+
+# The built file.
+
+def test_the_file_is_a_header_and_one_byte_for_every_one_degree_cell():
+    assert HEADER.unpack_from(ocean_map()) == (b"JBOC", 1, COLUMNS, ROWS)
+    assert len(ocean_map()) == HEADER.size + COLUMNS * ROWS
+
+
+def test_no_cell_is_unset():
+    assert UNSET not in ocean_map()[HEADER.size:]
+
+
+def test_every_ocean_and_none_appear_and_nothing_else():
+    assert set(ocean_map()[HEADER.size:]) == {NONE, ATLANTIC, PACIFIC, INDIAN, ARCTIC, SOUTHERN}
+
+
+def test_every_water_cell_of_the_land_mask_reads_a_mapped_ocean_cell():
+    mask = LANDMASK.read_bytes()[build_landmask.HEADER.size:]
+    values = set()
+    for index in range(build_landmask.COLUMNS * build_landmask.ROWS):
+        if not mask[index // 8] >> (index % 8) & 1:
+            row, column = divmod(index, build_landmask.COLUMNS)
+            values.add(ocean_map()[HEADER.size + row // 4 * COLUMNS + column // 4])
+    assert values and values <= {NONE, ATLANTIC, PACIFIC, INDIAN, ARCTIC, SOUTHERN}
+
+
+def test_every_marine_area_name_in_the_source_is_in_the_table_once():
+    named = {f["properties"]["name"] for f in json.loads(source().read_text(encoding="utf-8"))["features"]}
+    with NAMES.open(encoding="utf-8", newline="") as file:
+        listed = [row["name"] for row in csv.DictReader(file)]
+    assert sorted(listed) == sorted(named - {None})
+
+
+def test_the_source_is_pinned_with_the_land_mask():
+    assert build_oceans.BASE_URL == build_landmask.BASE_URL
+
+
+def test_build_is_deterministic_and_matches_the_committed_file(tmp_path):
+    one, two = tmp_path / "one.bin", tmp_path / "two.bin"
+    build_oceans.build(source(), NAMES, one)
+    build_oceans.build(source(), NAMES, two)
+    assert one.read_bytes() == two.read_bytes() == ocean_map()
+
+
+def test_the_build_script_updates_only_its_own_manifest_entry(tmp_path, monkeypatch):
+    cache, world = tmp_path / "cache", tmp_path / "World"
+    cache.mkdir()
+    world.mkdir()
+    stale = {"version": 1, "sha256": "stale"}
+    (world / "manifest.json").write_text(json.dumps({"files": {"landmask.bin": stale}}))
+    (cache / build_oceans.SOURCE).write_text(json.dumps(
+        {"features": [sea("All", square(-180, -90, 180, 90))]}))
+    names = tmp_path / "names.csv"
+    names.write_text("name,ocean\nAll,atlantic\n")
+    monkeypatch.setattr(build_oceans, "CACHE", cache)
+    monkeypatch.setattr(build_oceans, "NAMES", names)
+    monkeypatch.setattr(build_oceans, "OUTPUT", world / "oceans.bin")
+    build_oceans.main()
+    own = {"version": 1, "sha256": hashlib.sha256((world / "oceans.bin").read_bytes()).hexdigest()}
+    assert json.loads((world / "manifest.json").read_text())["files"] == {
+        "landmask.bin": stale, "oceans.bin": own}
 
 
 # The rules, on made-up seas.

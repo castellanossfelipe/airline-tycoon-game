@@ -1,4 +1,4 @@
-M0 cool-down done: all four tasks are merged (the clock-mark rule was reversed; only the not-a-number guard was kept); next is S1.1.
+S1.1 Geography is built (ocean map, leg sampling, over-water km, leg ocean; #23); next is S1.2, starting with its test list.
 
 ## Later
 
@@ -25,3 +25,4 @@ M0 cool-down done: all four tasks are merged (the clock-mark rule was reversed; 
 - Privacy manifest declares no APIs. Re-check it when UserDefaults (settings), file timestamps or disk-space calls arrive.
 - S0.4's second-tap-opens-a-route is a stopgap; S1.5 replaces it with drawing and Engine.preview.
 - GameStore's write rules have no test; consider moving them into a core GameSession when S2.4 and S2.7 grow the save logic.
+- Lakes are not drawn and read as land: the coastline and land-mask sources have none. Great Lakes: consider ne_10m_lakes in the art pass (M6). Cosmetic only.

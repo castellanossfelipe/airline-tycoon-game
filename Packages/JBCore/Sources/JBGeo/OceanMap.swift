@@ -34,4 +34,14 @@ public struct OceanMap: Codable, Equatable, Sendable {
         }
         self = map
     }
+
+    /// The ocean of the cell holding the place, or nil for none.
+    public func ocean(at place: LatLon) -> Ocean? {
+        guard place.latDeg.isFinite, place.lonDeg.isFinite else { return nil }
+        // The north pole is the far edge of the top row; longitude goes round.
+        let row = min(max(Int((place.latDeg + 90) / 180 * Double(rows)), 0), rows - 1)
+        let east = Int(((place.lonDeg + 180) / 360 * Double(columns)).rounded(.down))
+        let column = (east % columns + columns) % columns
+        return Ocean(rawValue: cells[row * columns + column])
+    }
 }

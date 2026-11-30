@@ -36,6 +36,16 @@ public enum Engine {
     }
 
     /// Systems Detail 5.1: a route can't visit the same city twice.
+    /// Moves the world forward. The same code for live play and time away (Systems Detail 1.3).
+    /// Nothing changes the rate in S0.4, so there are no breakpoints yet.
+    public static func advance(_ state: GameState, by dt: FlightHours) -> GameState {
+        var state = state
+        if !state.routes.isEmpty {
+            state.cash.dollars += Placeholders.profitPerFh.dollars * dt.value
+        }
+        return state
+    }
+
     private static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
         guard stops.count >= 2 else { return .tooFewStops }
         var seen: Set<AirportID> = []

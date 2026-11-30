@@ -33,3 +33,19 @@ func samplesSitOnTheGreatCircleAtMost25KmApart(start: LatLon, end: LatLon) throw
         #expect(abs(km(sample, end) - (length - along)) < 1e-6)
     }
 }
+
+@Test func samplesRunOnAcrossTheAntimeridian() throws {
+    let samples = GreatCircle.samples(from: nadi, to: apia)
+    try #require(samples.contains { $0.lonDeg > 179 } && samples.contains { $0.lonDeg < -179 })
+    // No jump the long way round: neighbours stay one gap apart on the ground.
+    for (first, second) in zip(samples, samples.dropFirst()) {
+        #expect(km(first, second) <= 25 + 1e-9)
+    }
+    #expect(samples.allSatisfy { abs($0.lonDeg) > 170 && $0.latDeg > -18 && $0.latDeg < -13 })
+}
+
+@Test func aZeroLengthLegHasNoSamplesAndNoNaN() {
+    #expect(GreatCircle.distanceKm(from: london, to: london) == 0)
+    #expect(GreatCircle.sampleCount(distanceKm: 0) == 0)
+    #expect(GreatCircle.samples(from: london, to: london).isEmpty)
+}

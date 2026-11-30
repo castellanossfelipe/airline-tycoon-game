@@ -13,6 +13,14 @@ public enum GreatCircle {
         Int((distanceKm / sampleSpacingKm).rounded(.up))
     }
 
+    /// The places a leg is sampled at: sample i of n at fraction (i + 0.5) / n.
+    public static func samples(from start: LatLon, to end: LatLon) -> [LatLon] {
+        let count = sampleCount(distanceKm: distanceKm(from: start, to: end))
+        return (0..<count).map { i in
+            place(from: start, to: end, fraction: (Double(i) + 0.5) / Double(count))
+        }
+    }
+
     /// Evenly spaced points from `start` to `end`, both included.
     public static func arc(from start: LatLon, to end: LatLon) -> [Vector3] {
         let a = start.unitVector

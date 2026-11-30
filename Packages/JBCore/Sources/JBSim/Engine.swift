@@ -70,10 +70,10 @@ public enum Engine {
     }
 
     private static func refusal(ofPlanes planes: [PlaneID], state: GameState) -> CommandError? {
-        let busy = Set(state.routes.values.flatMap(\.planes))
+        var busy = Set(state.routes.values.flatMap(\.planes))
         for plane in planes {
             guard state.fleet[plane] != nil else { return .unknownPlane(plane) }
-            guard !busy.contains(plane) else { return .planeInUse(plane) }
+            guard busy.insert(plane).inserted else { return .planeInUse(plane) }
         }
         return nil
     }

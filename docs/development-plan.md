@@ -98,7 +98,7 @@ Look at the board. Hours spent against appetites. Is the next slice still the ri
 Decided 28 Nov 2026; replaces the snapshot refreshes of 27 Nov.
 
 - **The repo is master** for `docs/development-plan.md`, `docs/software-design.md` and `docs/systems-detail.md`. The project keeps no copies of them.
-- **The project is master** for the GDD, the Era 3 Crossroads Spec, Airports, Milestones & Rewards and the Research & Model Findings.
+- **The project is master** for the GDD, the Era 3 Crossroads Spec, Airports, Milestones & Rewards, the Design Language and the Research & Model Findings.
 - **Opus edits the repo docs** in a session with the repo attached: it proposes the exact edit, and after your OK applies it as a small find-and-replace and commits `docs: <what changed>` to `main`. It never rewrites a whole doc.
 - **No changelog in the header.** Each doc's first line is just its draft and date; git history is the change log. Decisions keep their "Decided <date>" notes in the text.
 - **Sonnet doesn't edit design docs** unless you ask, and then only with targeted edits, never a full rewrite.
@@ -139,7 +139,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 **Gate G0 (decision):** does the Canvas globe hold 60 fps (≤ 8 ms per frame) on your test iPhone (iPhone 13) with coastlines, 20 arcs and a ring? Measured in a Release build on the phone with a stress scene (the S0.6 coastlines, 20 arcs, ring, 40 labels, auto-spin, at 1x, 4x and 10x zoom, plus the densest views: 65°N 10°E at zoom 5.1 and 60°N 10°E at zoom 6) plus a 30 s Instruments Animation Hitches run, during which you also drag, flick and pinch (S0.5). Pass: p95 draw time ≤ 8 ms and no hitches [tune]. iPhone model, refresh rate and iOS version go in ADR 0002. (Decided 27 Nov 2026; labels added 28 Nov 2026, because text is the Canvas renderer's likeliest weak spot; 10x zoom and the densest view added 28 Nov 2026 with S0.6.) Yes → ADR 0002 accepts Canvas. If only the densest view misses, first raise the coastline feature size while moving (Systems Detail 16.6). Also record the fixed cost per frame with no coast in view (the disc, ring, arc, overlay), and whether the 0.36 ms culling pass over every chunk needs a coarse grid. No → up to 4 h trying Metal, then decide. Also confirm the minimum iOS version. **Result (28 Nov 2026):** accepted by the owner, not every part of the rule met; Canvas stays (ADR 0002). Open: an unexplained 200 ms stall (a bug if it recurs), no recording of the spin alone. Minimum iOS: 18.0 kept as the target; the app opens and runs on iPadOS 18.7.8 (not timed). S1.6 re-measures with 60 arcs, airport dots and label layout.
 
-### M1 — The range puzzle, grey box, North Atlantic (~41 h)
+### M1 — The range puzzle, grey box, North Atlantic (~43 h)
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
@@ -147,8 +147,9 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S1.2 Wind | 6 h | `build_wind.py` (NOAA long-term mean, ~600 hPa, 5°); tailwind per leg both ways; wind-shaped ring (2.4, 4.4); the NOAA source is committed as `data/wind_ncep_600hpa.csv`, so the build needs no network. **Done 30 Nov 2026.** | Westbound North Atlantic has a headwind; ring is longer east than west at Gander |
 | S1.3 Planes and designs | 7 h | S1.3a core: `data/planes_era3.json` (all six types and every part), design stats, `saveDesign`, `buyPlane`, plane snapshots, save schemaVersion 2 with a migration from S0.4's save. S1.3c workshop v0: the wind-shaped ring drawn on the globe, live numbers. Until the calendar exists, a placeholder year of 1950 opens every wing, engine and tank option; cabin options wait for M3 (3) | Every part multiplier; design save and buy |
 | S1.4 Rules | 7 h | Runway factor, 60-minute band, route validation both ways (4.1–4.3) | Golden: Bermuda inside Dakota range but outside the band; Wake–Tokyo −1% / +11% once global data lands (M3) |
-| S1.5 Planning on the globe | 8 h | Drag from the selected airport to draw a route (other drags turn the globe; near the edge the globe turns toward the finger; Systems Detail 16.1 item 9); ring, gap in km, worst margin, band drawn red where broken; route card; `Engine.preview` (Software Design 4), so the card shows the consequence before the commitment, replacing S0.4's tap-two-airports stopgap | UI flow test: draw a route, including one to a city on the far side of the globe |
-| S1.6 Legible globe | 6 h (breaker 8 h) | Reach tones; dots by room; names by rank with the stillness rule; "Also here" chips; the snap name above the thumb while drawing; card swipe between your cities and camera flights; return framing (Systems Detail 16.2–16.4). Plane icons drawn from simTime at display rate (S0.4 moves them once a second). First task: a new stress scene (60 arcs, airport dots, label layout) re-measures G0 on the iPhone 13; the S0.2 scene went in the M0 cool-down | Golden: the same view gives the same layout; no name is added while the camera moves; label layout ≤ 1 ms for 250 candidates; the Europe tap test on the phone (≥ 80% right first at zoom 1, ≥ 95% at zoom 2, every miss fixed in 1 tap [tune]) |
+| S1.5 Planning on the globe | 8 h | Drag from the selected airport to draw a route (other drags turn the globe; near the edge the globe turns toward the finger; Systems Detail 16.1 item 9); ring, gap in km, worst margin, band drawn red where broken; route card; `Engine.preview` (Software Design 4), so the card shows the consequence before the commitment, replacing S0.4's tap-two-airports stopgap; the route draws as a light pen and turns to ink when opened; a grey plane portrait on the route card (Design Language 7.7) | UI flow test: draw a route, including one to a city on the far side of the globe |
+| S1.6 Legible globe | 6 h (breaker 8 h) | Reach tones; dots by room; names by rank with the stillness rule; "Also here" chips; the snap name above the thumb while drawing; card swipe between your cities and camera flights; return framing (Systems Detail 16.2–16.4). Plane icons drawn from simTime at display rate (S0.4 moves them once a second). First task: a new stress scene (60 arcs, airport dots, label layout) re-measures G0 on the iPhone 13; the S0.2 scene went in the M0 cool-down. Colours as theme roles (ink roles, reach tones, light), not fixed values (Design Language 4.2) | Golden: the same view gives the same layout; no name is added while the camera moves; label layout ≤ 1 ms for 250 candidates; the Europe tap test on the phone (≥ 80% right first at zoom 1, ≥ 95% at zoom 2, every miss fixed in 1 tap [tune]) |
+| S1.7 Light spike (M1 cool-down) | 2 h | The sun from sim time and the calendar date, the night tint, 100 glowing points and 20 trails in the Canvas globe (Systems Detail 16.7); measured on the iPhone 13. Added 30 Nov 2026 (Design Language) | The sun's position golden (Systems Detail 17); p95 frame ≤ 8 ms on the phone |
 
 **Ends with:** a cool-down. You can crack Shannon–Gander westbound by fitting extra tanks.
 
@@ -192,7 +193,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S4.4 Cargo and mail | 4 h | Light cargo model (6.7) | Free port and Combi effects |
 | S4.5 Inside the airport | 7 h (breaker 9 h) | `runways.json`; the "Go to {city}" button; the airport view with runways, buildings, pending outlines and planes; the first-arrival dive, once per city; the 0.2 s fade on later visits and only-what-changed; the Airport arrivals setting; "Back to globe" to the exact view; dated moves; Reduce Motion and VoiceOver (Systems Detail 16.5); ADR 0010. Grey box | The first arrival plays once per city and is recorded in the save; later visits fade; "Every time" plays the dive on every visit; Reduce Motion always fades; projection handoff within 0.5 pt; the plan built from city state is deterministic; dive frame ≤ 8 ms |
 
-### M5 — The story (~30 h)
+### M5 — The story (~36 h)
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
@@ -201,6 +202,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S5.3 Morning edition, full | 5 h | Priorities, templates, prompt, sharing (13) | Template slots exist |
 | S5.4 Hangar v1 | 5 h | Fleet, designs, generated stamps, airline charter | Keepsake generation is deterministic |
 | S5.5 Bots | 6 h | `JBSimBots` and the first tuning pass (Software Design 10) | Bot targets met |
+| S5.6 Paint (liveries v1) | 6 h | The paint card: layers (base, cheatline, tail emblem, titles, nose name), the era's swatches plus natural metal, the house livery, price and time off route shown before Paint; portraits in livery in the hangar and on cards (Design Language 7.2; Milestones doc). Added 30 Nov 2026: no slice built liveries | Repaint cost per plane; the house livery is applied to new planes; a locked piece can't be applied |
 
 **Rehearsal R2 (free, 1–2 weeks; replaces the former gate G2):** only after the bots hit their targets. The friends' two-week test needs their own phones, so it moves into G3's first wave (section 8). Here you play the build on your own iPhones as an ordinary player, with the playtest journal on, then replay the journals. Measure: check-ins with nothing worth deciding; crashes and save problems; pacing against the typical bot; anything on screen that contradicts the route card. It can't measure unprompted return, because you're the player. **Decision rule:** if more than 1 check-in in 10 had nothing worth deciding (the fast bot's target), or the calendar stalled, reshape in the cool-down before any art (M6). Then a cool-down.
 
@@ -208,8 +210,8 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 | Slice | Appetite | What |
 | --- | --- | --- |
-| S6.1 Style bible and theme | 6 h | Mid-century style bible (Draft 1 art rules below); `EraTheme` |
-| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; app icon draft from the style bible (AI art, section 7) |
+| S6.1 Style bible and theme | 6 h | The Era 3 style bible: the Design Language's Era 3 values made exact, the pictogram set, plane portrait templates for the six lookalikes; `WorldTheme`, `SignalStyle`, `InstrumentStyle` (Software Design) |
+| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; app icon draft from the style bible (AI art, section 7); night, lights and the era-change dawn (Systems Detail 16.7, Design Language 7.11) |
 | S6.3 Card and screen art pass | 6 h | Cards, workshop, hangar, morning edition, front pages |
 | S6.4 Sound and haptics | 4 h | One sound and one haptic per event kind; the dive's rising ticks and settling chord |
 | S6.5 First session | 6 h | The first session for all seven starts (Systems Detail 14), opening with the first-arrival dive into each start's airport |
@@ -244,7 +246,8 @@ These are research and design tasks, mostly with Opus in the project. Each must 
 | FAA runway curves for real take-off lengths | S3.1 |
 | Runway ends for the 166 (OurAirports), checked against period layouts for the seven starts and the seven mid-era airport moves | S4.5 |
 | Event charter dates, airlift tonnage, the 1947 Kangaroo stop list | S4.3, S7.1 |
-| Mid-century style bible | S6.1 |
+| Era 3 style bible from the Design Language (exact palette, type, plane portrait references) | S6.1 |
+| Pictogram set, first 30 symbols (identities, buildings, loads) | S4.1 |
 
 ---
 
@@ -304,7 +307,7 @@ Items 3, 4 and 7 are the three 2 h tasks of S0.2 (6 h, breaker 8 h). (Decided 27
 
 - Write a style bible per era before generating anything: palette with exact colors, line weight, type, mood references. Start from the era styles table in the GDD.
 - Generate inside the style bible and curate hard. Repaint or vectorize the key pieces so everything looks like one artist made it.
-- Use AI art for posters, newspaper front pages, plane side portraits, town vignettes and the app icon draft. Not for the UI or the globe: those are drawn in code so they stay sharp and can be themed.
+- Use AI art for posters, newspaper front pages, town vignettes and the app icon draft. Not for the UI, the globe, plane portraits or paint: those are drawn in code so they stay sharp, show every part and livery, and can be themed (plane portraits moved to code 30 Nov 2026, Design Language 7.1).
 - Keep every prompt in the repo so styles can be reproduced later.
 - No real airline logos or manufacturer branding in generated art.
 - Before launch, check Apple's current App Review Guidelines on AI-generated content and any disclosure they require.

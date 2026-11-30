@@ -21,7 +21,7 @@ Draft 2 · 28 Nov 2026 · Companion to the Era 3 Crossroads Spec. The Spec says 
 | Flight hour (fh) | 60 real seconds | The simulation's base unit of time |
 | Game year at world pace | 2 real days = 2,880 fh | Also a real airliner's yearly utilization, so a plane that flies nonstop logs a realistic year |
 | Game day (calendar) | 2,880 / 365 ≈ 7.9 fh ≈ 7.9 real minutes | Used only for per-day counts (flights per day) and dates |
-| Real day/night on the globe | Real UTC time | Ambience only; never affects play |
+| Day and night on the globe | One day per game day (≈ 7.9 fh) from sim time; the sun's latitude from the calendar date (16.7) | Ambience only; never affects play. Changed 30 Nov 2026 from real UTC time |
 
 Planes fly around the clock. There is no night grounding in Era 3.
 
@@ -312,7 +312,7 @@ Per route, per fh: Σ planes × (fuel + crew per fh of their design) + Σ landin
 
 ### 7.2 Profit display
 
-Each route line is colored by profit per fh: losing (coral), near zero (sand), earning (teal), with a small icon as well as color so it reads without color vision. Tapping shows the breakdown: passengers by pair, load per leg, revenue, costs.
+Each route line is drawn in one of three ink roles by profit per fh: losing, near zero, earning (Era 3: coral, sand, teal; each era's theme sets its own colours, Design Language 4.2), with a small icon as well as color so it reads without color vision. Tapping shows the breakdown: passengers by pair, load per leg, revenue, costs.
 
 ### 7.3 Prices [tune]
 
@@ -533,10 +533,10 @@ Each start has its own data for steps 3–4: its first good route and its first 
 
 | Screen | What it is |
 | --- | --- |
-| **Globe** (home) | The whole interface: airports, routes (colored by profit), planes, range ring and band while planning, history's airline faintly, history markers, the date stamp. What is drawn and named depends on what you're doing (16.2) |
-| **Bottom card** | One at a time: airport, route (planning and live), plane, charter board, level-up choice, purchase, paused routes. With nothing selected, a slim airline strip (cash, date). Swipe an airport card or the strip to fly between your cities (16.4) |
+| **Globe** (home) | The whole interface: airports, routes (colored by profit), planes, range ring and band while planning, history's airline faintly, history markers, the date stamp. What is drawn and named depends on what you're doing (16.2). Night and the light layer (16.7) |
+| **Bottom card** | One at a time: airport, route (planning and live), plane, charter board, level-up choice, purchase, paused routes. With nothing selected, a slim airline strip (cash, date). Swipe an airport card or the strip to fly between your cities (16.4). Cards are glass on iOS 26 and a material before (Design Language 5.1); a card about a plane shows its side-on portrait |
 | **Airport view** | The globe's deepest zoom: the airport's field plan in the top half, its airport card below. Opened by the card's "Go to {city}" button (16.5) |
-| **Workshop** | Design a plane: four slots, the ring and the numbers updating live, save as a named design |
+| **Workshop** | Design a plane: four slots, the ring and the numbers updating live, save as a named design. A tall card over the globe; the plane's side-on portrait and planform update with every part (Design Language 7.6) |
 | **Hangar** | Fleet, saved designs, liveries, keepsake wall, airline charter with titles, next 3 milestones per category |
 | **Morning edition** | Full screen on return; one swipe to dismiss |
 | **Front page** | Big moments and the era end |
@@ -681,6 +681,19 @@ At zoom 10 Long Island (6–9 pt wide) and Long Island Sound (1.5–9 pt) read c
 
 **Measured 28 Nov 2026 (Natural Earth v5.1.2):** 110m has none of Bermuda, Guam, Wake, Midway, Canton, the Azores, Malta, Mauritius, Ascension or Tarawa, and the Bahamas only as one crude shape. 50m adds Bermuda, Guam, the Azores, Nassau, Midway and Canton but still misses Wake, Iwo Jima, Kwajalein, Johnston and Cocos. 10m plus minor islands has them all, and has Long Island and Manhattan as their own islands. The built file is 1.93 MB (limit 2 MB; about 16 KB to spare, so anything that adds points needs a trade). Sources: [Natural Earth](https://www.naturalearthdata.com/) [V], [natural-earth-vector v5.1.2](https://github.com/nvkelso/natural-earth-vector) [V], [Mapshaper, simplification guide](https://mapshaper.org/docs/guides/simplification.html) [V], [Visvalingam & Whyatt 1993](https://doi.org/10.1179/000870493786962263) [V].
 
+### 16.7 Night and light
+
+Decided 30 Nov 2026 (Design Language 3). **The era prints the world; your airline is light.** Display only: nothing here changes play.
+
+1. **The sun.** The time of day comes from sim time: `dayFraction = frac(t ÷ (2,880 ÷ 365))`, with `dayFraction = 0` at midnight on the prime meridian [tune: the phase at t = 0]. The sun is overhead at longitude `180° − 360° × dayFraction`, and at latitude `23.44° × sin(2π × (dayOfYear − 80) ÷ 365)` from the calendar date (about 1° of error, fine for display). A pure function in JBGeo; nothing reads the clock.
+2. **Night.** Where the sun is below the horizon, the globe is tinted with the theme's night colour (Era 3 about 58% [tune]), with a twilight ramp from 0° to −6° of sun elevation [tune]. Coastlines, dots, names and routes stay above the tint. Names on the night side switch to the theme's night label colour, with contrast of at least 4.5:1.
+3. **What glows**, brightest first: the route being drawn; just-beyond cities (16.2); the range ring; your cities at night, radius by log of passengers this year (3–9 pt [tune]); your planes in flight, a spark with a trail of the last 0.15 fh [tune], placed from sim time; history's airline's cities at night, faint, while browsing from zoom 1.5. Nothing else glows.
+4. **Light becomes ink.** A route is drawn in light while planned and turns to route ink over 0.3 s [tune] when it opens.
+5. **The crossing.** In the workshop or while planning, when a change moves a just-beyond city into reach, its light brightens over 0.3 s with a rising tone and a firm haptic, once per city per editing session [tune].
+6. **One light** in every era: core #FFF8E6, light #FFD27A, halo #FFB340 [tune] (Design Language 3.4). Only the ink changes with the theme.
+7. **Reduce Motion:** no trails; the night redraws only when the camera rests or the app returns; light to ink is a fade.
+8. **Budget:** glow is pre-drawn sprites with additive blending, never a live blur. The night tint, 100 lights and 20 trails must fit the 8 ms p95 frame on the iPhone 13 (Development Plan S1.7).
+
 ---
 
 ## 17. Golden tests
@@ -701,6 +714,7 @@ These come straight from the research and must pass in the Swift code. Expected 
 | Every start, 1946, starting plane | At least 2 routes earning $100+ per fh |
 | Advancing 10 h at once vs ten 1-h steps | Identical state |
 | 30 days away | Calendar holds at the next stop date; cash ≥ 0; nothing sold |
+| The sun at dayFraction 0.5 on 21 March (16.7) | Overhead within 1° of 0° N, 0° E |
 
 ---
 

@@ -1,7 +1,7 @@
 name: tools
 
-# The data pipeline on Linux: the airports, land mask and ocean map in App/Resources/World are what the
-# scripts make from the pinned sources, and the data checks pass.
+# The data pipeline on Linux: the airports, land mask, ocean map and wind in App/Resources/World are
+# what the scripts make from the pinned sources, and the data checks pass.
 on:
   push:
   pull_request:
@@ -46,6 +46,8 @@ jobs:
           python3 tools/build_world.py
           python3 tools/build_landmask.py
           python3 tools/build_oceans.py
+          # From the committed data/wind_ncep_600hpa.csv; no network.
+          python3 tools/build_wind.py
       - name: The built files are the committed ones
         run: git diff --exit-code --stat App/Resources/World
       - name: Fetch the coastline sources the tests read

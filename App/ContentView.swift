@@ -35,8 +35,9 @@ struct ContentView: View {
             let count = store.airports.count
             let log = Logger(subsystem: "JustBeyond", category: "World")
             log.notice("Loaded \(count) airports")
-            // Nothing reads the ocean map yet; loading it here shows the app carries it.
+            // Nothing reads the ocean map or the wind yet; loading them here shows the app carries them.
             if Oceans.bundled != nil { log.notice("Loaded oceans") }
+            if Winds.bundled != nil { log.notice("Loaded wind") }
         }
     }
 

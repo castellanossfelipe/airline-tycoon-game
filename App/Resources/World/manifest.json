@@ -15,6 +15,10 @@
     "oceans.bin": {
       "version": 1,
       "sha256": "a7d2cb59361bd00f99daab603694dc389de3a806bf7f39a75199504809945291"
+    },
+    "wind.bin": {
+      "version": 1,
+      "sha256": "d90079fce7e058ff7d3c00b8847457629b66f09efe57cc4935ca32175d075e8a"
     }
   }
 }

@@ -211,7 +211,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | Slice | Appetite | What |
 | --- | --- | --- |
 | S6.1 Style bible and theme | 6 h | The Era 3 style bible: the Design Language's Era 3 values made exact, the pictogram set, plane portrait templates for the six lookalikes; `WorldTheme`, `SignalStyle`, `InstrumentStyle` (Software Design) |
-| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; app icon draft from the style bible (AI art, section 7); night and lights (Systems Detail 16.7); setting motifs and landmark silhouettes (Design Language 7.3a); the app icon (Design Language 7.13) |
+| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; the app icon, drawn as vector layers for Icon Composer (Design Language 7.13); night and lights (Systems Detail 16.7); setting motifs and landmark silhouettes (Design Language 7.3a); the app icon (Design Language 7.13) |
 | S6.3 Card and screen art pass | 6 h | Cards, workshop, hangar, morning edition, front pages |
 | S6.4 Sound and haptics | 4 h | One sound and one haptic per event kind; the dive's rising ticks and settling chord |
 | S6.5 First session | 6 h | The first session for all seven starts (Systems Detail 14), opening with the first-arrival dive into each start's airport |
@@ -221,7 +221,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | Slice | Appetite | What |
 | --- | --- | --- |
 | S7.1 Challenges | 12 h | Challenge mode ("Run a month") and the three Era 3 challenges (15) |
-| S7.3 Accessibility and performance | 6 h | VoiceOver list view, Dynamic Type, Reduce Motion; all performance budgets; app icon exported at every size |
+| S7.3 Accessibility and performance | 6 h | VoiceOver list view, Dynamic Type, Reduce Motion; all performance budgets; the app icon built in Icon Composer and checked in all six appearances (default, dark, clear and tinted, each light and dark) |
 | **Pay point** | 2 h | Buy the membership (section 8): enrol a week ahead, run the ready-to-pay checklist, set the team, register the App Store bundle ID, first TestFlight upload from a `pt-<n>` tag |
 | S7.2 iCloud saves | 5 h | iCloud Documents (needs the membership), conflict card, migration tests; the S2.7 export stays as the manual backup |
 | S7.4 External beta prep | 3 h | The five UI flow tests; beta description and review notes; first external build to Beta App Review |
@@ -309,7 +309,7 @@ Items 3, 4 and 7 are the three 2 h tasks of S0.2 (6 h, breaker 8 h). (Decided 27
 
 - Write a style bible per era before generating anything: palette with exact colors, line weight, type, mood references. Start from the era styles table in the GDD.
 - Generate inside the style bible and curate hard. Repaint or vectorize the key pieces so everything looks like one artist made it.
-- Use AI art for posters, newspaper front pages, town vignettes and the app icon draft. Not for the UI, the globe, plane portraits or paint: those are drawn in code so they stay sharp, show every part and livery, and can be themed (plane portraits moved to code 30 Nov 2026, Design Language 7.1).
+- Use AI art for posters, newspaper front pages and town vignettes. Not for the UI, the globe, plane portraits, paint or the app icon: those are drawn in code so they stay sharp, show every part and livery, and can be themed (plane portraits moved to code 30 Nov 2026, Design Language 7.1).
 - Keep every prompt in the repo so styles can be reproduced later.
 - No real airline logos or manufacturer branding in generated art.
 - Before launch, check Apple's current App Review Guidelines on AI-generated content and any disclosure they require.

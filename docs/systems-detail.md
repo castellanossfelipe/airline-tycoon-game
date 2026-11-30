@@ -29,7 +29,7 @@ Planes fly around the clock. There is no night grounding in Era 3.
 
 - **Sim time** `t` (fh since the save began) moves with real time: 1 fh per real minute, foreground or background.
 - **Calendar** `c` (fractional game years since 1 Jan 1946) moves at its own rate (section 11). Dated things read `c`.
-- **Wall clock** is read only by the app shell, never by the simulation. The shell turns "now" into a target `t` and asks the simulation to advance to it.
+- **Wall clock** is read only by the app shell, never by the simulation. The shell turns "now" into a target `t` and asks the simulation to advance to it. The save keeps the wall-clock time its sim time was true at; time away is measured from there. A clock set back earns nothing for that step, and time runs on from the new reading. Setting it back and forward again earns the same hours again: accepted, because the game is single-player and offline, and punishing an honest clock mistake would break "no penalty for being away". A clock set forward earns the time (no cap on income while away). (Decided 29 Nov 2026.)
 
 ### 1.3 Advancing the world (the same code for live play and time away)
 
@@ -54,14 +54,14 @@ There is very little. Where needed (which charter arrives, which town it names),
 ### 2.1 Distance and paths
 
 - Great-circle distance on a sphere of radius 6,371 km (haversine). Legs are flown along the great circle.
-- Points along a leg are sampled every 25 km for the over-water share, the 60-minute band and ocean membership; every 1/20 of the leg for wind.
+- A leg of d km is sampled at n = ceil(d / 25) points, point i at fraction (i + 0.5) / n along the great circle, for the over-water share, ocean membership and the 60-minute band; every 1/20 of the leg for wind. A zero-length leg has no samples. (Decided 29 Nov 2026.)
 
 ### 2.2 Over-water distance and ocean membership
 
 - A **land mask** at 0.25° says whether a sample point is land or water. It is built by script from Natural Earth 10m land plus 10m minor islands; a cell is land if its centre is land. It is used only by the rules here and in 2.3, never drawn (the globe draws the coastlines, 16.6). (Decided 28 Nov 2026.)
 - **Small islands read as water**, and so do most island airports' own cells: checked 28 Nov 2026, 15 of 24 island airports tested read water at 0.25° (Bermuda's cell is 4% land, Wake's 1%), and 9 still did at 0.1°. This is accepted: an island is shorter than one 25 km sample, so it moves over-water km by at most one sample, about $1 on a fare. A finer mask would be false precision. Whether an airport is on an island comes from the data (2.3 rule 2), never from the mask, and the 60-minute band is measured from airports, not the mask (4.3).
-- An **ocean map** at 1° says which ocean a water point belongs to: Atlantic, Pacific, Indian, Arctic, Southern, or an inland sea (Mediterranean, Caribbean, etc., which count as their parent ocean except the Mediterranean, Black and Caspian seas, which count as none).
-- **Over-water km** of a leg = 25 km × number of water samples. A leg's ocean = the ocean with the most samples, if over 1,000 km.
+- An **ocean map** at 1° says which ocean a water point belongs to: Atlantic, Pacific, Indian, Arctic, Southern, or an inland sea (Mediterranean, Caribbean, etc., which count as their parent ocean except the Mediterranean, Black and Caspian seas, which count as none). Cells: 0 none, 1 Atlantic, 2 Pacific, 3 Indian, 4 Arctic, 5 Southern; a land cell takes its nearest water cell's value. (Decided 29 Nov 2026.)
+- **Over-water km** of a leg = 25 km × number of water samples. A leg's ocean = the ocean with the most water samples, counted only if its samples × 25 km exceed 1,000 km, otherwise none; a tie goes to the lower map value. (Decided 29 Nov 2026.)
 
 ### 2.3 Surface link (fares and demand)
 
@@ -197,6 +197,8 @@ groundTime(stop) = 0.5 fh at every stop, ends included (0.25 fh with Engineering
 rotation = Σ blockTime over all legs both ways + Σ groundTime over every landing
 departuresPerFh(route) = planes / rotation, per direction, per leg
 ```
+
+Within a block the plane moves evenly along the great circle, taxi and climb included, and waits at each stop for its ground time. Only the picture depends on this. (Decided 29 Nov 2026.)
 
 ### 5.3 City flight capacity
 
@@ -576,7 +578,7 @@ Decided 27 Nov 2026 (Development Plan S0.5); phone-tuned 28 Nov 2026. **The plac
 4. **Fingers landing or lifting.** When the number of touches changes, the grab restarts from the new touch point (the midpoint, for two fingers) without moving the globe, so a second finger never makes it jump. A pinch also restarts its scale whenever the number of fingers changes, so a finger landing or lifting never zooms. (28 Nov 2026.)
 5. **Coast.** The shell keeps the last camera states with their touch timestamps. On lift (the last sample), the coast's angular velocity ω = camera change over the last 80 ms [tune] ÷ the real time of that stretch. The stretch runs from the newest sample at least 80 ms older than the last one (about 83 ms at 60 Hz), or from the first sample if the gesture was shorter; the divisor is the real time between them. iOS recognises a drag only after the finger has moved some way, so the shell notes when the movement really began: the last moment the finger was within 1 pt [tune] of where it landed. A flick is timed from there, so resting your thumb and then flicking still coasts. Longitude change is added up sample by sample, each the short way round, so crossing the antimeridian, or turning more than 180° in the stretch, keeps its direction. A finger that rested for 80 ms or more gives ω = 0; a shorter rest lowers it. Fewer than two samples, or no time between them: no coast. A gesture that had two fingers does not coast: zooming about the fingers moves the centre, and two fingers rarely lift together (decided 28 Nov 2026). Its speed at the screen middle is s = globe radius × zoom × √(ω_φ² + (cos φ0 · ω_λ)²). No coast if s < 100 pt/s [tune]; s is capped at 4,000 pt/s [tune], scaling both parts of ω together so the direction is kept. ω decays by 0.998 per millisecond, the default deceleration of an iOS scroll view [V], in closed form (`ω(t) = ω₀ · 0.998^t_ms`, turn so far = ω₀ · (1 − 0.998^t_ms) ÷ (1000 · −ln 0.998) s), so one long step equals many short ones; if it never ended, the total turn would be ω₀ × 0.4995 s. The end time is worked out once, at lift, from the speed s₀ and cos φ0 at lift: the coast ends when s falls below 20 pt/s [tune] (raised from 10, decided 28 Nov 2026), so the total turn is ω₀ × 0.4995 s × (1 − 20 ÷ s₀). The end is not rechecked each frame, so a sideways coast at a pole is not cut short. At ±90° the latitude part stops and the longitude part carries on. JBGeo reads no clock: the shell passes elapsed seconds each frame.
 6. **Double-tap and two-finger-tap zoom** animate over 0.3 s [tune], zooming about the tap or the point between the fingers (3). The easing is a cubic ease-out applied to the zoom on a log scale, so ×2 is about ×1.83 halfway. A zoom shortened by the limit (6 to 10, say) still takes 0.3 s. Any touch stops it where it is. (Easing details decided 28 Nov 2026.)
-7. **Taps never wait.** A single tap (selecting an airport, from S0.4) is not delayed to see whether a double-tap follows; a double-tap on an airport selects it and zooms.
+7. **Taps never wait.** A single tap (selecting an airport, from S0.4) is not delayed to see whether a double-tap follows; a double-tap on an airport selects it and zooms. A touch that stops a coast or a zoom is not a tap and selects nothing. (Decided 29 Nov 2026.)
 8. **Reduce Motion.** Drag and pinch still track the finger exactly: that is direct manipulation, not animation. The globe does not coast: it stops when you lift (Apple's own physics effects track the finger directly under Reduce Motion [V]). Double-tap and two-finger-tap zooms jump instead of animating. Camera flights fade (Accessibility, above).
 9. **Routes vs turning (S1.5).** A drag that starts within 22 pt of the selected airport (a 44 pt target, Apple's minimum [V]) draws a route; any other drag turns the globe. Only the selected airport is live, so a crowded coast at zoom 1 never blocks turning. While drawing, when the finger is within 44 pt [tune] of the globe's rim or the screen edge, the globe turns toward it at up to 60° per second [tune], so one thumb can draw New York–London from a whole-globe view. The airport under the finger is found with the same screen point ↔ place functions as the grab.
 

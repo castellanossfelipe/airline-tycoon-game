@@ -5,6 +5,14 @@ public enum GreatCircle {
     /// Longest step between two points of an arc. [tune]
     static let maxStepDeg = 1.0
 
+    /// Longest gap between two samples of a leg (Systems Detail 2.1).
+    public static let sampleSpacingKm = 25.0
+
+    /// Systems Detail 2.1: how many places a leg of this length is sampled at.
+    public static func sampleCount(distanceKm: Double) -> Int {
+        Int((distanceKm / sampleSpacingKm).rounded(.up))
+    }
+
     /// Evenly spaced points from `start` to `end`, both included.
     public static func arc(from start: LatLon, to end: LatLon) -> [Vector3] {
         let a = start.unitVector

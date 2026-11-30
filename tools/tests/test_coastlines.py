@@ -436,11 +436,13 @@ def is_within(points, line, limit):
                for p in points)
 
 
-def test_no_source_point_is_far_from_the_line_at_sample_zooms():
+def test_a_rebuild_gives_the_committed_chunks():
     rings = source_rings()
-    # These are the rings of the committed file.
     assert [chunk for chunks in sorted(chunks for _, chunks in rings) for chunk in chunks] == load()["lines"]
-    for ring, chunks in rings:
+
+
+def test_no_source_point_is_far_from_the_line_at_sample_zooms():
+    for ring, chunks in source_rings():
         coast = whole(chunks)
         source = [vector(*point) for point in ring]
         for zoom in SAMPLE_ZOOMS:

@@ -1,3 +1,4 @@
+import Foundation
 import JBGeo
 import JBRules
 import JBWorld
@@ -120,6 +121,20 @@ public struct Workshop: Equatable, Sendable {
         ringKm = RangeRing.windDistancesKm(around: centre, stillAirRangeKm: stats.rangeKm,
                                            cruiseKmh: stats.cruiseKmh, wind: wind)
         ringsComputed += 1
+    }
+
+    /// A camera zoom that holds the longest ring a design of this type can reach. It depends on the
+    /// type alone, so that changing a part moves the ring and not the view. [tune]
+    public func ringZoom(in world: World) -> Double {
+        guard let type = world.planes.type(spec.type) else { return GlobeCamera.zoomRange.lowerBound }
+        func longest(_ slot: PartSlot) -> Double {
+            world.planes.options(in: slot).filter { offers($0, in: slot, world: world) }.map(\.range).max() ?? 1
+        }
+        // A tailwind adds to the still-air range; a fifth covers the built wind.
+        let reachKm = type.rangeKm * longest(.wings) * longest(.engines) * longest(.tanks) * 1.2
+        let angle = min(reachKm / Earth.radiusKm, .pi / 2)
+        // At zoom 1 the globe's radius is half the view's shorter side; leave a margin inside it.
+        return min(max(0.8 / sin(angle), GlobeCamera.zoomRange.lowerBound), GlobeCamera.zoomRange.upperBound)
     }
 
     /// The latest saved design with exactly these parts.

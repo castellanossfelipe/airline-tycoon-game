@@ -1,4 +1,5 @@
 import JBGeo
+import JBRules
 import JBSim
 import JBWorld
 import OSLog
@@ -15,8 +16,6 @@ struct ContentView: View {
     @State private var workshop: Workshop?
     /// How much of the screen the workshop takes; the globe has the rest. [tune]
     private let workshopShare = 0.62
-    /// Close enough to read a short ring, far enough to hold a long one. [tune]
-    private let workshopZoom = 1.8
 
     var body: some View {
         GeometryReader { screen in
@@ -28,7 +27,10 @@ struct ContentView: View {
             }
             .padding(.bottom, workshop == nil ? 0 : cardHeight)
             .overlay(alignment: .bottom) {
-                if let open = Binding($workshop) {
+                if let current = workshop {
+                    // Not `Binding($workshop)`, which traps if it is read after Close.
+                    let open = Binding(get: { workshop ?? current },
+                                       set: { if workshop != nil { workshop = $0 } })
                     WorkshopCard(store: store, workshop: open) { workshop = nil }
                         .frame(height: cardHeight)
                 } else {
@@ -39,6 +41,7 @@ struct ContentView: View {
         // Works the ring out again only if the design or the airport has changed.
         .onChange(of: workshop) { updateRing() }
         .onChange(of: workshop?.airport) { showRingAirport() }
+        .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
         // While the app is in front, once a second.
@@ -79,8 +82,8 @@ struct ContentView: View {
     }
 
     private func showRingAirport() {
-        guard let place = workshop?.airport.flatMap(store.world.airport)?.place else { return }
-        motion.show(GlobeCamera(centre: place, zoom: workshopZoom))
+        guard let workshop, let place = workshop.airport.flatMap(store.world.airport)?.place else { return }
+        motion.show(GlobeCamera(centre: place, zoom: workshop.ringZoom(in: store.world)))
     }
 
     private var candidates: [PickCandidate<AirportID>] {

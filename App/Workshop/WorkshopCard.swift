@@ -12,8 +12,9 @@ struct WorkshopCard: View {
 
     @State private var designName = ""
     @State private var planeName = ""
-    /// What the last save or buy came to.
-    @State private var answer: String?
+    /// What the last save, and the last buy, came to; each is said beside its own button.
+    @State private var saveAnswer: String?
+    @State private var buyAnswer: String?
 
     private var world: World { store.world }
 
@@ -31,9 +32,6 @@ struct WorkshopCard: View {
                     ForEach(PartSlot.allCases, id: \.self, content: slot)
                     saveRow
                     buyRow
-                    if let answer {
-                        Text(answer).font(.footnote)
-                    }
                     if let problem = store.saveProblem {
                         Text(problem).font(.footnote)
                     }
@@ -47,7 +45,7 @@ struct WorkshopCard: View {
         .background(.white)
         .environment(\.colorScheme, .light)
         .tint(Color(white: 0.2))
-        .onChange(of: workshop.spec) { answer = nil }
+        .onChange(of: workshop.spec) { (saveAnswer, buyAnswer) = (nil, nil) }
     }
 
     private var header: some View {
@@ -162,6 +160,9 @@ struct WorkshopCard: View {
                     .textFieldStyle(.roundedBorder)
                 Button("Save design", action: save).buttonStyle(.bordered)
             }
+            if let saveAnswer {
+                Text(saveAnswer).font(.footnote)
+            }
             if let state = store.state, let id = workshop.savedDesign(in: state), let design = state.designs[id] {
                 Text("These parts are saved as “\(design.name)”.").font(.footnote)
             }
@@ -183,6 +184,9 @@ struct WorkshopCard: View {
                 .disabled(reason(buying) != nil)
                 if let reason = reason(buying) {
                     Text(reason).font(.footnote)
+                }
+                if let buyAnswer {
+                    Text(buyAnswer).font(.footnote)
                 }
             }
         }
@@ -209,9 +213,9 @@ struct WorkshopCard: View {
         let result = store.perform(.saveDesign(Design(name: designName, spec: workshop.spec)))
         switch result {
         case .success:
-            answer = "Design saved."
+            saveAnswer = "Design saved."
             designName = ""
-        case let .failure(error): answer = message(error)
+        case let .failure(error): saveAnswer = message(error)
         case nil: break
         }
     }
@@ -220,9 +224,9 @@ struct WorkshopCard: View {
         let result = store.perform(.buyPlane(id, name: planeName))
         switch result {
         case .success:
-            answer = "Plane bought for \(dollars(price)). It waits for a route."
+            buyAnswer = "Plane bought for \(dollars(price)). It waits for a route."
             planeName = ""
-        case let .failure(error): answer = message(error)
+        case let .failure(error): buyAnswer = message(error)
         case nil: break
         }
     }

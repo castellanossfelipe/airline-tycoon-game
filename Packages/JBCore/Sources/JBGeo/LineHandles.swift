@@ -55,3 +55,12 @@ extension RouteDrawing {
         return nil
     }
 }
+
+extension RouteDrawing {
+    /// The way the last leg is heading at its far end, on screen: a unit vector. Nil if either end is on
+    /// the far side of the globe.
+    public static func tipDirection(from: LatLon, to: LatLon, camera: GlobeCamera,
+                                    viewport: GlobeViewport) -> ScreenPoint? {
+        nil
+    }
+}

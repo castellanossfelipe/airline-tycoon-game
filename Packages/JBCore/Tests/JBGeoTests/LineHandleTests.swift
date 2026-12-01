@@ -56,3 +56,25 @@ func theEndBarTurnsToTheFirstFreeSpotOffTheGlobeUnderTheCardOrAtTheEdge(
     // A card over the whole screen.
     #expect(endBar(tip: point(195, 422), direction: point(1, 0), card: screen) == nil)
 }
+
+private let flatViewport = GlobeViewport(width: 390, height: 844, globeRadius: 187)
+private let flatCamera = GlobeCamera(centre: LatLon(latDeg: 0, lonDeg: 0))
+
+/// Along 50°N from 60°W to 60°E the arc bulges north, so at the tip it is already heading south on
+/// screen, while the chord from the previous stop is level.
+@Test func theEndBarDirectionIsTheArcsTangentAtTheTipNotTheChord() throws {
+    let from = LatLon(latDeg: 50, lonDeg: -60)
+    let to = LatLon(latDeg: 50, lonDeg: 60)
+    let a = try #require(flatCamera.screenPoint(of: from, in: flatViewport))
+    let b = try #require(flatCamera.screenPoint(of: to, in: flatViewport))
+    #expect(abs(a.y - b.y) < 1e-6)  // the chord is level
+    let direction = try #require(Drawing.tipDirection(from: from, to: to, camera: flatCamera, viewport: flatViewport))
+    #expect(abs(hypot(direction.x, direction.y) - 1) < 1e-9)
+    #expect(direction.x > 0 && direction.y > 0.3)
+}
+
+@Test func noEndBarDirectionWhenAnEndIsOnTheFarSide() {
+    let direction = Drawing.tipDirection(from: LatLon(latDeg: 0, lonDeg: 0), to: LatLon(latDeg: 0, lonDeg: 150),
+                                         camera: flatCamera, viewport: flatViewport)
+    #expect(direction == nil)
+}

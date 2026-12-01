@@ -45,12 +45,25 @@ struct GlobeScene: Equatable, Sendable {
     var pinned: [Vector3] = []
     /// The airport a line may be drawn from, ringed at the size of its touch target.
     var handle: Vector3?
+    /// The end bar of the card's line, which adds a stop after the tip (Systems Detail 16.3 item 5). Its
+    /// spot depends on the view, so the renderer works it out.
+    var endBar: EndBar?
     /// A route just opened, drawn as ink this far over its pen line.
     var settling: [Vector3] = []
     var inked = 1.0
     var labels: [Label] = []
     /// Words on the pen line, in the pen's red on a white backing.
     var captions: [Label] = []
+}
+
+extension GlobeScene {
+    struct EndBar: Equatable {
+        /// The stops of the line.
+        var places: [LatLon]
+        /// Where the route card covers the screen.
+        var card: ScreenRect?
+        var maxStops: Int
+    }
 }
 
 /// Draws a scene as seen by `camera`. Canvas first; Metal is gate G0's fallback.

@@ -26,17 +26,23 @@ struct LastZoom: Equatable {
 struct DrawRequest {
     var selected: AirportID
     var candidates: [PickCandidate<AirportID>]
-    /// The far end of the line on the route card; nil while no card is up.
-    var tip: AirportID?
-    /// The stops between the start and the tip of that line.
-    var via: [AirportID] = []
+    /// The line on the route card, start to tip; empty while no card is up.
+    var line: [AirportID] = []
+    /// Where those stops are.
+    var places: [LatLon] = []
+    /// Where the route card covers the screen.
+    var card: ScreenRect?
     var maxStops = 6
+    /// A pause pins a stop: only behind `-lineGesture dwell`.
+    var pausePins = false
 }
 
 /// A line lifted on an airport, and the others the finger may have meant.
 struct LiftedPlan {
     var plan: RouteDrawing<AirportID>.Plan
     var alsoHere: [AirportID]
+    /// The lift changed the line: a spring back, a refusal and a stray touch do not.
+    var changed: Bool
 }
 
 /// A route just opened, on its way from pen to ink.
@@ -127,16 +133,10 @@ final class GlobeMotion {
                    in viewport: GlobeViewport) {
         // A drag is only recognised once the fingers have gone further than a tap's do.
         movedGlobe = true
-        // One finger that landed on the end of the card's line or on the selected airport draws; anything
-        // else turns the globe. Where the two overlap, the end wins.
+        // One finger that landed on a handle of the card's line, or on the selected airport, draws; anything
+        // else turns the globe. A handle wins over the airport (Systems Detail 16.3 item 5).
         let line: RouteDrawing<AirportID>? = if fingers == 1, !hadTwoFingers, let landed, let draw {
-            draw.tip.flatMap {
-                RouteDrawing(grabbing: landed, tip: $0, from: draw.selected, pinned: draw.via,
-                             among: draw.candidates, camera: camera, viewport: viewport,
-                             radiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt, maxStops: draw.maxStops)
-            } ?? RouteDrawing(touch: landed, selected: draw.selected, among: draw.candidates, camera: camera,
-                              viewport: viewport, startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
-                              maxStops: draw.maxStops)
+            lineTouched(by: landed, for: draw, in: viewport)
         } else {
             nil
         }
@@ -155,6 +155,26 @@ final class GlobeMotion {
             grabbed = nil
         }
         dragMoved(to: point, fingers: fingers, time: time, in: viewport)
+    }
+
+    /// What a touch at `touch` takes hold of: a handle of the card's line, else a fresh leg from the
+    /// selected airport, else nothing.
+    private func lineTouched(by touch: ScreenPoint, for draw: DrawRequest,
+                             in viewport: GlobeViewport) -> RouteDrawing<AirportID>? {
+        var line: RouteDrawing<AirportID>?
+        if draw.line.count >= 2 {
+            let handles = RouteDrawing<AirportID>.handles(of: draw.places, camera: camera, viewport: viewport,
+                                                          card: draw.card, maxStops: draw.maxStops)
+            if let target = handles.target(at: touch) {
+                line = RouteDrawing(editing: draw.line, target: target, touch: touch, maxStops: draw.maxStops)
+            }
+        }
+        line = line ?? RouteDrawing(touch: touch, selected: draw.selected, among: draw.candidates, camera: camera,
+                                    viewport: viewport,
+                                    startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
+                                    maxStops: draw.maxStops, keeping: draw.line)
+        line?.pinsOnPause = draw.pausePins
+        return line
     }
 
     func dragMoved(to point: ScreenPoint, fingers: Int, time: Double, in viewport: GlobeViewport) {
@@ -179,7 +199,7 @@ final class GlobeMotion {
         if let line = drawing {
             let alsoHere = line.alternatives(at: line.finger, among: candidates, camera: camera, viewport: viewport)
             stopDrawing()
-            return line.lift().map { LiftedPlan(plan: $0, alsoHere: alsoHere) }
+            return line.lift().map { LiftedPlan(plan: $0, alsoHere: alsoHere, changed: line.changesLine) }
         }
         grabbed = nil
         record(time)
@@ -244,7 +264,7 @@ final class GlobeMotion {
             movePen(to: line.finger, in: viewport)
         }
         if let line = drawing {
-            // A pause on one snap pins it as a stop; a tip grab never pins.
+            // Only behind `-lineGesture dwell`: a pause on one snap pins it as a stop.
             var held = line
             let result = held.hold(for: max(0, date.timeIntervalSince(holdingSince)))
             switch result {

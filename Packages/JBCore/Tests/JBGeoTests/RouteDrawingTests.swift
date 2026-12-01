@@ -285,3 +285,21 @@ func aLegDroppedOnACityPutsItBetweenTheLegsStops(line: [String], leg: Int, finge
     #expect(drawing.lift()?.stops == ["start", "a", "c", "b"])
     #expect(drawing.changesLine)
 }
+
+@Test(arguments: [
+    (["start", "a", "b"], 1, at(150), ["start", "c", "b"]),
+    (["start", "a", "b", "c"], 2, at(150, 70), ["start", "a", "d", "c"]),
+])
+func aMiddleStopMovesToAnotherCity(line: [String], index: Int, finger: ScreenPoint, expected: [String]) throws {
+    let drawing = try edited(line, .stop(index), to: [finger])
+    #expect(drawing.lift()?.stops == expected)
+    #expect(drawing.changesLine)
+}
+
+@Test(arguments: [
+    (["start", "a", "b"], at(150, 70), ["start", "a", "d"]),
+    (["start", "a", "b", "c"], at(150, 70), ["start", "a", "b", "d"]),
+])
+func movingTheTipOfALongLineChangesOnlyTheLastStop(line: [String], finger: ScreenPoint, expected: [String]) throws {
+    #expect(try edited(line, .stop(line.count - 1), to: [finger]).lift()?.stops == expected)
+}

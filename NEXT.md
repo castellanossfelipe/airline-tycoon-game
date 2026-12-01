@@ -1,4 +1,4 @@
-S1.4 rules (#44) are on `s1.4-rules` (PR #45, CI green), waiting for the phone check and Felipe's merge; then S1.5, starting with its test list.
+S1.5 planning on the globe (#46) is built on `s1.5-planning` (local, not pushed), `scripts/check.sh` green; next: Felipe's OK to push and open the PR, then the phone check; then S1.6, starting with its test list.
 
 ## Later
 
@@ -18,18 +18,16 @@ S1.4 rules (#44) are on `s1.4-rules` (PR #45, CI green), waiting for the phone c
 - S0.4 deferred save backups (Software Design 7 keeps the last 3 versions): only `save.json` is kept.
 - S0.4 has no away cap (Systems Detail 11.3): the whole gap is earned. Clock set back and forward again earns the same hours again. Accepted for a single-player offline game (decided 29 Nov 2026); revisit only if a global board scores cash (heritage challenges).
 - S0.4 pick weights are 1.5 (your cities) and 1.0 only; "in reach and just beyond" (1.5) and "far" (0.6) need range data.
-- A route cannot be removed or edited yet, the second tap commits at once, the same pair can be opened twice, and a double-tap on a second airport while one is selected opens a route. Review at S1.5.
+- A route cannot be removed or edited yet. Opening the same pair again is refused (`routeExists`, S1.5).
 - `FrameRecorder.runSummary` and the report parts of `Phone` are unused until S1.6.
 - S0.4 shell wiring (what may be written, one store for all windows, a stopping touch is no tap) has no automated test: there is no app test target.
 - S1.6: draw plane icons from simTime at display rate; S0.4 moves the dot once a second.
 - Privacy manifest declares no APIs. Re-check it when UserDefaults (settings), file timestamps or disk-space calls arrive.
-- S0.4's second-tap-opens-a-route is a stopgap; S1.5 replaces it with drawing and Engine.preview.
 - GameStore's write rules have no test; consider moving them into a core GameSession when S2.4 and S2.7 grow the save logic.
 - Lakes are not drawn and read as land: the coastline and land-mask sources have none. Great Lakes: consider ne_10m_lakes in the art pass (M6). Cosmetic only.
 - S1.2: the ring's bisection starts at [0, R x (V + strongest grid wind) / V]; Systems Detail 4.4 does not say. A 2 km scan (60 airports, R 1,500, V 270) found 3 bearings with more than one answer, up to about 4 km apart, and the start picks which.
 - S1.2: "a headwind of V or more gives 0" holds for a uniform headwind; on a varying wind the bisection could find a reach further out. The built wind peaks at 79 km/h, so no real design gets there.
 - S1.2: `WindGrid.wind(at:)` traps on a huge finite coordinate (1e300), as `LandMask` and `OceanMap` do. Only a corrupt coordinate can reach it; fix all three together.
-- S1.2: `Tailwind.kmh(from:bearingDeg:distanceKm:)` returns NaN for a NaN centre or bearing (the ring still gives 0). Guard it when S1.5 calls it.
 - S1.2: Software Design 3 and 6 do not yet list `extract_wind_source.py`, `reference_wind.py` or the committed `data/wind_ncep_600hpa.csv`.
 - NOAA says NCEP/NCAR Reanalysis 1 updates end in 2026; the committed CSV is all the build needs.
 - S1.3: the v1 save is replaced by v2 at the first write, with no copy kept (save backups were deferred at S0.4). Add backups before the next format change.
@@ -50,7 +48,14 @@ S1.4 rules (#44) are on `s1.4-rules` (PR #45, CI green), waiting for the phone c
 - `BuyPlaneTests.swift:33` has a `try` with nothing to throw (a compiler warning).
 - S1.4: every airport has `base_runway_m` 2000 and `hot` false (placeholders); S3.1 brings dated runways and the hot flag.
 - S1.4: the band counts every airport as an open landplane field; dates, flying-boat years and closures arrive at S3.1.
-- S1.4: a band stretch's minutes = (farthest sample's distance to its nearest field − band) ÷ cruise × 60, one figure for the leg; Systems Detail 4.3 does not define it. Check before S1.5 draws it.
-- S1.4: the worst margin skips directions with an unusable runway (they have none); S1.5's card must name the airport instead.
-- S1.4: `Engine.apply` still opens routes the plane cannot fly; S1.5 wires in `RouteRules.check`. It needs 2 or more stops, no repeats; it does not cap them at 6.
+- S1.4: a band stretch's minutes = (farthest sample's distance to its nearest field − band) ÷ cruise × 60, one figure for the leg; Systems Detail 4.3 does not define it. The route card words it that way (S1.5).
 - S1.4: the band is a plain scan, about 2 ms for a 10,000 km leg over 60 airports (release, on the Mac).
+- Remove `RouteTap` and its tests: the app no longer calls it (S1.5).
+- A VoiceOver way to plan a route (a list of airports by distance); the drag is not reachable with VoiceOver.
+- The three-stop line (drawing a third stop).
+- A second plane on the same route (S2.4).
+- The 60°/s edge turn at high zoom, if it feels too fast on the phone [tune].
+- S1.5: the card's trip time uses the wind (5.2); the plane's dot still moves at cruise speed, without it.
+- S1.5: no snap while the finger is nearest the start, so near neighbours (New York–Philadelphia at zoom 1 is about 5 pt) need the finger on the far side, or a zoom.
+- S1.5: Sydney (`YSSY`, Mascot) came early for the far-side route; check its name and tags against the Airports doc. The airports are 61, no longer only the North Atlantic list.
+- S1.5: drawing, the edge turn's frames, the pen, the ink settling and the card's drag-down have no automated test (no app test target).

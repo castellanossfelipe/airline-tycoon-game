@@ -9,5 +9,6 @@
 {"name": "Nadi to Apia", "from": {"latDeg": -17.7554, "lonDeg": 177.443}, "to": {"latDeg": -13.83, "lonDeg": -172.008}, "distanceKm": 1209.809, "sampleCount": 49, "waterKm": 1125, "ocean": "pacific"},
 {"name": "Boston to Halifax", "from": {"latDeg": 42.3643, "lonDeg": -71.0052}, "to": {"latDeg": 44.8808, "lonDeg": -63.5086}, "distanceKm": 664.804, "sampleCount": 27, "waterKm": 400, "ocean": null},
 {"name": "Oslo to Anchorage", "from": {"latDeg": 59.896, "lonDeg": 10.6172}, "to": {"latDeg": 61.1743, "lonDeg": -149.9962}, "distanceKm": 6450.193, "sampleCount": 259, "waterKm": 4700, "ocean": "arctic"},
-{"name": "Delhi to Nagpur", "from": {"latDeg": 28.5665, "lonDeg": 77.1031}, "to": {"latDeg": 21.0922, "lonDeg": 79.0472}, "distanceKm": 853.894, "sampleCount": 35, "waterKm": 0, "ocean": null}
+{"name": "Delhi to Nagpur", "from": {"latDeg": 28.5665, "lonDeg": 77.1031}, "to": {"latDeg": 21.0922, "lonDeg": 79.0472}, "distanceKm": 853.894, "sampleCount": 35, "waterKm": 0, "ocean": null},
+{"name": "New York to Gander", "from": {"latDeg": 40.7772, "lonDeg": -73.8726}, "to": {"latDeg": 48.9369, "lonDeg": -54.5681}, "distanceKm": 1764.116, "sampleCount": 71, "waterKm": 925, "ocean": null}
 ]}

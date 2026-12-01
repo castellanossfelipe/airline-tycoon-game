@@ -49,6 +49,12 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public private(set) var pinned: [ID] = []
     /// A line holds at most this many stops, the start included.
     public let maxStops: Int
+    /// The new stop the pen would take but for `maxStops`.
+    public private(set) var refused: ID?
+    /// Set for a line taken up by its tip: it re-aims the last stop and never pins.
+    private var grabbedTip: ID?
+    /// The refused stop already reported by `hold`, so that the warning comes once.
+    private var warned: ID?
     /// Where the finger last was.
     public private(set) var finger: ScreenPoint
 
@@ -84,25 +90,61 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         self.start = start
         self.maxStops = maxStops
         self.pinned = pinned
+        grabbedTip = tip
         snap = tip
         finger = touch
     }
 
     /// The finger has held the current snap for `seconds`.
-    public mutating func hold(for seconds: Double) -> Pin { .none }
+    public mutating func hold(for seconds: Double) -> Pin {
+        guard grabbedTip == nil, seconds >= Self.dwellSeconds else { return .none }
+        if let refused {
+            guard warned != refused else { return .none }
+            warned = refused
+            return .refused(refused)
+        }
+        guard let snap, snap != pinned.last else { return .none }
+        pinned.append(snap)
+        return .pinned(snap)
+    }
 
     /// The finger is at `finger` now, or the globe has turned under it. True if the snap changed.
     public mutating func move(to finger: ScreenPoint, among candidates: [PickCandidate<ID>],
                               camera: GlobeCamera, viewport: GlobeViewport) -> Bool {
         self.finger = finger
-        // The nearest airport, whatever its weight. While that is the start there is no snap, so
-        // that lifting back on it cancels even with another airport close by.
+        // The nearest airport, whatever its weight.
         let unweighted = candidates.map { PickCandidate(id: $0.id, place: $0.place, weight: 1) }
         let nearest = GlobePick.pick(at: finger, among: unweighted, camera: camera, viewport: viewport,
                                      radiusPt: Self.snapRadiusPt)
-        let new = nearest == start ? nil : nearest
-        defer { snap = new }
-        return new != snap
+        let before = (snap, pinned)
+        let wasRefused = refused
+        refused = nil
+        snap = settle(on: nearest)
+        if refused != wasRefused { warned = nil }
+        return snap != before.0 || pinned != before.1
+    }
+
+    /// The snap for the airport nearest the finger, and what that does to the pinned stops. While
+    /// that is the start there is no snap, so that lifting back on it cancels even with another
+    /// airport close by.
+    private mutating func settle(on nearest: ID?) -> ID? {
+        guard let nearest else { return nil }
+        if nearest == start {
+            pinned = []
+            return nil
+        }
+        if nearest == pinned.last { return nearest }
+        // Back onto the stop before the last one: the last is dropped.
+        if pinned.count >= 2, nearest == pinned[pinned.count - 2] {
+            pinned.removeLast()
+            return nearest
+        }
+        if pinned.contains(nearest) { return nil }
+        if 1 + pinned.count >= maxStops {
+            refused = nearest
+            return pinned.last
+        }
+        return nearest
     }
 
     /// The line with the finger at `point`. Unlike `move`, the start never stands in a neighbour's
@@ -111,6 +153,16 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
                       viewport: GlobeViewport) -> RouteDrawing {
         var line = self
         line.finger = point
+        // A tip grab of a long line: touching the route again puts the tip back where it was.
+        if let grabbedTip, !pinned.isEmpty {
+            let unweighted = candidates.map { PickCandidate(id: $0.id, place: $0.place, weight: 1) }
+            if let nearest = GlobePick.pick(at: point, among: unweighted, camera: camera, viewport: viewport,
+                                            radiusPt: Self.snapRadiusPt),
+               nearest == start || pinned.contains(nearest) {
+                line.snap = grabbedTip
+                return line
+            }
+        }
         let startPoint = candidates.first { $0.id == start }
             .flatMap { camera.screenPoint(of: $0.place, in: viewport) }
         if let startPoint, hypot(startPoint.x - point.x, startPoint.y - point.y) <= Self.cancelRadiusPt {
@@ -139,7 +191,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     private func others(near point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
                         viewport: GlobeViewport) -> [(id: ID, distance: Double)] {
         candidates.compactMap { candidate -> (id: ID, distance: Double)? in
-            guard candidate.id != start, candidate.weight > 0,
+            guard candidate.id != start, !pinned.contains(candidate.id), candidate.weight > 0,
                   let drawn = camera.screenPoint(of: candidate.place, in: viewport)
             else { return nil }
             let distance = hypot(drawn.x - point.x, drawn.y - point.y)
@@ -148,8 +200,11 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         .sorted { $0.distance < $1.distance }
     }
 
-    /// Nil if the finger was lifted with no snap, which cancels.
+    /// Nil if the finger was lifted with no snap and nothing pinned, which cancels.
     public func lift() -> Plan? {
-        snap.map { Plan(from: start, to: $0) }
+        var stops = [start] + pinned
+        if let snap, snap != pinned.last { stops.append(snap) }
+        guard stops.count >= 2, let end = stops.last else { return nil }
+        return Plan(from: start, to: end, via: Array(stops.dropFirst().dropLast()))
     }
 }

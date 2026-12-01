@@ -93,6 +93,15 @@ extension RouteDrawing {
     /// where a place is on the far side.
     public static func target(at touch: ScreenPoint, stops: [ScreenPoint?], endBar: ScreenPoint?,
                               legs: [[ScreenPoint?]]) -> Target? {
-        nil
+        func distance(_ a: ScreenPoint, _ b: ScreenPoint) -> Double { hypot(a.x - b.x, a.y - b.y) }
+        // The start (index 0) is never a handle: a touch on it draws a new leg.
+        let nearestStop = stops.enumerated().dropFirst().compactMap { index, point -> (Int, Double)? in
+            guard let point else { return nil }
+            let gap = distance(point, touch)
+            return gap <= stopGrabRadiusPt ? (index, gap) : nil
+        }.min { $0.1 < $1.1 }
+        if let nearestStop { return .stop(nearestStop.0) }
+        if let endBar, distance(endBar, touch) <= endBarRadiusPt { return .endBar }
+        return nil
     }
 }

@@ -261,3 +261,33 @@ private func fingerChip(_ stops: [AirportID], at index: Int, types: [String] = [
 @Test func noChipForAnIndexOffTheLine() throws {
     #expect(try fingerChip([newYork, gander], at: 5) == nil)
 }
+
+// The chip is worded from the legs that touch the city alone, never from the route's first failure.
+
+private func fingerChipInStripWorld(_ stops: [AirportID], at index: Int) throws -> String? {
+    PlanCard.fingerChip(stops: stops, at: index, plane: one, in: game(flying: ["dakota"]), world: try stripWorld())
+}
+
+/// The strip's runway is too short, which is the route's first failure; Gander–Shannon, the leg that
+/// touches Shannon, is out of range for the Dakota (1,920 km, as in `theConsequenceNamesTheWorstFailureOnly`).
+@Test func theChipIgnoresAFailureOnALegThatDoesNotTouchTheCity() throws {
+    let stops = [strip, newYork, gander, shannon]
+    #expect(try fingerChipInStripWorld(stops, at: 3) == "Shannon · 1,920 km out of range")
+}
+
+@Test func theChipNamesARunwayFailureAtTheCityOrItsNeighbours() throws {
+    #expect(try fingerChipInStripWorld([strip, newYork], at: 1) == "New York · Runway too short")
+    #expect(try fingerChipInStripWorld([strip, newYork], at: 0) == "Strip · Runway too short")
+}
+
+/// A leg's own band minutes: the Bermuda leg is 2 h 16 min from land, as its card says.
+@Test func theChipNamesTheBandOfALegThatTouchesTheCity() throws {
+    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · Too far from land (2 h 16 min)")
+}
+
+/// A band failure on the far leg does not colour a city whose legs are fine.
+@Test func theChipIgnoresABandFailureOnALegThatDoesNotTouchTheCity() throws {
+    let found = try fingerChip([newYork, philadelphia, bermuda], at: 0, types: ["skymaster"])
+    let chip = try #require(found)
+    #expect(chip.hasPrefix("New York · In reach"))
+}

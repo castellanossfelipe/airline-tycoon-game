@@ -1,6 +1,8 @@
 import Foundation
+import JBGeo
 import JBRules
 import JBWorld
+import Testing
 
 /// A built file in `App/Resources/World`, as the app bundles it.
 func builtFile(_ name: String) throws -> Data {
@@ -24,4 +26,9 @@ func field(_ code: String = "AAAA", lat: Double = 0, lon: Double = 0, elevationF
            runwayM: Double = 2_000, hot: Bool = false) -> Airport {
     Airport(id: AirportID(code), city: code, name: code, tags: [], latDeg: lat, lonDeg: lon,
             elevationFt: elevationFt, baseRunwayM: runwayM, hot: hot)
+}
+
+/// The same wind everywhere; positive blows east.
+func uniformWind(eastKmh: Double = 0) throws -> WindGrid {
+    try #require(WindGrid(columns: 1, rows: 1, cells: [Wind(eastKmh: eastKmh, northKmh: 0)]))
 }

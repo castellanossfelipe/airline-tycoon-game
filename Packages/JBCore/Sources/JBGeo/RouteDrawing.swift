@@ -39,6 +39,12 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public static var snapRadiusPt: Double { 36 }
     /// This close to the start nothing snaps, so that lifting there cancels. [tune]
     public static var cancelRadiusPt: Double { 10 }
+    /// A stop, the tip included, is grabbed within this distance of it. [tune]
+    public static var stopGrabRadiusPt: Double { 30 }
+    /// The end bar is grabbed within this distance of its middle. [tune]
+    public static var endBarRadiusPt: Double { 22 }
+    /// The end bar sits this far beyond the tip, and keeps this far from the screen edge. [tune]
+    public static var endBarOffsetPt: Double { 44 }
     /// How much closer another airport must be to take the snap from the one held. [tune]
     public static var snapSwitchGainPt: Double { 6 }
 

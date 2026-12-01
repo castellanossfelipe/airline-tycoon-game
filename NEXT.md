@@ -1,4 +1,4 @@
-S1.5 planning on the globe (#46) is built on `s1.5-planning` (local, not pushed), `scripts/check.sh` green; next: Felipe's OK to push and open the PR, then the phone check; then S1.6, starting with its test list.
+S1.5 planning on the globe (#46) with the phone-test fixes is on `s1.5-planning` (local, not pushed), `scripts/check.sh` green; stage 1 passed on the phone 30 Nov 2026; next: Felipe's phone check of the new card, chips and caption, then the OK to push and open the PR; then S1.6, starting with its test list.
 
 ## Later
 
@@ -56,6 +56,10 @@ S1.5 planning on the globe (#46) is built on `s1.5-planning` (local, not pushed)
 - A second plane on the same route (S2.4).
 - The 60°/s edge turn at high zoom, if it feels too fast on the phone [tune].
 - S1.5: the card's trip time uses the wind (5.2); the plane's dot still moves at cruise speed, without it.
-- S1.5: no snap while the finger is nearest the start, so near neighbours (New York–Philadelphia at zoom 1 is about 5 pt) need the finger on the far side, or a zoom.
+- S1.5: Philadelphia is behind Washington from New York at whole-globe zoom, so there it is reached by an "Also here" chip or a zoom.
 - S1.5: Sydney (`YSSY`, Mascot) came early for the far-side route; check its name and tags against the Airports doc. The airports are 61, no longer only the North Atlantic list.
-- S1.5: drawing, the edge turn's frames, the pen, the ink settling and the card's drag-down have no automated test (no app test target).
+- S1.5: drawing, the start ring, the finger chip, the pen and its caption, the ink and the route card's layout have no automated test (no app test target).
+- Dashed pen and 'range ends' where the range runs out (S1.6).
+- S1.5: the app shows `PlanCard`; `RouteCard`, `RouteDrawing.move` and the 22 pt initialiser are now used only by tests. Remove them with `RouteTap` (ask first, by test name).
+- S1.5: the band fix names a four-engine plane without checking that one can fly the route (runway, range).
+- S1.5: the DEBUG drag log (`GlobeMotion`, category Drag) stays until Felipe says to remove it.

@@ -186,3 +186,19 @@ private struct Hand {
     let (state, _) = try Engine.apply(command, to: .newGame(), world: hand.world).get()
     #expect(state.routes.values.first?.stops == [newYork, philadelphia])
 }
+
+// A tap while a route card is up (S1.5b).
+
+/// New York selected, with the card up for the route to Philadelphia.
+private func cardUp() -> Planning {
+    var planning = planning()
+    planning.finish(.init(from: newYork, to: philadelphia))
+    return planning
+}
+
+@Test func aTapOnAnotherAirportWithACardUpReaimsTheCard() {
+    var planning = cardUp()
+    planning.tap(london)
+    #expect(planning.selected == newYork)
+    #expect(planning.destination == london)
+}

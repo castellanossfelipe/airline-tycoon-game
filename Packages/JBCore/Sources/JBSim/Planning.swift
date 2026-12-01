@@ -15,6 +15,10 @@ public struct Planning: Equatable, Sendable {
 
     /// A tap selects, or deselects. It never opens a route.
     public mutating func tap(_ picked: AirportID?) {
+        if destination != nil, let picked {
+            destination = picked
+            return
+        }
         selected = picked
         destination = nil
     }

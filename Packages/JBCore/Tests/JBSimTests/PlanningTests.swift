@@ -209,3 +209,28 @@ private func cardUp() -> Planning {
     #expect(planning.selected == newYork)
     #expect(planning.destination == philadelphia)
 }
+
+@Test func aTapOnTheDestinationWithACardUpChangesNothing() {
+    var planning = cardUp()
+    let before = planning
+    planning.tap(philadelphia)
+    #expect(planning == before)
+}
+
+@Test func reaimingKeepsTheChosenPlane() {
+    let state = game(flying: ["dakota", "skymaster", "dakota"])
+    var planning = planning()
+    planning.changePlane(in: state)
+    planning.finish(.init(from: newYork, to: philadelphia))
+    planning.tap(london)
+    #expect(planning.destination == london)
+    #expect(planning.plane(in: state) == two)
+}
+
+@Test func aTapAfterTheCardIsShutSelectsAgain() {
+    var planning = cardUp()
+    planning.dismissCard()
+    planning.tap(london)
+    #expect(planning.selected == london)
+    #expect(planning.destination == nil)
+}

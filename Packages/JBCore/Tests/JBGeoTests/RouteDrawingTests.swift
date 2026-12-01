@@ -104,7 +104,7 @@ private func dragged(_ steps: [(ScreenPoint, held: Double)], maxStops: Int = 6) 
     var line = try #require(RouteDrawing(touch: at(-150), selected: "start", among: among, camera: camera,
                                          viewport: viewport, maxStops: maxStops))
     for (finger, held) in steps {
-        _ = line.move(to: finger, among: among, camera: camera, viewport: viewport)
+        line = line.steer(to: finger, among: among, camera: camera, viewport: viewport)
         _ = line.hold(for: held)
     }
     return line
@@ -114,21 +114,23 @@ private let dwell = RouteDrawing<String>.dwellSeconds
 
 @Test func holdingASnapForTheDwellPinsItAsAStop() throws {
     var line = try dragged([])
-    _ = line.move(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.hold(for: dwell) == .pinned("a"))
     #expect(line.pinned == ["a"])
 }
 
 @Test func movingOnBeforeTheDwellPinsNothing() throws {
     var line = try dragged([])
-    _ = line.move(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.hold(for: dwell - 0.01) == .none)
     #expect(line.pinned.isEmpty)
 }
 
-@Test func theStartIsNeverPinned() throws {
+/// On the start, and 20 points off it: outside the cancel zone but well inside the snap radius.
+@Test(arguments: [at(-150), at(-130)])
+func theStartIsNeverPinned(finger: ScreenPoint) throws {
     var line = try dragged([])
-    _ = line.move(to: at(-150), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: finger, among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.hold(for: 5) == .none)
     #expect(line.pinned.isEmpty)
 }
@@ -136,34 +138,34 @@ private let dwell = RouteDrawing<String>.dwellSeconds
 @Test func aPinnedStopIsNeverASnapForALaterStop() throws {
     var line = try dragged([(at(-50), dwell), (at(50), dwell), (at(150), dwell)])
     #expect(line.pinned == ["a", "b", "c"])
-    _ = line.move(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.snap == nil)
     #expect(line.pinned == ["a", "b", "c"])
 }
 
 @Test func draggingBackOntoThePreviousStopDropsTheLastOne() throws {
     var line = try dragged([(at(-50), dwell), (at(50), dwell)])
-    _ = line.move(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(-50), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.pinned == ["a"])
     #expect(line.lift()?.stops == ["start", "a"])
 }
 
 @Test func draggingBackOntoTheStartDropsEveryPinnedStopAndCancelsOnLift() throws {
     var line = try dragged([(at(-50), dwell), (at(50), dwell)])
-    _ = line.move(to: at(-150), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(-150), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.pinned.isEmpty)
     #expect(line.lift() == nil)
 }
 
 @Test func liftingOnASnapGivesStopsInOrderEndingOnIt() throws {
     var line = try dragged([(at(-50), dwell)])
-    _ = line.move(to: at(50), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(50), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.lift()?.stops == ["start", "a", "b"])
 }
 
 @Test func liftingWithNoSnapAfterPinsGivesTheLineToTheLastPinnedStop() throws {
     var line = try dragged([(at(-50), dwell), (at(50), dwell)])
-    _ = line.move(to: at(0, 150), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(0, 150), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.snap == nil)
     #expect(line.lift()?.stops == ["start", "a", "b"])
 }
@@ -171,7 +173,7 @@ private let dwell = RouteDrawing<String>.dwellSeconds
 @Test(arguments: [(3, ["a", "b"]), (2, ["a"])])
 func thePinRefusesAStopPastMaxStops(maxStops: Int, pinned: [String]) throws {
     var line = try dragged([(at(-50), dwell), (at(50), dwell)], maxStops: maxStops)
-    _ = line.move(to: at(150), among: try lineAirports(), camera: camera, viewport: viewport)
+    line = line.steer(to: at(150), among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.hold(for: 1) == .refused("c"))
     #expect(line.pinned == pinned)
     #expect(line.lift()?.stops == ["start"] + pinned)

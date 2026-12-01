@@ -104,9 +104,9 @@ private func skymasterReachKm(tailwindKmh: Double) -> Double { 3_400 * (360 + ta
     let newYork = try screen("KLGA"), gander = try screen("CYQX"), shannon = try screen("EINN")
     var drawing = try #require(RouteDrawing(touch: newYork, selected: "KLGA", among: among,
                                             camera: camera, viewport: viewport))
-    _ = drawing.move(to: gander, among: among, camera: camera, viewport: viewport)
+    drawing = drawing.steer(to: gander, among: among, camera: camera, viewport: viewport)
     #expect(drawing.hold(for: RouteDrawing<String>.dwellSeconds) == .pinned("CYQX"))
-    _ = drawing.move(to: shannon, among: among, camera: camera, viewport: viewport)
+    drawing = drawing.steer(to: shannon, among: among, camera: camera, viewport: viewport)
     let stops = try #require(drawing.lift()).stops.map { AirportID($0) }
     #expect(stops == ids)
 

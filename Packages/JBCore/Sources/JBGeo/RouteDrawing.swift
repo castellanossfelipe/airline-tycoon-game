@@ -109,42 +109,36 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     }
 
     /// The finger is at `finger` now, or the globe has turned under it. True if the snap changed.
+    /// This is the plain pick; the app draws with `steer`, which also pins and drops stops.
     public mutating func move(to finger: ScreenPoint, among candidates: [PickCandidate<ID>],
                               camera: GlobeCamera, viewport: GlobeViewport) -> Bool {
         self.finger = finger
-        // The nearest airport, whatever its weight.
+        // The nearest airport, whatever its weight. While that is the start there is no snap, so
+        // that lifting back on it cancels even with another airport close by.
         let unweighted = candidates.map { PickCandidate(id: $0.id, place: $0.place, weight: 1) }
         let nearest = GlobePick.pick(at: finger, among: unweighted, camera: camera, viewport: viewport,
                                      radiusPt: Self.snapRadiusPt)
-        let before = (snap, pinned)
-        let wasRefused = refused
-        refused = nil
-        snap = settle(on: nearest)
-        if refused != wasRefused { warned = nil }
-        return snap != before.0 || pinned != before.1
+        let new = nearest == start ? nil : nearest
+        defer { snap = new }
+        return new != snap
     }
 
-    /// The snap for the airport nearest the finger, and what that does to the pinned stops. While
-    /// that is the start there is no snap, so that lifting back on it cancels even with another
-    /// airport close by.
-    private mutating func settle(on nearest: ID?) -> ID? {
-        guard let nearest else { return nil }
-        if nearest == start {
-            pinned = []
-            return nil
-        }
-        if nearest == pinned.last { return nearest }
+    /// What the stops and the snap become when the finger is nearest `candidate`: pinned stops are
+    /// never a snap for a later stop, except the previous one, which drops the last.
+    private mutating func settle(on candidate: ID?) -> ID? {
+        guard let candidate else { return nil }
+        if candidate == pinned.last { return candidate }
         // Back onto the stop before the last one: the last is dropped.
-        if pinned.count >= 2, nearest == pinned[pinned.count - 2] {
+        if pinned.count >= 2, candidate == pinned[pinned.count - 2] {
             pinned.removeLast()
-            return nearest
+            return candidate
         }
-        if pinned.contains(nearest) { return nil }
+        if pinned.contains(candidate) { return nil }
         if 1 + pinned.count >= maxStops {
-            refused = nearest
+            refused = candidate
             return pinned.last
         }
-        return nearest
+        return candidate
     }
 
     /// The line with the finger at `point`. Unlike `move`, the start never stands in a neighbour's
@@ -166,15 +160,22 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         let startPoint = candidates.first { $0.id == start }
             .flatMap { camera.screenPoint(of: $0.place, in: viewport) }
         if let startPoint, hypot(startPoint.x - point.x, startPoint.y - point.y) <= Self.cancelRadiusPt {
+            // Back on the start: a line being drawn gives up every stop it pinned.
+            if grabbedTip == nil { line.pinned = [] }
             line.snap = nil
             return line
         }
+        // A grabbed tip never lands on the route; a line being drawn may, to go back along it.
         let near = others(near: point, among: candidates, camera: camera, viewport: viewport)
+            .filter { grabbedTip == nil || !pinned.contains($0.id) }
         if let held = near.first(where: { $0.id == snap }), let closest = near.first,
            closest.distance > held.distance - Self.snapSwitchGainPt {
             return line
         }
-        line.snap = near.first?.id
+        let wasRefused = refused
+        line.refused = nil
+        line.snap = grabbedTip == nil ? line.settle(on: near.first?.id) : near.first?.id
+        if line.refused != wasRefused { line.warned = nil }
         return line
     }
 
@@ -191,7 +192,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     private func others(near point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
                         viewport: GlobeViewport) -> [(id: ID, distance: Double)] {
         candidates.compactMap { candidate -> (id: ID, distance: Double)? in
-            guard candidate.id != start, !pinned.contains(candidate.id), candidate.weight > 0,
+            guard candidate.id != start, candidate.weight > 0,
                   let drawn = camera.screenPoint(of: candidate.place, in: viewport)
             else { return nil }
             let distance = hypot(drawn.x - point.x, drawn.y - point.y)

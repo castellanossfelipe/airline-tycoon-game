@@ -1,4 +1,4 @@
-# Just Beyond – Development Plan (Era 3 test rollout)
+# Span – Development Plan (Era 3 test rollout)
 
 Draft 8 · 28 Nov 2026 · Solo developer, working when there's time, coding with Claude Sonnet, designing with Claude Opus, on a free Apple Account until late M7 (section 8). **Replaces Draft 1** (the phase plan), keeping its ground rules and art approach. How the code is built is in the **Software Design** doc; exact behaviours are in the **Era 3 Systems Detail**. This repo copy is the master; its change history is in git (decided 28 Nov 2026).
 

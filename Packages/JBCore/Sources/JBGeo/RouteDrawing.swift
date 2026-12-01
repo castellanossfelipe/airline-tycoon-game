@@ -318,6 +318,25 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         .sorted { $0.distance < $1.distance }
     }
 
+    /// What the pen draws: the stops it goes through, and where the finger bends it.
+    public struct Drawn: Equatable, Sendable {
+        public var stops: [ID]
+        /// The pen runs through the finger after the stop at this index (and on to the next), if the
+        /// finger holds no snap.
+        public var fingerAfter: Int?
+
+        public init(stops: [ID], fingerAfter: Int?) {
+            self.stops = stops
+            self.fingerAfter = fingerAfter
+        }
+    }
+
+    /// The line to draw now (16.3 item 5): a leg bends through the finger, a moved stop leaves its
+    /// place for the finger, and a line drawn afresh runs from the start to the finger.
+    public var drawn: Drawn {
+        Drawn(stops: [], fingerAfter: nil)
+    }
+
     /// Whether lifting now changes the line it was taken from. False for a spring back, a refusal and a
     /// cancel; true for a line drawn afresh that reaches a city.
     public var changesLine: Bool {

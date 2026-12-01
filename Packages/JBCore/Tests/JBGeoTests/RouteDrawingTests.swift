@@ -399,3 +399,34 @@ func theEndBarFollowsTheFingerWithTheUsualSnap(finger: ScreenPoint, snap: String
     drawing = drawing.steer(to: at(80), among: among, camera: camera, viewport: viewport)
     #expect(drawing.snap == "e")
 }
+
+// What the pen draws while a handle is held.
+
+/// Open sea at the bottom: the finger holds no snap.
+private let sea = at(0, 300)
+
+@Test(arguments: [
+    // The end bar: the line, then on to the finger.
+    (["start", "a"], RouteDrawing<String>.Target.endBar, sea, ["start", "a"], 1 as Int?),
+    // A leg bends through the finger, between its two stops.
+    (["start", "a", "b"], RouteDrawing<String>.Target.leg(1), sea, ["start", "a", "b"], 1 as Int?),
+    // A moved stop leaves its place to the finger, and the line goes on to the next stop.
+    (["start", "a", "b", "c"], RouteDrawing<String>.Target.stop(2), sea, ["start", "a", "c"], 1 as Int?),
+    // The tip: the line to the stop before it, then the finger.
+    (["start", "a", "b"], RouteDrawing<String>.Target.stop(2), sea, ["start", "a"], 1 as Int?),
+    // With a snap the pen goes through the snapped city and not the finger.
+    (["start", "a"], RouteDrawing<String>.Target.endBar, at(50), ["start", "a", "b"], nil as Int?),
+    (["start", "b"], RouteDrawing<String>.Target.leg(0), at(-50), ["start", "a", "b"], nil as Int?),
+    (["start", "a", "b"], RouteDrawing<String>.Target.stop(1), at(150), ["start", "c", "b"], nil as Int?),
+])
+func theLegBendsThroughTheFingerWhileItHoldsNoSnap(line: [String], target: RouteDrawing<String>.Target,
+                                                   finger: ScreenPoint, stops: [String], after: Int?) throws {
+    let drawn = try edited(line, target, to: [finger]).drawn
+    #expect(drawn.stops == stops)
+    #expect(drawn.fingerAfter == after)
+}
+
+@Test func aFreshLegRunsFromTheStartToTheFingerWhateverLineWasKept() throws {
+    #expect(try fresh(keeping: ["start", "a", "b"], to: [sea]).drawn == .init(stops: ["start"], fingerAfter: 0))
+    #expect(try fresh(keeping: ["start", "a", "b"], to: [at(150)]).drawn == .init(stops: ["start", "c"], fingerAfter: nil))
+}

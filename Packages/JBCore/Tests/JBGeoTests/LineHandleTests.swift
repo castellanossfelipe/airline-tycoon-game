@@ -121,3 +121,35 @@ func aLegIsGrabbedOnlyAwayFromItsStops(touch: ScreenPoint, expected: Drawing.Tar
     #expect(Drawing.target(at: point(152, 306), stops: stops, endBar: nil, legs: legs) == .leg(2))
     #expect(Drawing.target(at: point(158, 301), stops: stops, endBar: nil, legs: legs) == .leg(0))
 }
+
+/// The start is not a handle, and open ground is the globe's.
+@Test(arguments: [point(50, 300), point(52, 304), point(150, 400), point(400, 700)])
+func aTouchOnNoTargetTurnsTheGlobe(touch: ScreenPoint) {
+    #expect(Drawing.target(at: touch, stops: lineStops, endBar: lineEndBar, legs: lineLegs) == nil)
+}
+
+@Test func aFarSideStopOrLegPartIsNeverATarget() {
+    let stops: [ScreenPoint?] = [point(50, 300), nil, point(250, 500)]
+    let legs: [[ScreenPoint?]] = [[point(50, 300), nil], [nil, point(250, 500)]]
+    #expect(Drawing.target(at: point(250, 505), stops: stops, endBar: nil, legs: legs) == .stop(2))
+    #expect(Drawing.target(at: point(150, 400), stops: stops, endBar: nil, legs: legs) == nil)
+}
+
+@Test func aLegIsSampledInAFixedNumberOfStretchesAndKeepsItsEnds() throws {
+    let from = LatLon(latDeg: 50, lonDeg: -60)
+    let to = LatLon(latDeg: 50, lonDeg: 60)
+    let line = Drawing.legLine(from: from, to: to, camera: flatCamera, viewport: flatViewport)
+    #expect(line.count == Drawing.legSamples + 1)
+    #expect(line.first == flatCamera.screenPoint(of: from, in: flatViewport))
+    #expect(line.last == flatCamera.screenPoint(of: to, in: flatViewport))
+    let short = Drawing.legLine(from: from, to: LatLon(latDeg: 50, lonDeg: -50), camera: flatCamera, viewport: flatViewport)
+    #expect(short.count == Drawing.legSamples + 1)
+}
+
+@Test func partsOfALegOnTheFarSideAreNil() {
+    let line = Drawing.legLine(from: LatLon(latDeg: 0, lonDeg: 0), to: LatLon(latDeg: 0, lonDeg: 150),
+                               camera: flatCamera, viewport: flatViewport)
+    #expect(line.count == Drawing.legSamples + 1)
+    #expect(line.first.flatMap { $0 } != nil && line.last.flatMap { $0 } == nil)
+    #expect(line.contains { $0 == nil })
+}

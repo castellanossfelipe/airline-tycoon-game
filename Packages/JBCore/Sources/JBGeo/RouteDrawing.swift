@@ -49,6 +49,8 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public static var legGrabRadiusPt: Double { 22 }
     /// ...and only this far or farther from both its stops. [tune]
     public static var legClearancePt: Double { 44 }
+    /// A leg is tested as this many stretches of its great circle, whatever its length. [tune]
+    public static var legSamples: Int { 32 }
     /// How much closer another airport must be to take the snap from the one held. [tune]
     public static var snapSwitchGainPt: Double { 6 }
 

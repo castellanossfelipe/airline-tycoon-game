@@ -103,6 +103,7 @@ private func dragged(_ steps: [(ScreenPoint, held: Double)], maxStops: Int = 6) 
     let among = try lineAirports()
     var line = try #require(RouteDrawing(touch: at(-150), selected: "start", among: among, camera: camera,
                                          viewport: viewport, maxStops: maxStops))
+    line.pinsOnPause = true  // These are the #50 dwell tests: they run under `-lineGesture dwell`.
     for (finger, held) in steps {
         line = line.steer(to: finger, among: among, camera: camera, viewport: viewport)
         _ = line.hold(for: held)

@@ -42,6 +42,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// How much closer another airport must be to take the snap from the one held. [tune]
     public static var snapSwitchGainPt: Double { 6 }
 
+    /// Whether a pause pins a stop (S1.5c). Off by default: lifting is the only commit (16.3 item 3). The
+    /// shell turns it on only behind the `-lineGesture dwell` launch argument, for the hallway test.
+    public var pinsOnPause = false
+
     public let start: ID
     /// The airport the line holds on to.
     public private(set) var snap: ID?
@@ -97,7 +101,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
 
     /// The finger has held the current snap for `seconds`.
     public mutating func hold(for seconds: Double) -> Pin {
-        guard grabbedTip == nil, seconds >= Self.dwellSeconds else { return .none }
+        guard pinsOnPause, grabbedTip == nil, seconds >= Self.dwellSeconds else { return .none }
         if let refused {
             guard warned != refused else { return .none }
             warned = refused

@@ -11,4 +11,9 @@ public struct World: Codable, Equatable, Sendable {
     public func airport(_ id: AirportID) -> Airport? {
         airports[id]
     }
+
+    /// Every airport, by id.
+    public var allAirports: [Airport] {
+        airports.values.sorted { $0.id.code < $1.id.code }
+    }
 }

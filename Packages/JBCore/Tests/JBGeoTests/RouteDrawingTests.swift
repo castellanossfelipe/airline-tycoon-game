@@ -234,3 +234,14 @@ func liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing(finger: ScreenPoi
     #expect(line.pinned.isEmpty)
     #expect(line.lift()?.stops == ["start", "a"])
 }
+
+@Test func aDragFromTheAirportGivesATwoStopLine() throws {
+    let among = try lineAirports()
+    var line = try #require(RouteDrawing(touch: at(-150), selected: "start", among: among, camera: camera,
+                                         viewport: viewport))
+    for finger in [at(-50), at(50), at(150)] {
+        line = line.steer(to: finger, among: among, camera: camera, viewport: viewport)
+        _ = line.hold(for: 5)
+    }
+    #expect(line.lift()?.stops == ["start", "c"])
+}

@@ -259,7 +259,11 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         guard let snap else { return Self.plan(base) }
         switch edit {
         case .extend: return Self.plan(base + [snap])
-        case .move, .insert: return Self.plan(base)
+        case .insert(let index):
+            var stops = base
+            stops.insert(snap, at: index + 1)
+            return Self.plan(stops)
+        case .move: return Self.plan(base)
         }
     }
 

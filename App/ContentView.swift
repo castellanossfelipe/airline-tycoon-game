@@ -200,7 +200,7 @@ struct ContentView: View {
         guard let state = store.state,
               let selected = store.planning.drawableAirport(in: state, workshopUp: workshop != nil)
         else { return nil }
-        return DrawRequest(selected: selected, candidates: candidates)
+        return DrawRequest(selected: selected, candidates: candidates, tip: store.planning.destination)
     }
 
     private func openRoute() {
@@ -220,9 +220,10 @@ struct ContentView: View {
         if !planningRingKm.isEmpty {
             scene.shapedRings.append(RangeRing.points(around: from, distancesKm: planningRingKm))
         }
-        // While a drag could start a line: no route card up and none being drawn.
-        if motion.drawing == nil, store.planning.destination == nil,
-           let airport = drawRequest()?.selected, let place = store.world.airport(airport)?.place {
+        // While a drag could start a line, ring where to press: the end of the card's line, or with
+        // no card up the selected airport.
+        if motion.drawing == nil, let request = drawRequest(),
+           let place = store.world.airport(request.tip ?? request.selected)?.place {
             scene.handle = place.unitVector
         }
         let to = target.flatMap(store.world.airport)?.place
@@ -230,7 +231,8 @@ struct ContentView: View {
             scene.pen = GreatCircle.arc(from: from, to: end)
         }
         if let to {
-            scene.snap = to.unitVector
+            // Only while drawing: with the card up, the ring to grab is the one at the end.
+            if motion.drawing != nil { scene.snap = to.unitVector }
             scene.broken = penStretches.map {
                 GreatCircle.part(from: from, to: to, fromKm: $0.fromKm, toKm: $0.toKm)
             }

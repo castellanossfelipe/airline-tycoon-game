@@ -1,4 +1,4 @@
-S1.5 planning on the globe (#46) with the phone-test fixes: phone check passed 30 Nov 2026, pull request open from `s1.5-planning`; next: Felipe's merge, then S1.6, starting with its test list.
+S1.5 (#47) is merged. S1.5b (tap or drag the line's end to try another destination) is on `s1.5b-reaim` with a pull request open; next: Felipe's phone check and merge, then S1.6, starting with its test list.
 
 ## Later
 
@@ -62,3 +62,5 @@ S1.5 planning on the globe (#46) with the phone-test fixes: phone check passed 3
 - Dashed pen and 'range ends' where the range runs out (S1.6).
 - S1.5: the app shows `PlanCard`; `RouteCard`, `RouteDrawing.move` and the 22 pt initialiser are now used only by tests. Remove them with `RouteTap` (ask first, by test name).
 - S1.5: the band fix names a four-engine plane without checking that one can fly the route (runway, range).
+- Move the camera so the route and its ring sit above the route card.
+- A tap that re-aims the card gives no 'Also here' chips; add them if taps in crowded places miss.

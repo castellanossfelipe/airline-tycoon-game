@@ -49,6 +49,20 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         finger = touch
     }
 
+    /// A line already drawn from `start` to `tip`, taken up again by its far end: it starts holding
+    /// the tip, so lifting without moving gives the same plan. Nil unless the touch is within
+    /// `radiusPt` of the tip on screen, or if the tip is the start or not on the visible side.
+    public init?(grabbing touch: ScreenPoint, tip: ID, from start: ID, among candidates: [PickCandidate<ID>],
+                 camera: GlobeCamera, viewport: GlobeViewport, radiusPt: Double) {
+        guard tip != start, let place = candidates.first(where: { $0.id == tip })?.place,
+              let point = camera.screenPoint(of: place, in: viewport),
+              hypot(point.x - touch.x, point.y - touch.y) <= radiusPt
+        else { return nil }
+        self.start = start
+        snap = tip
+        finger = touch
+    }
+
     /// The finger is at `finger` now, or the globe has turned under it. True if the snap changed.
     public mutating func move(to finger: ScreenPoint, among candidates: [PickCandidate<ID>],
                               camera: GlobeCamera, viewport: GlobeViewport) -> Bool {

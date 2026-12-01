@@ -55,6 +55,12 @@ public enum RangeRing {
         return points + points.prefix(1)
     }
 
+    /// The ground radius of a ring that looks `screenPt` points in radius at the middle of the
+    /// screen at this zoom.
+    public static func radiusKm(screenPt: Double, zoom: Double, viewport: GlobeViewport) -> Double {
+        screenPt / (viewport.globeRadius * zoom) * Earth.radiusKm
+    }
+
     /// Points clockwise from due north of `centre`.
     public static func points(around centre: LatLon, radiusKm: Double) -> [Vector3] {
         if radiusKm <= 0 { return [centre.unitVector] }

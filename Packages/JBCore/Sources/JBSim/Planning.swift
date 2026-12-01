@@ -13,8 +13,14 @@ public struct Planning: Equatable, Sendable {
 
     public init() {}
 
-    /// A tap selects, or deselects. It never opens a route.
+    /// A tap selects or deselects. While a route card is up, a tap on another airport re-aims the
+    /// card from the selected airport; a tap on the selected airport or on the card's own
+    /// destination changes nothing. It never opens a route.
     public mutating func tap(_ picked: AirportID?) {
+        if destination != nil, let picked {
+            if picked != selected { destination = picked }
+            return
+        }
         selected = picked
         destination = nil
     }

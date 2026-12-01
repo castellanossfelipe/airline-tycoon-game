@@ -245,3 +245,19 @@ func liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing(finger: ScreenPoi
     }
     #expect(line.lift()?.stops == ["start", "c"])
 }
+
+// MARK: - Editing a drawn line by its handles (S1.5d)
+
+/// Takes a handle of `line`, moves the finger to each place in turn and gives the line to lift.
+private func edited(_ line: [String], _ target: RouteDrawing<String>.Target, to fingers: [ScreenPoint],
+                    maxStops: Int = 6) throws -> RouteDrawing<String> {
+    let among = try lineAirports()
+    var drawing = try #require(RouteDrawing(editing: line, target: target, touch: at(0, 300), maxStops: maxStops))
+    for finger in fingers { drawing = drawing.steer(to: finger, among: among, camera: camera, viewport: viewport) }
+    return drawing
+}
+
+@Test func theEndBarAddsAStopAfterTheTip() throws {
+    let line = try edited(["start", "a"], .endBar, to: [at(50)])
+    #expect(line.lift()?.stops == ["start", "a", "b"])
+}

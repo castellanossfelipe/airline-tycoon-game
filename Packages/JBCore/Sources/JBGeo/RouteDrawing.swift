@@ -67,6 +67,19 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public let maxStops: Int
     /// The new stop the pen would take but for `maxStops`.
     public private(set) var refused: ID?
+    /// The line as it was when a handle was taken, for an edit (S1.5d). Empty for a line drawn afresh.
+    private var base: [ID] = []
+    private var edit: Edit?
+
+    private enum Edit: Equatable {
+        /// The stop at that index moves, or comes out if dropped on a neighbour.
+        case move(Int)
+        /// A stop is added after the tip.
+        case extend
+        /// A stop is put between the stops at that index and the next.
+        case insert(Int)
+    }
+
     /// Set for a line taken up by its tip: it re-aims the last stop and never pins.
     private var grabbedTip: ID?
     /// The refused stop already reported by `hold`, so that the warning comes once.
@@ -108,6 +121,21 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         self.pinned = pinned
         grabbedTip = tip
         snap = tip
+        finger = touch
+    }
+
+    /// A drawn line taken up by one of its handles (16.3 item 5): `target` is what the touch took. Nil if
+    /// the line has fewer than two stops or the target is not on it.
+    public init?(editing line: [ID], target: Target, touch: ScreenPoint, maxStops: Int = 6) {
+        guard line.count >= 2, let first = line.first else { return nil }
+        switch target {
+        case .stop(let index): guard line.indices.contains(index), index > 0 else { return nil }; edit = .move(index)
+        case .endBar: edit = .extend
+        case .leg(let index): guard line.indices.contains(index + 1) else { return nil }; edit = .insert(index)
+        }
+        start = first
+        base = line
+        self.maxStops = maxStops
         finger = touch
     }
 

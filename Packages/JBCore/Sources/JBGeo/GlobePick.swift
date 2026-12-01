@@ -24,7 +24,8 @@ public enum GlobePick {
     /// Of the candidates drawn within `radiusPt` of the touch, the one with the lowest screen
     /// distance ÷ weight. The first of equals wins.
     public static func pick<ID>(at touch: ScreenPoint, among candidates: [PickCandidate<ID>],
-                                camera: GlobeCamera, viewport: GlobeViewport) -> ID? {
+                                camera: GlobeCamera, viewport: GlobeViewport,
+                                radiusPt: Double = radiusPt) -> ID? {
         var best: (id: ID, score: Double)?
         for candidate in candidates {
             guard let point = camera.screenPoint(of: candidate.place, in: viewport) else { continue }

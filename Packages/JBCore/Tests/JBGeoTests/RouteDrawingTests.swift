@@ -214,3 +214,10 @@ func liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing(finger: ScreenPoi
     let line = try grabbedTip().steer(to: finger, among: try lineAirports(), camera: camera, viewport: viewport)
     #expect(line.lift()?.stops == ["start", "a", "b", "c"])
 }
+
+/// "Also here" offers other places the finger may have meant, never one already on the line.
+@Test func alternativesNeverOfferAStopAlreadyOnTheLine() throws {
+    let line = try dragged([(at(150), dwell), (at(150, 70), 0)])
+    #expect(line.pinned == ["c"] && line.snap == "d")
+    #expect(line.alternatives(at: at(150, 35), among: try lineAirports(), camera: camera, viewport: viewport) == [])
+}

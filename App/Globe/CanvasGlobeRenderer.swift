@@ -1,4 +1,5 @@
 import JBGeo
+import JBWorld
 import SwiftUI
 
 /// The globe as a flat disc drawn with SwiftUI `Canvas`.
@@ -8,16 +9,31 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         private var theme: String?
         private var texts: [String: GraphicsContext.ResolvedText] = [:]
 
+        private var captions: [String: GraphicsContext.ResolvedText] = [:]
+
         func text(_ string: String, theme: GlobeTheme,
                   in context: GraphicsContext) -> GraphicsContext.ResolvedText {
-            if self.theme != theme.name {
-                self.theme = theme.name
-                texts = [:]
-            }
+            clear(unless: theme)
             if let text = texts[string] { return text }
             let text = context.resolve(Text(string).font(.caption).foregroundStyle(theme.label))
             texts[string] = text
             return text
+        }
+
+        func caption(_ string: String, theme: GlobeTheme,
+                     in context: GraphicsContext) -> GraphicsContext.ResolvedText {
+            clear(unless: theme)
+            if let text = captions[string] { return text }
+            let text = context.resolve(Text(string).font(.caption.bold()).foregroundStyle(theme.arc))
+            captions[string] = text
+            return text
+        }
+
+        private func clear(unless theme: GlobeTheme) {
+            guard self.theme != theme.name else { return }
+            self.theme = theme.name
+            texts = [:]
+            captions = [:]
         }
     }
 
@@ -82,6 +98,11 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         context.stroke(path(scene.shapedRings), with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
                        with: .color(theme.arc), lineWidth: theme.arcWidth)
+        context.stroke(path([scene.pen, scene.settling]), with: .color(theme.coast.opacity(theme.penOpacity)),
+                       lineWidth: theme.arcWidth)
+        context.stroke(path(scene.broken), with: .color(theme.arc), lineWidth: theme.arcWidth * 2)
+        context.stroke(path([scene.settling]), with: .color(theme.arc.opacity(scene.inked)),
+                       lineWidth: theme.arcWidth)
 
         /// A filled circle at each of those places that is on the near side.
         func spots(_ places: [Vector3], radius: CGFloat, color: Color) {
@@ -103,6 +124,38 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         spots(dots(.yours), radius: 4, color: theme.arc)
         spots(dots(.selected), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
+        if let handle = scene.handle {
+            let projected = axes.project(handle)
+            if projected.depth >= 0 {
+                let point = onScreen(projected)
+                // In screen points, as the touch is measured: what is ringed is what can be pressed.
+                let reach = RouteDrawing<AirportID>.thumbStartRadiusPt
+                context.stroke(Path(ellipseIn: CGRect(x: point.x - reach, y: point.y - reach,
+                                                      width: reach * 2, height: reach * 2)),
+                               with: .color(theme.ring.opacity(theme.handleOpacity)), lineWidth: theme.ringWidth)
+            }
+        }
+        if let snap = scene.snap {
+            let projected = axes.project(snap)
+            if projected.depth >= 0 {
+                let point = onScreen(projected)
+                context.stroke(Path(ellipseIn: CGRect(x: point.x - 12, y: point.y - 12, width: 24, height: 24)),
+                               with: .color(theme.ring), lineWidth: theme.ringWidth)
+            }
+        }
+
+        for caption in scene.captions {
+            let projected = axes.project(caption.position)
+            guard projected.depth > 0 else { continue }
+            let point = onScreen(projected)
+            let words = labelCache.caption(caption.text, theme: theme, in: context)
+            let measured = words.measure(in: size)
+            let backing = CGRect(x: point.x - measured.width / 2 - 6, y: point.y - measured.height / 2 - 3,
+                                 width: measured.width + 12, height: measured.height + 6)
+            context.fill(Path(roundedRect: backing, cornerRadius: backing.height / 2),
+                         with: .color(.white.opacity(0.95)))
+            context.draw(words, at: point)
+        }
 
         // Labels: those on the near side and on the screen. No collision layout; that is S1.6.
         var labelsDrawn = 0

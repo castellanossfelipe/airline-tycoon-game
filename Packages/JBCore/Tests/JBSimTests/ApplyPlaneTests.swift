@@ -11,7 +11,7 @@ struct ApplyPlaneTests {
 
     @Test func createRouteRefusesAPlaneAlreadyOnARoute() throws {
         let (state, _) = try Engine.apply(.createRoute(stops: [newYork, london], planes: [placeholderPlane]),
-                                          to: .newGame(), world: testWorld).get()
+                                          to: withALongRangePlane(), world: testWorld).get()
         let result = Engine.apply(.createRoute(stops: [newYork, gander], planes: [placeholderPlane]),
                                   to: state, world: testWorld)
         #expect(throws: CommandError.planeInUse(placeholderPlane)) { try result.get() }
@@ -19,7 +19,7 @@ struct ApplyPlaneTests {
 
     @Test func aSecondRouteCanBeOpenedWithoutAPlane() throws {
         let (first, _) = try Engine.apply(.createRoute(stops: [newYork, london], planes: [placeholderPlane]),
-                                          to: .newGame(), world: testWorld).get()
+                                          to: withALongRangePlane(), world: testWorld).get()
         let (second, _) = try Engine.apply(.createRoute(stops: [newYork, gander], planes: []),
                                            to: first, world: testWorld).get()
         #expect(second.routes.count == 2)

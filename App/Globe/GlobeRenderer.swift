@@ -35,7 +35,20 @@ struct GlobeScene: Equatable, Sendable {
     var shapedRings: [[Vector3]] = []
     var dots: [Dot] = []
     var planes: [Vector3] = []
+    /// The line being planned.
+    var pen: [Vector3] = []
+    /// The parts of it the band breaks.
+    var broken: [[Vector3]] = []
+    /// A ring round the airport the pen holds on to.
+    var snap: Vector3?
+    /// The airport a line may be drawn from, ringed at the size of its touch target.
+    var handle: Vector3?
+    /// A route just opened, drawn as ink this far over its pen line.
+    var settling: [Vector3] = []
+    var inked = 1.0
     var labels: [Label] = []
+    /// Words on the pen line, in the pen's red on a white backing.
+    var captions: [Label] = []
 }
 
 /// Draws a scene as seen by `camera`. Canvas first; Metal is gate G0's fallback.

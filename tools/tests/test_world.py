@@ -43,8 +43,8 @@ def km(a, b):
 
 # The built file.
 
-def test_there_are_60_airports():
-    assert len(load()) == 60
+def test_there_are_61_airports():
+    assert len(load()) == 61
 
 
 # The North Atlantic list of S0.3, as decided. Other regions arrive at S3.1.
@@ -55,8 +55,9 @@ KHOU KMSP MYNN MUHA TJSJ EIDW ENFB ESSB EFHK LSZH LOWW LIML LKPR EPWA GMMN GCLP 
 """.split()
 
 
-def test_the_airports_are_the_60_of_the_north_atlantic_list():
-    assert sorted(airport["id"] for airport in load()) == sorted(NORTH_ATLANTIC)
+def test_the_airports_are_the_north_atlantic_list_and_sydney():
+    # Sydney came early, for S1.5's route to the far side of the globe.
+    assert sorted(airport["id"] for airport in load()) == sorted(NORTH_ATLANTIC + ["YSSY"])
 
 
 def test_every_airport_has_every_field():
@@ -118,10 +119,10 @@ def test_every_position_and_elevation_is_its_ourairports_record():
         assert airport["elevationFt"] == int(record["elevation_ft"])
 
 
-def test_all_60_rows_are_airport_records_but_the_one_with_allow_type():
+def test_all_61_rows_are_airport_records_but_the_one_with_allow_type():
     records = source_records()
     rows = curated_rows()
-    assert len(rows) == 60
+    assert len(rows) == 61
     for row in rows:
         kind = records[row["ourairports"] or row["id"]]["type"]
         assert kind in AIRPORT_TYPES or kind == row["allow_type"], row["id"]

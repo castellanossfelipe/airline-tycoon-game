@@ -1,41 +1,57 @@
 # Span
 
-**A light, beautiful airline tycoon on the real globe. Your planes are never quite long-legged enough. Fix that.**
+A light airline tycoon set across six of aviation's most important eras. Build an airline on a real globe. Customize your aircraft to reach the next destination.
 
-Customize era-accurate aircraft (wings, engines, tanks, cabins) to reach the places just out of range. Six eras of aviation history are planned, from 1919 to today, starting with **Era 3 (1946–57)**: the post-war years when airliners learned to cross oceans.
+The game starts in **Era 3 (1946–57)**, the years when commercial aviation began expanding across oceans. Six eras are planned, covering the history of aviation from 1919 to today.
 
-- **The globe is the interface.** One card at a time, three taps, one hand.
-- **Real geography stays real.** Great circles, headwinds, runways and open ocean decide what's possible.
-- **Skill matters.** Growth brings new decisions, never chores.
-- **No energy meters, no paid skips, no penalty for being away.** Your airline keeps flying while you're gone.
-- **Nothing you build is ever destroyed.** And no combat: war years are skipped.
+- **A real globe:** Explore routes and airports on an interactive 3D globe.
+- **Aircraft customization:** Modify wings, engines, fuel capacity, and cabins to suit different routes.
+- **Real-world constraints:** Distance, weather, runway length, and geography all affect flight planning.
+- **Steady progression:** Expand your airline and unlock new aircraft and customization options without having to manage endless chores.
+- **A relaxed experience:** No energy systems, paid skips, or penalties for taking time away. Flights continue while you're offline.
+- **A focus on aviation:** No combat or destruction of aircraft and infrastructure.
 
 ## Status
 
-Early development: Milestone 0 (foundations and the globe spike). Not playable yet.
+Early development. Currently working on Milestone 1, the range puzzle over the North Atlantic, in grey-box art. You can design and buy planes, draw routes on the globe and open the ones they can fly. Earnings are still a placeholder, and it is not yet a complete game.
 
 [![core](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml) [![app](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml)
 
 ## How it's built
 
-- **Swift 6 and SwiftUI** for the iPhone app, a thin shell over a pure, deterministic Swift package (`JBCore`): no clock, no randomness, no I/O inside the simulation, so time away gives exactly the same result as watching.
-- **Tests first.** Every rule is proven by a test before it's coded, and expected numbers come from a Python reference model.
-- **Content is data.** Airports, planes, parts and events are JSON built by Python scripts.
-- Design and plans live in [`docs/`](docs/).
+- **Swift 6 and SwiftUI:** The iPhone app uses SwiftUI, with the game simulation running separately in a Swift package called `JBCore`.
+- **Deterministic simulation:** The core has no dependency on clocks, randomness, or external I/O. Given the same inputs, it always produces the same results, including when calculating progress made while the player is away.
+- **Testing:** Core mechanics are covered by automated tests, with a Python reference model used to check expected results.
+- **Data-driven content:** Airports, aircraft, parts, and events are stored as JSON and generated using Python scripts.
+- **Documentation:** Design notes and development plans are in [`docs/`](docs/).
 
 ## Run it
 
-You need a recent Xcode with the iOS 18+ SDK.
+You'll need a recent version of Xcode with the iOS 18+ SDK.
 
-```
+```bash
 git clone https://github.com/castellanossfelipe/airline-tycoon-game.git
 open airline-tycoon-game/JustBeyond.xcodeproj
 ```
 
-Pick an iPhone simulator and press Run. To run on your own iPhone, sign in to Xcode with any Apple Account and pick your Personal Team under Signing; free builds expire after 7 days, so rebuild to keep playing (reinstalling keeps your save; deleting the app doesn't).
+Select an iPhone simulator and press Run.
 
-Core tests: `swift test --package-path Packages/JBCore`. Everything before a push: `scripts/check.sh`.
+To install on a physical iPhone, sign in to Xcode with an Apple Account and select your Personal Team under Signing. Free developer builds expire after 7 days and need to be rebuilt. Reinstalling the app preserves your save; deleting it does not.
+
+Run the core tests:
+
+```bash
+swift test --package-path Packages/JBCore
+```
+
+Run the full project checks:
+
+```bash
+scripts/check.sh
+```
 
 ## License
 
-Source-available, not open source. Licensed under the [PolyForm Strict License 1.0.0](LICENSE): you may read, run and study the code for noncommercial purposes, but you may not redistribute it or make derivative works. Copyright © 2026 Felipe Castellanos Suárez.
+Source-available, not open source. Licensed under the [PolyForm Strict License 1.0.0](LICENSE). You may read, run, and study the code for noncommercial purposes, but redistribution and derivative works are not permitted.
+
+Copyright © 2026 Felipe Castellanos Suárez.

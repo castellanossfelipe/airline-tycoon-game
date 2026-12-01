@@ -240,7 +240,8 @@ struct WorkshopCard: View {
         case .nameTaken: "You already have a design with that name."
         case .unknownOption, .notAvailable, .unknownDesign: "That design is not offered."
         case .insufficientCash: "Not enough cash."
-        case .unknownAirport, .repeatedCity, .tooFewStops, .tooManyStops, .unknownPlane, .planeInUse:
+        case .unknownAirport, .repeatedCity, .tooFewStops, .tooManyStops, .unknownPlane, .planeInUse,
+             .routeExists, .cannotFly:
             "That can't be done."
         }
     }

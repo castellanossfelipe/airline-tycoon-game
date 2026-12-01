@@ -5,7 +5,7 @@ import JBWorld
 
 @Test func decodesTheBuiltAirportsIntoTypedAirports() throws {
     let airports = try AirportsFile.decode(builtWorldFile("airports.json"))
-    #expect(airports.count == 60)
+    #expect(airports.count == 61)
     let gander = try #require(airports.first { $0.id == AirportID("CYQX") })
     #expect(gander.city == "Gander")
     #expect(gander.name == "Gander")
@@ -14,6 +14,14 @@ import JBWorld
     #expect(abs(gander.latDeg - 48.94) < 0.1)
     #expect(abs(gander.lonDeg - -54.57) < 0.1)
     #expect(gander.elevationFt == 496)
+}
+
+@Test func sydneyIsInTheBuiltAirports() throws {
+    let airports = try AirportsFile.decode(builtWorldFile("airports.json"))
+    let sydney = try #require(airports.first { $0.id == AirportID("YSSY") })
+    #expect(sydney.city == "Sydney")
+    #expect(abs(sydney.latDeg - -33.95) < 0.1)
+    #expect(abs(sydney.lonDeg - 151.18) < 0.1)
 }
 
 private var complete: [String: Any] { [
@@ -48,7 +56,7 @@ func nullRequiredFieldIsNamedInTheError(field: String) throws {
 
 @Test func everyBuiltAirportHasThePlaceholderRunwayAndIsNotHot() throws {
     let airports = try AirportsFile.decode(builtWorldFile("airports.json"))
-    #expect(airports.count == 60)
+    #expect(airports.count == 61)
     let others = airports.filter { $0.baseRunwayM != 2_000 || $0.hot }.map(\.id.code)
     #expect(others.isEmpty)
 }

@@ -95,7 +95,7 @@ private func goldenRingDistanceMatchesTheReference(ring: GoldenWinds.Ring) throw
 @Test func onTheRealWindEachRingDistanceIsWhereTheRangeRunsOut() throws {
     let wind = try builtWind()
     let airports = try builtAirports()
-    #expect(airports.count == 60)
+    #expect(airports.count == 61)
     var misses: [String] = []
     for airport in airports {
         let distances = RangeRing.windDistancesKm(

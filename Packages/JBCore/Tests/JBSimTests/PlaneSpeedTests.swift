@@ -26,7 +26,9 @@ private func flying(_ bought: Design?) throws -> (GameState, Route) {
         state = try Engine.apply(.buyPlane(DesignID("design-1"), name: ""), to: state, world: world).get().0
         plane = PlaneID("plane-2")
     }
-    state = try Engine.apply(.createRoute(stops: [west, east], planes: [plane]), to: state, world: world).get().0
+    // Straight into the state: a Dakota cannot fly 2,700 km, so `apply` would refuse it.
+    let id = RouteID("route-1")
+    state.routes[id] = Route(id: id, stops: [west, east], planes: [plane], openedAt: state.simTime)
     return (state, try #require(state.routes.values.first))
 }
 

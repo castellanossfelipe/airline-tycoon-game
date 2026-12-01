@@ -3,7 +3,7 @@ import JBRules
 import JBWorld
 
 /// Systems Detail 5.2. [tune]
-private enum RouteTiming {
+enum RouteTiming {
     /// Taxi, climb and approach, on top of the time in the air.
     static let extraBlockFh = 0.3
     static let groundFh = 0.5

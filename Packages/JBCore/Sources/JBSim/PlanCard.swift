@@ -199,6 +199,31 @@ extension PlanCard {
     /// or the plane cannot be previewed.
     public static func fingerChip(stops: [AirportID], at index: Int, plane: PlaneID, in state: GameState,
                                   world: World, maxStops: Int = 6) -> String? {
-        nil
+        guard stops.indices.contains(index), let city = world.airport(stops[index])?.city else { return nil }
+        switch Engine.preview(.createRoute(stops: stops, planes: [plane]), on: state, world: world,
+                              maxStops: maxStops) {
+        case let .route(route):
+            guard route.legs.count == stops.count - 1 else { return nil }
+            // The legs either side of the city, and the cities at their ends.
+            let touching = [index - 1, index].filter { route.legs.indices.contains($0) }.map { route.legs[$0] }
+            let near = stops[max(0, index - 1)...min(stops.count - 1, index + 1)]
+            let directions = touching.flatMap { [$0.out, $0.back] }
+            switch route.reason {
+            case let .runway(airport) where near.contains(airport):
+                return "\(city) · Runway too short"
+            case .range where directions.contains { ($0.spareKm ?? 0) < 0 }:
+                let gap = directions.compactMap { $0.spareKm.map { -$0 } }.max() ?? 0
+                return "\(city) · \(Self.gap(gap)) km out of range"
+            case let .band(minutes) where touching.contains { !$0.bandStretches.isEmpty }:
+                return "\(city) · Too far from land (\(Self.minutesFromLand(bandMinutes: minutes)))"
+            default:
+                let smallest = directions.compactMap(\.spareKm).min()
+                return "\(city) · In reach · \(Self.spare(smallest)) spare"
+            }
+        case .refused(.routeExists):
+            return "\(city) · Already flying"
+        case .refused, .notPreviewed:
+            return nil
+        }
     }
 }

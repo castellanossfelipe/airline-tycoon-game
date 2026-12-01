@@ -146,3 +146,28 @@ extension RouteDrawing {
         }
     }
 }
+
+extension RouteDrawing {
+    /// Every handle of a drawn line on the screen, worked out once for the renderer and for the touch.
+    public struct Handles: Equatable, Sendable {
+        /// Each stop of the line; nil on the far side.
+        public var stops: [ScreenPoint?]
+        /// The end bar's middle, or nil if it is not offered.
+        public var endBar: ScreenPoint?
+        /// The way the last leg is heading at the tip, a unit vector.
+        public var endBarDirection: ScreenPoint?
+        /// Each leg, as `legSamples + 1` points.
+        public var legs: [[ScreenPoint?]]
+
+        /// What a touch takes hold of, or nil to turn the globe.
+        public func target(at touch: ScreenPoint) -> Target? {
+            RouteDrawing.target(at: touch, stops: stops, endBar: endBar, legs: legs)
+        }
+    }
+
+    /// The handles of a line through `places`. `card` is where the route card covers the screen.
+    public static func handles(of places: [LatLon], camera: GlobeCamera, viewport: GlobeViewport,
+                               card: ScreenRect?, maxStops: Int) -> Handles {
+        Handles(stops: [], endBar: nil, endBarDirection: nil, legs: [])
+    }
+}

@@ -153,3 +153,36 @@ func aTouchOnNoTargetTurnsTheGlobe(touch: ScreenPoint) {
     #expect(line.first.flatMap { $0 } != nil && line.last.flatMap { $0 } == nil)
     #expect(line.contains { $0 == nil })
 }
+
+// MARK: - The handles of a line on the screen
+
+private let handlePlaces = [LatLon(latDeg: 0, lonDeg: -20), LatLon(latDeg: 0, lonDeg: 0)]
+
+private func handles(card: ScreenRect? = nil, maxStops: Int = 6) -> Drawing.Handles {
+    Drawing.handles(of: handlePlaces, camera: flatCamera, viewport: flatViewport, card: card, maxStops: maxStops)
+}
+
+@Test func theHandlesOfALineAreItsStopsLegsAndEndBarOnTheScreen() throws {
+    let h = handles()
+    #expect(h.stops == handlePlaces.map { flatCamera.screenPoint(of: $0, in: flatViewport) })
+    #expect(h.legs.map(\.count) == [Drawing.legSamples + 1])
+    let tip = try #require(h.stops.last.flatMap { $0 })
+    let bar = try #require(h.endBar)
+    #expect(abs(bar.x - (tip.x + 44)) < 1e-6 && abs(bar.y - tip.y) < 1e-6)
+    #expect(h.endBarDirection == ScreenPoint(x: 1, y: 0))
+    #expect(h.target(at: tip) == .stop(1))
+    #expect(h.target(at: bar) == .endBar)
+    #expect(h.target(at: try #require(h.stops.first.flatMap { $0 })) == nil)
+}
+
+@Test func theHandlesHaveNoEndBarAtMaxStopsOrWhenNoSpotIsFree() {
+    #expect(handles(maxStops: 2).endBar == nil)
+    #expect(handles(card: ScreenRect(x: 0, y: 0, width: 390, height: 844)).endBar == nil)
+}
+
+@Test func theEndBarAvoidsTheCardRect() throws {
+    let tip = try #require(flatCamera.screenPoint(of: handlePlaces[1], in: flatViewport))
+    let card = ScreenRect(x: tip.x + 20, y: tip.y - 10, width: 100, height: 20)
+    let bar = try #require(handles(card: card).endBar)
+    #expect(!card.contains(bar))
+}

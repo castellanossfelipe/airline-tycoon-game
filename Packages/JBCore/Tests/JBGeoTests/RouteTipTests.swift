@@ -43,3 +43,36 @@ func grabbingTheTipRefusesBeyondTheRadius(touch: ScreenPoint) throws {
 @Test func grabbingTheTipRefusesWhenTheTipIsTheStart() throws {
     #expect(grab(at(0), tip: "A", among: try ends()) == nil)
 }
+
+@Test func grabbingTheTipRefusesWhenTheTipIsOnTheFarSide() throws {
+    let behind = [try airport("A", 0), PickCandidate(id: "B", place: LatLon(latDeg: 0, lonDeg: 180), weight: 1)]
+    #expect(grab(at(0), among: behind) == nil)
+}
+
+/// The line after the finger has been at each of these places in turn, the tip grabbed at its dot.
+private func steered(_ fingers: [ScreenPoint], among candidates: [PickCandidate<String>]) throws
+    -> RouteDrawing<String> {
+    fingers.reduce(try #require(grab(at(100), among: candidates))) { line, finger in
+        line.steer(to: finger, among: candidates, camera: camera, viewport: viewport)
+    }
+}
+
+@Test func liftingAGrabbedTipWithoutMovingGivesTheSamePlan() throws {
+    #expect(try steered([], among: try ends()).lift() == RouteDrawing.Plan(from: "A", to: "B"))
+}
+
+@Test func steeringAGrabbedTipOntoAnotherAirportReaims() throws {
+    let candidates = try ends() + [try airport("C", 0, 120)]
+    #expect(try steered([at(0, 120)], among: candidates).lift() == RouteDrawing.Plan(from: "A", to: "C"))
+}
+
+@Test func steeringAGrabbedTipBackToTheStartCancels() throws {
+    #expect(try steered([at(8)], among: try ends()).lift() == nil)
+}
+
+/// The finger goes from B onto C, that many points further on.
+@Test(arguments: [(105.0, "B"), (107.0, "C")])
+func aGrabbedTipHoldsUntilAnotherIsSixPointsCloser(other: Double, snap: String) throws {
+    let candidates = try ends() + [try airport("C", other)]
+    #expect(try steered([at(other)], among: candidates).snap == snap)
+}

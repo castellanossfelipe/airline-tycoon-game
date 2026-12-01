@@ -24,6 +24,8 @@ struct ContentView: View {
     @State private var penStretches: [[BandStretch]] = []
     @State private var planCard: PlanCard?
     @State private var penCaption: PenCaption?
+    /// What floats above the finger while a handle is dragged: the city it holds and the worst touching leg.
+    @State private var snapChip: String?
     /// The airports the last line could have meant: the one it snapped, then those also there.
     @State private var meant: [AirportID] = []
     @State private var planningRingKm: [Double] = []
@@ -148,12 +150,14 @@ struct ContentView: View {
         var plane: PlaneID?
         var routes: Int
         var idle: Int
+        var snapIndex: Int?
     }
 
     private var penKey: PenKey {
         PenKey(stops: lineStops,
                plane: store.state.flatMap { store.planning.plane(in: $0) },
-               routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0)
+               routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0,
+               snapIndex: motion.drawing?.drawn.snapIndex)
     }
 
     /// The stops of the line shown: the one being drawn, with the snap as its last, or else the card's.
@@ -165,7 +169,7 @@ struct ContentView: View {
     private var fingerChip: String? {
         guard let drawing = motion.drawing else { return nil }
         if drawing.refused != nil { return PlanCard.limitChip(maxStops: drawing.maxStops) }
-        return drawing.snap == nil ? nil : planCard?.chip
+        return drawing.snap == nil ? nil : snapChip
     }
 
     /// The route card on screen: none while a line is being drawn.
@@ -194,6 +198,7 @@ struct ContentView: View {
         penStretches = []
         planCard = nil
         penCaption = nil
+        snapChip = nil
         let stops = lineStops
         guard let state = store.state, stops.count >= 2, let from = stops.first, let to = stops.last,
               let plane = store.planning.plane(in: state)
@@ -208,6 +213,10 @@ struct ContentView: View {
             }
         }
         planCard = PlanCard(stops: stops, plane: plane, in: state, world: store.world, maxStops: store.maxStops)
+        if let index = motion.drawing?.drawn.snapIndex {
+            snapChip = PlanCard.fingerChip(stops: stops, at: index, plane: plane, in: state, world: store.world,
+                                           maxStops: store.maxStops)
+        }
     }
 
     /// The ring shows while a line is being drawn and while its card is up.

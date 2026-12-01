@@ -2,9 +2,6 @@ import Foundation
 import JBGeo
 import JBWorld
 import Observation
-#if DEBUG
-import OSLog
-#endif
 
 /// What last zoomed the globe, for the frame-stats overlay.
 struct LastZoom: Equatable {
@@ -109,9 +106,6 @@ final class GlobeMotion {
     }
 
     func secondFingerLanded() {
-        #if DEBUG
-        if drawing != nil { Self.log.notice("drag: pen given up, a second finger landed") }
-        #endif
         hadTwoFingers = true
         // A second finger gives up the line.
         stopDrawing()
@@ -130,9 +124,6 @@ final class GlobeMotion {
         } else {
             nil
         }
-        #if DEBUG
-        logDrag(fingers: fingers, draw: draw, drew: line != nil, in: viewport)
-        #endif
         if let line, let draw {
             drawing = line
             candidates = draw.candidates
@@ -170,15 +161,6 @@ final class GlobeMotion {
     func dragEnded(time: Double, reduceMotion: Bool, in viewport: GlobeViewport) -> LiftedPlan? {
         if let line = drawing {
             let alsoHere = line.alternatives(at: line.finger, among: candidates, camera: camera, viewport: viewport)
-            #if DEBUG
-            let snap = line.snap?.code ?? "none"
-            let others = alsoHere.map(\.code).joined(separator: " ")
-            let zoom = String(format: "%.1f", camera.zoom)
-            Self.log.notice("""
-                lift: snap \(snap, privacy: .public), also here [\(others, privacy: .public)], \
-                zoom \(zoom, privacy: .public)
-                """)
-            #endif
             stopDrawing()
             return line.lift().map { LiftedPlan(plan: $0, alsoHere: alsoHere) }
         }
@@ -249,35 +231,6 @@ final class GlobeMotion {
             settling = ink.progress >= 1 ? nil : ink
         }
     }
-
-    #if DEBUG
-    @ObservationIgnored private static let log = Logger(subsystem: "JustBeyond", category: "Drag")
-
-    /// Why a drag drew or turned the globe, for the phone check.
-    private func logDrag(fingers: Int, draw: DrawRequest?, drew: Bool, in viewport: GlobeViewport) {
-        var distance = "-"
-        if let landed, let draw, let place = draw.candidates.first(where: { $0.id == draw.selected })?.place,
-           let dot = camera.screenPoint(of: place, in: viewport) {
-            distance = String(format: "%.1f", hypot(landed.x - dot.x, landed.y - dot.y))
-        }
-        let outcome = if drew {
-            "pen"
-        } else if landed == nil {
-            "globe: noLanded"
-        } else if fingers > 1 || hadTwoFingers {
-            "globe: twoFingers"
-        } else if draw == nil {
-            "globe: noDrawable"
-        } else {
-            "globe: outsideRadius"
-        }
-        let two = hadTwoFingers
-        Self.log.notice("""
-            drag: \(distance, privacy: .public) pt from the dot, fingers \(fingers), \
-            hadTwoFingers \(two), \(outcome, privacy: .public)
-            """)
-    }
-    #endif
 
     private func movePen(to finger: ScreenPoint, in viewport: GlobeViewport) {
         guard let line = drawing else { return }

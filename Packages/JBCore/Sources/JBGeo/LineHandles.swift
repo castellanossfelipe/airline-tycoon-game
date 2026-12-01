@@ -13,6 +13,10 @@ public struct ScreenRect: Codable, Equatable, Sendable {
         self.width = width
         self.height = height
     }
+
+    public func contains(_ point: ScreenPoint) -> Bool {
+        point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height
+    }
 }
 
 /// The round face of the globe on the screen.
@@ -34,7 +38,20 @@ extension RouteDrawing {
         guard stopCount < maxStops else { return nil }
         let length = hypot(direction.x, direction.y)
         guard length > 0 else { return nil }
-        return ScreenPoint(x: tip.x + direction.x / length * endBarOffsetPt,
-                           y: tip.y + direction.y / length * endBarOffsetPt)
+        let unit = ScreenPoint(x: direction.x / length, y: direction.y / length)
+        let edge = ScreenRect(x: screen.x + endBarOffsetPt, y: screen.y + endBarOffsetPt,
+                              width: screen.width - 2 * endBarOffsetPt, height: screen.height - 2 * endBarOffsetPt)
+        // Straight on first, then 45° at a time, clockwise on screen before anticlockwise.
+        for turns in [0, 1, -1, 2, -2, 3, -3, 4] {
+            let angle = Double(turns) * .pi / 4
+            let spot = ScreenPoint(
+                x: tip.x + (unit.x * cos(angle) - unit.y * sin(angle)) * endBarOffsetPt,
+                y: tip.y + (unit.x * sin(angle) + unit.y * cos(angle)) * endBarOffsetPt)
+            if hypot(spot.x - disc.centre.x, spot.y - disc.centre.y) <= disc.radius,
+               edge.contains(spot), !(card?.contains(spot) ?? false) {
+                return spot
+            }
+        }
+        return nil
     }
 }

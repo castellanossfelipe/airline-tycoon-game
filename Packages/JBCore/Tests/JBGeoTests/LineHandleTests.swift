@@ -11,7 +11,7 @@ private let disc = ScreenDisc(centre: ScreenPoint(x: 195, y: 422), radius: 187)
 
 private func point(_ x: Double, _ y: Double) -> ScreenPoint { ScreenPoint(x: x, y: y) }
 
-private func endBar(tip: ScreenPoint, direction: ScreenPoint, card: ScreenRect? = nil, stopCount: Int = 2,
+private func endBar(tip: ScreenPoint, direction: ScreenPoint?, card: ScreenRect? = nil, stopCount: Int = 2,
                     maxStops: Int = 6) -> ScreenPoint? {
     Drawing.endBar(tip: tip, direction: direction, disc: disc, card: card, screen: screen,
                    stopCount: stopCount, maxStops: maxStops)
@@ -31,25 +31,39 @@ func theEndBarIsNotOfferedAtMaxStops(stopCount: Int, maxStops: Int) {
     #expect(endBar(tip: point(195, 422), direction: point(1, 0), stopCount: 5, maxStops: 6) != nil)
 }
 
-private let diag = 44 * 0.5.squareRoot()
-
-/// A spot is free if it is on the globe, 44 pt in from the screen edge and not under the card. From the
-/// straight spot the bar turns 45° at a time, alternating clockwise (on screen) and anticlockwise:
-/// 0, +45, -45, +90, -90, +135, -135, 180.
+/// A spot is free if it is on the globe, 44 pt in from the screen edge and not under the card. The stub
+/// goes straight on along the tangent if its end is free; if not, it points from the tip toward the
+/// screen middle (195, 422), pulled in 2 pt at a time to no less than 34 pt while it is not free.
 @Test(arguments: [
-    // Near the top of the globe, heading north: straight, and both 45° spots, are off the globe; east is on it.
-    (point(195, 262), point(0, -1), nil as ScreenRect?, point(239, 262)),
-    // A card over the straight spot only: the clockwise 45° spot is free.
-    (point(195, 422), point(1, 0), ScreenRect(x: 220, y: 400, width: 60, height: 44), point(195 + diag, 422 + diag)),
-    // The card covers that one too: the anticlockwise 45° spot is next.
-    (point(195, 422), point(1, 0), ScreenRect(x: 220, y: 400, width: 60, height: 80), point(195 + diag, 422 - diag)),
-    // 60 pt from the right edge: the straight spot and both 45° spots are within 44 pt of it; south is not.
-    (point(330, 422), point(1, 0), nil as ScreenRect?, point(330, 466)),
+    // Near the top of the globe, heading north: the straight end is off the globe; the middle is south.
+    (point(195, 262), point(0, -1), nil as ScreenRect?, point(195, 306)),
+    // A card over the straight end only.
+    (point(250, 422), point(1, 0), ScreenRect(x: 280, y: 400, width: 60, height: 44), point(206, 422)),
+    // 60 pt from the right edge: the straight end is within 44 pt of it.
+    (point(330, 422), point(1, 0), nil as ScreenRect?, point(286, 422)),
+    // As that, with a card over the full-length end toward the middle: pulled in, 2 pt at a time, to 40 pt.
+    (point(330, 422), point(1, 0), ScreenRect(x: 270, y: 400, width: 19, height: 44), point(290, 422)),
 ])
-func theEndBarTurnsToTheFirstFreeSpotOffTheGlobeUnderTheCardOrAtTheEdge(
+func theEndBarPointsTowardTheScreenMiddleWhenStraightOnIsNotFree(
     tip: ScreenPoint, direction: ScreenPoint, card: ScreenRect?, expected: ScreenPoint) throws {
     let bar = try #require(endBar(tip: tip, direction: direction, card: card))
     #expect(abs(bar.x - expected.x) < 1e-9 && abs(bar.y - expected.y) < 1e-9)
+}
+
+@Test func theEndBarIsNilWhenTheWayToTheMiddleIsBlockedToo() {
+    // A card over everything within 34 pt of the tip, and the straight end blocked.
+    let card = ScreenRect(x: 150, y: 380, width: 170, height: 90)
+    #expect(endBar(tip: point(250, 422), direction: point(1, 0), card: card) == nil)
+}
+
+@Test func theEndBarIsNilForATipAtTheMiddleWhoseStraightEndIsBlocked() {
+    let card = ScreenRect(x: 220, y: 400, width: 60, height: 44)
+    #expect(endBar(tip: point(195, 422), direction: point(1, 0), card: card) == nil)
+}
+
+@Test func theEndBarPointsTowardTheMiddleWhenNoTangentIsKnown() throws {
+    let bar = try #require(endBar(tip: point(250, 422), direction: nil))
+    #expect(abs(bar.x - 206) < 1e-9 && abs(bar.y - 422) < 1e-9)
 }
 
 @Test func theEndBarIsNilWhenNoSpotIsFree() {

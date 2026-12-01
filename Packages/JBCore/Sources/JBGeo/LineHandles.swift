@@ -33,9 +33,10 @@ public struct ScreenDisc: Codable, Equatable, Sendable {
 /// Where the handles of a drawn line are and which one a touch takes (Systems Detail 16.3 item 5).
 extension RouteDrawing {
     /// Where the end bar sits, or nil if there is no room or the line holds `maxStops` already.
-    public static func endBar(tip: ScreenPoint, direction: ScreenPoint, disc: ScreenDisc, card: ScreenRect?,
+    public static func endBar(tip: ScreenPoint, direction: ScreenPoint?, disc: ScreenDisc, card: ScreenRect?,
                               screen: ScreenRect, stopCount: Int, maxStops: Int) -> ScreenPoint? {
         guard stopCount < maxStops else { return nil }
+        guard let direction else { return nil }
         let length = hypot(direction.x, direction.y)
         guard length > 0 else { return nil }
         let unit = ScreenPoint(x: direction.x / length, y: direction.y / length)

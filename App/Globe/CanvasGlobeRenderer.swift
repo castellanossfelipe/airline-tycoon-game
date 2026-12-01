@@ -124,24 +124,21 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         spots(dots(.yours), radius: 4, color: theme.arc)
         spots(dots(.selected), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
+
+        /// A ring on the ground round a place, that many points in radius at the middle of the screen,
+        /// so that it foreshortens and goes behind the globe with the land.
+        func groundRing(round place: Vector3, screenPt: Double, color: Color) {
+            let radiusKm = RangeRing.radiusKm(screenPt: screenPt, zoom: camera.zoom, viewport: viewport)
+            context.stroke(path([RangeRing.points(around: LatLon(place), radiusKm: radiusKm)]),
+                           with: .color(color), lineWidth: theme.ringWidth)
+        }
         if let handle = scene.handle {
-            let projected = axes.project(handle)
-            if projected.depth >= 0 {
-                let point = onScreen(projected)
-                // In screen points, as the touch is measured: what is ringed is what can be pressed.
-                let reach = RouteDrawing<AirportID>.thumbStartRadiusPt
-                context.stroke(Path(ellipseIn: CGRect(x: point.x - reach, y: point.y - reach,
-                                                      width: reach * 2, height: reach * 2)),
-                               with: .color(theme.ring.opacity(theme.handleOpacity)), lineWidth: theme.ringWidth)
-            }
+            // The size of the touch target: what is ringed in the middle of the screen can be pressed.
+            groundRing(round: handle, screenPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
+                       color: theme.ring.opacity(theme.handleOpacity))
         }
         if let snap = scene.snap {
-            let projected = axes.project(snap)
-            if projected.depth >= 0 {
-                let point = onScreen(projected)
-                context.stroke(Path(ellipseIn: CGRect(x: point.x - 12, y: point.y - 12, width: 24, height: 24)),
-                               with: .color(theme.ring), lineWidth: theme.ringWidth)
-            }
+            groundRing(round: snap, screenPt: 12, color: theme.ring)
         }
 
         for caption in scene.captions {

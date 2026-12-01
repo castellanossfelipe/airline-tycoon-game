@@ -303,3 +303,17 @@ func aMiddleStopMovesToAnotherCity(line: [String], index: Int, finger: ScreenPoi
 func movingTheTipOfALongLineChangesOnlyTheLastStop(line: [String], finger: ScreenPoint, expected: [String]) throws {
     #expect(try edited(line, .stop(line.count - 1), to: [finger]).lift()?.stops == expected)
 }
+
+/// The line is start, a, b, c at -150, -50, 50, 150. The dragged stop comes out when dropped on either neighbour.
+@Test(arguments: [
+    (3, at(50), ["start", "a", "b"]),
+    (1, at(-150), ["start", "b", "c"]),
+    (1, at(50), ["start", "b", "c"]),
+    (2, at(-50), ["start", "a", "c"]),
+    (2, at(150), ["start", "a", "c"]),
+])
+func aStopDroppedOnItsNeighbourIsRemoved(index: Int, finger: ScreenPoint, expected: [String]) throws {
+    let drawing = try edited(["start", "a", "b", "c"], .stop(index), to: [finger])
+    #expect(drawing.lift()?.stops == expected)
+    #expect(drawing.changesLine)
+}

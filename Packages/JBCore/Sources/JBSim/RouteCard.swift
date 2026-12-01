@@ -44,11 +44,11 @@ public struct RouteCard: Equatable, Sendable {
             // A margin is rounded down and a gap up, so neither reads better than it is. The hair
             // keeps a whole number from slipping to its neighbour.
             spare = margin >= 0 ? "+\(Int(min((margin * 100 + 1e-9).rounded(.down), 1e15)))%"
-                : "−\(grouped((-spareKm - 1e-9).rounded(.up))) km"
+                : "−\(CardFormat.grouped((-spareKm - 1e-9).rounded(.up))) km"
         } else {
             spare = "runway too short"
         }
-        return "\(grouped(direction.distanceKm.rounded())) km · \(spare) · \(time(direction.blockTime))"
+        return "\(CardFormat.grouped(direction.distanceKm.rounded())) km · \(spare) · \(CardFormat.time(direction.blockTime))"
     }
 
     private static func consequence(_ reason: RouteProblem?, world: World) -> String {
@@ -59,27 +59,9 @@ public struct RouteCard: Equatable, Sendable {
         case let .runway(airport):
             return "Runway too short at \(city(airport))"
         case let .range(from, to, gapKm):
-            return "Out of range from \(city(from)) to \(city(to)) by \(grouped((gapKm - 1e-9).rounded(.up))) km"
+            return "Out of range from \(city(from)) to \(city(to)) by \(CardFormat.grouped((gapKm - 1e-9).rounded(.up))) km"
         case let .band(minutes):
-            return "Outside the 60-minute band by \(grouped((minutes - 1e-9).rounded(.up))) min"
+            return "Outside the 60-minute band by \(CardFormat.grouped((minutes - 1e-9).rounded(.up))) min"
         }
-    }
-
-    /// A flight hour read as an hour, to the nearest minute.
-    private static func time(_ blockTime: FlightHours?) -> String {
-        guard let blockTime, blockTime.value.isFinite, blockTime.value < 1e6 else { return "—" }
-        let minutes = Int((blockTime.value * 60).rounded())
-        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
-    }
-
-    /// A whole number with commas between the thousands.
-    private static func grouped(_ value: Double) -> String {
-        var digits = String(Int(min(max(value, 0), 1e15)))
-        var index = digits.count - 3
-        while index > 0 {
-            digits.insert(",", at: digits.index(digits.startIndex, offsetBy: index))
-            index -= 3
-        }
-        return digits
     }
 }

@@ -104,3 +104,8 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 ## S2.8 Edit a route's stops
 
 - Extend a line after lifting (a pause on the tip pins a stop, inside the edit-stops card). In S1.5c a tip grab only re-aims the last stop and never pins.
+
+## G1 hallway test (after S1.5d)
+
+- After the hallway test, one stop list in `RouteDrawing` (delete `pinned` or `base`).
+- With the losing gesture deleted, `init(grabbing:)` goes too: the shell now takes the tip through `init(editing:target:)`. Its tests (`grabbingTheTipOfALongLineSteersOnlyTheLastStop`, `pausingDuringATipGrabPinsNothing`, `liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing`, the `RouteTipTests` ones) say a tip dropped on its neighbour changes nothing, which 16.3 item 5 replaced: it takes the tip out. Ask before removing or changing any, by name.

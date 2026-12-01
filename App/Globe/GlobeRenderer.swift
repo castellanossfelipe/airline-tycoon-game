@@ -47,6 +47,8 @@ struct GlobeScene: Equatable, Sendable {
     var settling: [Vector3] = []
     var inked = 1.0
     var labels: [Label] = []
+    /// Words on the pen line, in the pen's red on a white backing.
+    var captions: [Label] = []
 }
 
 /// Draws a scene as seen by `camera`. Canvas first; Metal is gate G0's fallback.

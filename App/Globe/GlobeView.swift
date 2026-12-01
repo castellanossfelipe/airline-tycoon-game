@@ -16,7 +16,11 @@ struct GlobeView: View {
     var onTap: (ScreenPoint, GlobeViewport) -> Void = { _, _ in }
     /// Where a drag may draw a route from; nil if none may.
     var drawRequest: () -> DrawRequest? = { nil }
-    var onPlan: (RouteDrawing<AirportID>.Plan) -> Void = { _ in }
+    var onPlan: (LiftedPlan) -> Void = { _ in }
+    /// The verdict to float by the drawing finger (Systems Detail 16.3, item 3).
+    var fingerChip: String?
+    /// The screen's top safe area, which the chip keeps clear of.
+    var topInset: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kept in state for the label texts it holds.
     @State private var renderer = CanvasGlobeRenderer()
@@ -37,6 +41,12 @@ struct GlobeView: View {
             .gesture(GlobeTap(motion: motion) { onTap($0, viewport) })
             .gesture(GlobeDoubleTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
             .gesture(GlobeTwoFingerTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
+            .overlay(alignment: .topLeading) {
+                if let fingerChip, let finger = motion.drawing?.finger {
+                    FingerChip(text: fingerChip, finger: CGPoint(x: finger.x, y: finger.y),
+                               width: geometry.size.width, topInset: topInset)
+                }
+            }
         }
         .background(theme.background)
         .ignoresSafeArea()
@@ -50,5 +60,34 @@ struct GlobeView: View {
 
     private func viewport(of size: CGSize) -> GlobeViewport {
         GlobeViewport(width: size.width, height: size.height, globeRadius: renderer.globeRadius(in: size))
+    }
+}
+
+/// A line in a small pill above the finger, or below it near the top. It takes no touches.
+private struct FingerChip: View {
+    let text: String
+    let finger: CGPoint
+    let width: CGFloat
+    let topInset: CGFloat
+    @State private var size = CGSize.zero
+
+    /// How far from the touch the chip floats, since the finger hides what it is on. [tune]
+    private let gap: CGFloat = 64
+
+    var body: some View {
+        let half = size.width / 2 + 8
+        let above = finger.y - gap
+        Text(text)
+            .font(.footnote.monospacedDigit().bold())
+            .foregroundStyle(.black)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.white.opacity(0.95), in: .capsule)
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+            .position(x: min(max(finger.x, half), max(half, width - half)),
+                      y: above < topInset + 24 ? finger.y + gap : above)
+            .allowsHitTesting(false)
     }
 }

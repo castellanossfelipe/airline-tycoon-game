@@ -9,16 +9,31 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         private var theme: String?
         private var texts: [String: GraphicsContext.ResolvedText] = [:]
 
+        private var captions: [String: GraphicsContext.ResolvedText] = [:]
+
         func text(_ string: String, theme: GlobeTheme,
                   in context: GraphicsContext) -> GraphicsContext.ResolvedText {
-            if self.theme != theme.name {
-                self.theme = theme.name
-                texts = [:]
-            }
+            clear(unless: theme)
             if let text = texts[string] { return text }
             let text = context.resolve(Text(string).font(.caption).foregroundStyle(theme.label))
             texts[string] = text
             return text
+        }
+
+        func caption(_ string: String, theme: GlobeTheme,
+                     in context: GraphicsContext) -> GraphicsContext.ResolvedText {
+            clear(unless: theme)
+            if let text = captions[string] { return text }
+            let text = context.resolve(Text(string).font(.caption.bold()).foregroundStyle(theme.arc))
+            captions[string] = text
+            return text
+        }
+
+        private func clear(unless theme: GlobeTheme) {
+            guard self.theme != theme.name else { return }
+            self.theme = theme.name
+            texts = [:]
+            captions = [:]
         }
     }
 
@@ -127,6 +142,19 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                 context.stroke(Path(ellipseIn: CGRect(x: point.x - 12, y: point.y - 12, width: 24, height: 24)),
                                with: .color(theme.ring), lineWidth: theme.ringWidth)
             }
+        }
+
+        for caption in scene.captions {
+            let projected = axes.project(caption.position)
+            guard projected.depth > 0 else { continue }
+            let point = onScreen(projected)
+            let words = labelCache.caption(caption.text, theme: theme, in: context)
+            let measured = words.measure(in: size)
+            let backing = CGRect(x: point.x - measured.width / 2 - 6, y: point.y - measured.height / 2 - 3,
+                                 width: measured.width + 12, height: measured.height + 6)
+            context.fill(Path(roundedRect: backing, cornerRadius: backing.height / 2),
+                         with: .color(.white.opacity(0.95)))
+            context.draw(words, at: point)
         }
 
         // Labels: those on the near side and on the screen. No collision layout; that is S1.6.

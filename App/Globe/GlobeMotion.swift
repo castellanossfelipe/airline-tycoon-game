@@ -31,6 +31,12 @@ struct DrawRequest {
     var candidates: [PickCandidate<AirportID>]
 }
 
+/// A line lifted on an airport, and the others the finger may have meant.
+struct LiftedPlan {
+    var plan: RouteDrawing<AirportID>.Plan
+    var alsoHere: [AirportID]
+}
+
 /// A route just opened, on its way from pen to ink.
 struct Settling: Equatable {
     var from: AirportID
@@ -161,11 +167,11 @@ final class GlobeMotion {
     }
 
     /// The plan, if a line was lifted on an airport.
-    func dragEnded(time: Double, reduceMotion: Bool,
-                   in viewport: GlobeViewport) -> RouteDrawing<AirportID>.Plan? {
+    func dragEnded(time: Double, reduceMotion: Bool, in viewport: GlobeViewport) -> LiftedPlan? {
         if let line = drawing {
+            let alsoHere = line.alternatives(at: line.finger, among: candidates, camera: camera, viewport: viewport)
             stopDrawing()
-            return line.lift()
+            return line.lift().map { LiftedPlan(plan: $0, alsoHere: alsoHere) }
         }
         grabbed = nil
         record(time)
@@ -265,9 +271,8 @@ final class GlobeMotion {
     #endif
 
     private func movePen(to finger: ScreenPoint, in viewport: GlobeViewport) {
-        guard var line = drawing else { return }
-        _ = line.move(to: finger, among: candidates, camera: camera, viewport: viewport)
-        drawing = line
+        guard let line = drawing else { return }
+        drawing = line.steer(to: finger, among: candidates, camera: camera, viewport: viewport)
         penPlace = camera.nearestPlace(to: finger, in: viewport)
         let turning = EdgeTurn.degreesPerSecond(finger: finger, zoom: camera.zoom, viewport: viewport) > 0
         if turning, !edgeTurning { lastFrame = .now }

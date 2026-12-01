@@ -139,7 +139,7 @@ struct GlobeDrag: UIGestureRecognizerRepresentable {
     let reduceMotion: Bool
     /// What a drag could draw from, asked as each drag begins.
     let drawRequest: () -> DrawRequest?
-    let onPlan: (RouteDrawing<AirportID>.Plan) -> Void
+    let onPlan: (LiftedPlan) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures {
         SimultaneousGestures()

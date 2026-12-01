@@ -104,6 +104,7 @@ private func skymasterReachKm(tailwindKmh: Double) -> Double { 3_400 * (360 + ta
     let newYork = try screen("KLGA"), gander = try screen("CYQX"), shannon = try screen("EINN")
     var drawing = try #require(RouteDrawing(touch: newYork, selected: "KLGA", among: among,
                                             camera: camera, viewport: viewport))
+    drawing.pinsOnPause = true  // The #50 dwell golden runs under `-lineGesture dwell` (S1.5d).
     drawing = drawing.steer(to: gander, among: among, camera: camera, viewport: viewport)
     #expect(drawing.hold(for: RouteDrawing<String>.dwellSeconds) == .pinned("CYQX"))
     drawing = drawing.steer(to: shannon, among: among, camera: camera, viewport: viewport)
@@ -127,6 +128,62 @@ private func skymasterReachKm(tailwindKmh: Double) -> Double { 3_400 * (360 + ta
     #expect(one.out.works && one.back.works && two.out.works)
     #expect(!two.back.works)
     #expect(!result.works)
+}
+
+/// S1.5d: the line is built two ways, which must agree: draw New York–Gander and pull the end bar to
+/// Shannon; or draw New York–Shannon and drop its leg on Gander. Same stops, same hand-worked legs.
+@Test func newYorkGanderShannonByEndBarAndByLegGiveTheSameRoute() throws {
+    let world = try World(airports: AirportsFile.decode(builtFile("airports.json")),
+                          planes: PlanesFile.decode(builtFile("planes_era3.json")))
+    let viewport = GlobeViewport(width: 390, height: 844, globeRadius: 187)
+    let camera = GlobeCamera(centre: LatLon(latDeg: 50, lonDeg: -40))
+    let codes = ["KLGA", "CYQX", "EINN"]
+    var among: [PickCandidate<String>] = []
+    for code in codes {
+        let airport = try #require(world.airport(AirportID(code)))
+        among.append(PickCandidate(id: code, place: airport.place, weight: 1))
+    }
+    func screen(_ code: String) throws -> ScreenPoint {
+        let candidate = try #require(among.first { $0.id == code })
+        return try #require(camera.screenPoint(of: candidate.place, in: viewport))
+    }
+    func steer(_ drawing: RouteDrawing<String>, to code: String) throws -> RouteDrawing<String> {
+        drawing.steer(to: try screen(code), among: among, camera: camera, viewport: viewport)
+    }
+    // By the end bar: New York to Gander, then the bar to Shannon.
+    var first = try #require(RouteDrawing(touch: screen("KLGA"), selected: "KLGA", among: among,
+                                          camera: camera, viewport: viewport))
+    first = try steer(first, to: "CYQX")
+    let twoStops = try #require(first.lift()).stops
+    #expect(twoStops == ["KLGA", "CYQX"])
+    var byBar = try #require(RouteDrawing(editing: twoStops, target: .endBar, touch: screen("CYQX")))
+    byBar = try steer(byBar, to: "EINN")
+    // By a leg: New York to Shannon, then the leg onto Gander.
+    var second = try #require(RouteDrawing(touch: screen("KLGA"), selected: "KLGA", among: among,
+                                           camera: camera, viewport: viewport))
+    second = try steer(second, to: "EINN")
+    let direct = try #require(second.lift()).stops
+    #expect(direct == ["KLGA", "EINN"])
+    var byLeg = try #require(RouteDrawing(editing: direct, target: .leg(0), touch: screen("CYQX")))
+    byLeg = try steer(byLeg, to: "CYQX")
+
+    let stopsByBar = try #require(byBar.lift()).stops
+    let stopsByLeg = try #require(byLeg.lift()).stops
+    #expect(stopsByBar == codes)
+    #expect(stopsByLeg == codes)
+    // The card checks the same legs either way, and they are the hand-worked ones.
+    let one = try check(stopsByBar, type: "skymaster")
+    let two = try check(stopsByLeg, type: "skymaster")
+    try #require(one.legs.count == 2 && two.legs.count == 2)
+    for (a, b) in zip(one.legs, two.legs) {
+        #expect(a.out.distanceKm == b.out.distanceKm && a.back.effectiveRangeKm == b.back.effectiveRangeKm)
+    }
+    let toGander = try distanceKm("New York to Gander")
+    let toShannon = try distanceKm("Gander to Shannon")
+    #expect(abs(one.legs[0].out.distanceKm - toGander) < 0.3)
+    #expect(abs(one.legs[1].out.distanceKm - toShannon) < 0.3)
+    #expect(one.works == two.works && !one.works)
+    #expect(one.worstGapKm == two.worstGapKm)
 }
 
 @Test func shannonBackToGanderFallsShortWestboundByTheFixtureGap() throws {

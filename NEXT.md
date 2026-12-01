@@ -1,4 +1,4 @@
-S1.5 planning on the globe (#46) with the phone-test fixes is on `s1.5-planning` (local, not pushed), `scripts/check.sh` green; stage 1 passed on the phone 30 Nov 2026; next: Felipe's phone check of the new card, chips and caption, then the OK to push and open the PR; then S1.6, starting with its test list.
+S1.5 planning on the globe (#46) with the phone-test fixes is on `s1.5-planning` (local, not pushed), `scripts/check.sh` green, phone check passed 30 Nov 2026; next: Felipe's OK to push and open the PR; then S1.6, starting with its test list.
 
 ## Later
 
@@ -62,4 +62,4 @@ S1.5 planning on the globe (#46) with the phone-test fixes is on `s1.5-planning`
 - Dashed pen and 'range ends' where the range runs out (S1.6).
 - S1.5: the app shows `PlanCard`; `RouteCard`, `RouteDrawing.move` and the 22 pt initialiser are now used only by tests. Remove them with `RouteTap` (ask first, by test name).
 - S1.5: the band fix names a four-engine plane without checking that one can fly the route (runway, range).
-- S1.5: the DEBUG drag log (`GlobeMotion`, category Drag) stays until Felipe says to remove it.
+- S1.5: the DEBUG drag and lift logs (`GlobeMotion`, category Drag) stay until Felipe says to remove them.

@@ -56,6 +56,8 @@ struct ContentView: View {
         .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
+        // The pen taking hold; a drag that turns the globe gives none.
+        .sensoryFeedback(.impact(weight: .medium), trigger: motion.drawing != nil) { _, drawing in drawing }
         // Each change of snap while a line is being drawn.
         .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.drawing?.snap) { _, _ in
             motion.drawing != nil
@@ -179,6 +181,11 @@ struct ContentView: View {
         guard workshop == nil, let from = store.selected.flatMap(store.world.airport)?.place else { return }
         if !planningRingKm.isEmpty {
             scene.shapedRings.append(RangeRing.points(around: from, distancesKm: planningRingKm))
+        }
+        // While a drag could start a line: no route card up and none being drawn.
+        if motion.drawing == nil, store.planning.destination == nil,
+           let airport = drawRequest()?.selected, let place = store.world.airport(airport)?.place {
+            scene.handle = place.unitVector
         }
         let to = target.flatMap(store.world.airport)?.place
         if let end = to ?? motion.penPlace {

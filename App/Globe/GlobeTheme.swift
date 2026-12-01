@@ -15,6 +15,8 @@ struct GlobeTheme: Equatable {
     var arcWidth: CGFloat = 2
     /// The pen is the coast's colour, this faint.
     var penOpacity = 0.4
+    /// The ring round the airport a line may be drawn from. [tune]
+    var handleOpacity = 0.5
 
     static let greyBox = GlobeTheme(
         name: "Grey box",

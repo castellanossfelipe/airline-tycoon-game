@@ -1,4 +1,5 @@
 import JBGeo
+import JBWorld
 import SwiftUI
 
 /// The globe as a flat disc drawn with SwiftUI `Canvas`.
@@ -108,6 +109,17 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         spots(dots(.yours), radius: 4, color: theme.arc)
         spots(dots(.selected), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
+        if let handle = scene.handle {
+            let projected = axes.project(handle)
+            if projected.depth >= 0 {
+                let point = onScreen(projected)
+                // In screen points, as the touch is measured: what is ringed is what can be pressed.
+                let reach = RouteDrawing<AirportID>.thumbStartRadiusPt
+                context.stroke(Path(ellipseIn: CGRect(x: point.x - reach, y: point.y - reach,
+                                                      width: reach * 2, height: reach * 2)),
+                               with: .color(theme.ring.opacity(theme.handleOpacity)), lineWidth: theme.ringWidth)
+            }
+        }
         if let snap = scene.snap {
             let projected = axes.project(snap)
             if projected.depth >= 0 {

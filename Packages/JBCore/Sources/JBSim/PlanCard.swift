@@ -55,6 +55,14 @@ public struct PlanCard: Codable, Equatable, Sendable {
     public var spec: PlaneSpec
     public var engines: Int
 
+    /// The card for a line of two to `maxStops` stops. Nil if the line is refused, as for too many.
+    public init?(stops: [AirportID], plane: PlaneID, in state: GameState, world: World, maxStops: Int = 6) {
+        return nil
+    }
+
+    /// What the chip says when the pen refuses a stop past `maxStops`.
+    public static func limitChip(maxStops: Int) -> String { "" }
+
     /// Nil for an airport or a plane that is not there, or a plane that cannot be planned with.
     public init?(from: AirportID, to: AirportID, plane: PlaneID, in state: GameState, world: World) {
         guard let start = world.airport(from), let end = world.airport(to),

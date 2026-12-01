@@ -191,6 +191,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
                       viewport: GlobeViewport) -> RouteDrawing {
         var line = self
         line.finger = point
+        if edit != nil { return line.steeredEdit(to: point, among: candidates, camera: camera, viewport: viewport) }
         // A tip grab of a long line: touching the route again puts the tip back where it was.
         if let grabbedTip, !pinned.isEmpty {
             let unweighted = candidates.map { PickCandidate(id: $0.id, place: $0.place, weight: 1) }
@@ -223,6 +224,45 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         return line
     }
 
+    /// The edit with the finger at `point`: the snap is the nearest city the edit may take, held until
+    /// another is clearly closer.
+    private func steeredEdit(to point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
+                             viewport: GlobeViewport) -> RouteDrawing {
+        var line = self
+        let near = candidates.compactMap { candidate -> (id: ID, distance: Double)? in
+            guard candidate.weight > 0, allowsSnap(candidate.id),
+                  let drawn = camera.screenPoint(of: candidate.place, in: viewport)
+            else { return nil }
+            let distance = hypot(drawn.x - point.x, drawn.y - point.y)
+            return distance <= Self.snapRadiusPt ? (candidate.id, distance) : nil
+        }
+        .sorted { $0.distance < $1.distance }
+        if let held = near.first(where: { $0.id == snap }), let closest = near.first,
+           closest.distance > held.distance - Self.snapSwitchGainPt {
+            return line
+        }
+        line.snap = near.first?.id
+        return line
+    }
+
+    /// No city twice (5.1): a city already on the line is never a snap.
+    private func allowsSnap(_ city: ID) -> Bool { !base.contains(city) }
+
+    /// The plan for these stops, or nil with fewer than two.
+    private static func plan(_ stops: [ID]) -> Plan? {
+        guard stops.count >= 2, let first = stops.first, let last = stops.last else { return nil }
+        return Plan(from: first, to: last, via: Array(stops.dropFirst().dropLast()))
+    }
+
+    /// What lifting gives for an edit.
+    private func liftEdit(_ edit: Edit) -> Plan? {
+        guard let snap else { return Self.plan(base) }
+        switch edit {
+        case .extend: return Self.plan(base + [snap])
+        case .move, .insert: return Self.plan(base)
+        }
+    }
+
     /// The other airports a finger lifted at `point` may have meant, nearest first: neither the
     /// start nor the snap.
     public func alternatives(at point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
@@ -247,6 +287,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
 
     /// Nil if the finger was lifted with no snap and nothing pinned, which cancels.
     public func lift() -> Plan? {
+        if let edit { return liftEdit(edit) }
         var stops = [start] + pinned
         if let snap, snap != pinned.last { stops.append(snap) }
         guard stops.count >= 2, let end = stops.last else { return nil }

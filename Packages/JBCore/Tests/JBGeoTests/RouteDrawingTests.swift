@@ -221,3 +221,15 @@ func liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing(finger: ScreenPoi
     #expect(line.pinned == ["c"] && line.snap == "d")
     #expect(line.alternatives(at: at(150, 35), among: try lineAirports(), camera: camera, viewport: viewport) == [])
 }
+
+// MARK: - Line handles (S1.5d): lifting is the only commit
+
+@Test func restingOnACityWhileDrawingPinsNothingByDefault() throws {
+    let among = try lineAirports()
+    var line = try #require(RouteDrawing(touch: at(-150), selected: "start", among: among, camera: camera,
+                                         viewport: viewport))
+    line = line.steer(to: at(-50), among: among, camera: camera, viewport: viewport)
+    #expect(line.hold(for: 5) == .none)
+    #expect(line.pinned.isEmpty)
+    #expect(line.lift()?.stops == ["start", "a"])
+}

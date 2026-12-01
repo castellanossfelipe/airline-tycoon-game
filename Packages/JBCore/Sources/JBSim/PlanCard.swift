@@ -204,22 +204,24 @@ extension PlanCard {
                               maxStops: maxStops) {
         case let .route(route):
             guard route.legs.count == stops.count - 1 else { return nil }
-            // The legs either side of the city, and the cities at their ends.
+            // The legs either side of the city.
             let touching = [index - 1, index].filter { route.legs.indices.contains($0) }.map { route.legs[$0] }
-            let near = stops[max(0, index - 1)...min(stops.count - 1, index + 1)]
+            // Worded from these legs alone, never from the route's first failure, which may be elsewhere:
+            // the range gap, then a runway the legs leave from, then the legs' own band.
             let directions = touching.flatMap { [$0.out, $0.back] }
-            switch route.reason {
-            case let .runway(airport) where near.contains(airport):
-                return "\(city) · Runway too short"
-            case .range where directions.contains { ($0.spareKm ?? 0) < 0 }:
+            if directions.contains(where: { ($0.spareKm ?? 0) < 0 }) {
                 let gap = directions.compactMap { $0.spareKm.map { -$0 } }.max() ?? 0
                 return "\(city) · \(Self.gap(gap)) km out of range"
-            case let .band(minutes) where touching.contains { !$0.bandStretches.isEmpty }:
-                return "\(city) · Too far from land (\(Self.minutesFromLand(bandMinutes: minutes)))"
-            default:
-                let smallest = directions.compactMap(\.spareKm).min()
-                return "\(city) · In reach · \(Self.spare(smallest)) spare"
             }
+            if directions.contains(where: { $0.takeoff == .unusable }) {
+                return "\(city) · Runway too short"
+            }
+            if touching.contains(where: { !$0.bandStretches.isEmpty }) {
+                let minutes = touching.map(\.bandMinutes).max() ?? 0
+                return "\(city) · Too far from land (\(Self.minutesFromLand(bandMinutes: minutes)))"
+            }
+            let smallest = directions.compactMap(\.spareKm).min()
+            return "\(city) · In reach · \(Self.spare(smallest)) spare"
         case .refused(.routeExists):
             return "\(city) · Already flying"
         case .refused, .notPreviewed:

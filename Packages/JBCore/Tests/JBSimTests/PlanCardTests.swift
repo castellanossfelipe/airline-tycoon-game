@@ -291,3 +291,21 @@ private func fingerChipInStripWorld(_ stops: [AirportID], at index: Int) throws 
     let chip = try #require(found)
     #expect(chip.hasPrefix("New York · In reach"))
 }
+
+/// New York touches a leg that leaves the strip (runway too short) and one that is out of range; the gap is
+/// worded first. Its size is the card's own for New York–Gander.
+@Test func theChipWordsTheRangeGapBeforeARunwayFailure() throws {
+    let card = try fingerChipCard([newYork, gander])
+    let gap = try #require(card.chip.components(separatedBy: " · ").last)
+    #expect(try fingerChipInStripWorld([strip, newYork, gander], at: 1) == "New York · \(gap)")
+}
+
+private func fingerChipCard(_ stops: [AirportID]) throws -> PlanCard {
+    try line(stops, types: ["dakota"])
+}
+
+/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 16 min):
+/// the band named is the worse of them.
+@Test func theChipNamesTheWorstBandOfTheLegsThatTouchTheCity() throws {
+    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · Too far from land (2 h 16 min)")
+}

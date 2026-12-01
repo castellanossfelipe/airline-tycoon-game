@@ -347,9 +347,14 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         guard let edit else {
             var stops = [start] + pinned
             if let snap, snap != pinned.last { stops.append(snap) }
-            return Drawn(stops: stops, fingerAfter: snap == nil ? stops.count - 1 : nil)
+            return Drawn(stops: stops, fingerAfter: snap == nil ? stops.count - 1 : nil,
+                         snapIndex: snap == nil ? nil : stops.count - 1)
         }
-        if snap != nil { return Drawn(stops: editedStops(edit), fingerAfter: nil) }
+        if let snap {
+            // No city twice, so the snapped one is found by name, wherever the edit put it.
+            let stops = editedStops(edit)
+            return Drawn(stops: stops, fingerAfter: nil, snapIndex: stops.firstIndex(of: snap))
+        }
         switch edit {
         case .extend: return Drawn(stops: base, fingerAfter: base.count - 1)
         case .insert(let index): return Drawn(stops: base, fingerAfter: index)

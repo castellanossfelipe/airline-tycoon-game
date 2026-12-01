@@ -25,6 +25,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - The 60°/s edge turn at high zoom, if it feels too fast on the phone [tune].
 - S1.5: the card's trip time uses the wind (5.2); the plane's dot still moves at cruise speed, without it.
 - S1.5: Philadelphia is behind Washington from New York at whole-globe zoom, so there it is reached by an "Also here" chip or a zoom.
+- `PlanCard` rounds spare range to the nearest km, so +0.6 km reads as 1 km. Round spares down, like gaps up, so neither reads better than it is.
 - Dashed pen and 'range ends' where the range runs out (S1.6).
 - Move the camera so the route and its ring sit above the route card.
 - A tap that re-aims the card gives no 'Also here' chips; add them if taps in crowded places miss.

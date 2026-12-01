@@ -11,6 +11,16 @@ public struct DesignStats: Codable, Equatable, Sendable {
     public var priceDollars: Double
     /// Kept and shown; running cost does not apply it yet.
     public var fuelCost: Double
+
+    public init(rangeKm: Double, cruiseKmh: Double, runwayNeedM: Double, seats: Int, priceDollars: Double,
+                fuelCost: Double) {
+        self.rangeKm = rangeKm
+        self.cruiseKmh = cruiseKmh
+        self.runwayNeedM = runwayNeedM
+        self.seats = seats
+        self.priceDollars = priceDollars
+        self.fuelCost = fuelCost
+    }
 }
 
 public enum DesignRules {

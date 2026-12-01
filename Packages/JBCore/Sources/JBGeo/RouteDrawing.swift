@@ -20,6 +20,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public static var thumbStartRadiusPt: Double { 30 }
     /// [tune]
     public static var snapRadiusPt: Double { 36 }
+    /// This close to the start nothing snaps, so that lifting there cancels. [tune]
+    public static var cancelRadiusPt: Double { 10 }
+    /// How much closer another airport must be to take the snap from the one held. [tune]
+    public static var snapSwitchGainPt: Double { 6 }
 
     public let start: ID
     /// The airport the line holds on to.
@@ -57,6 +61,49 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         let new = nearest == start ? nil : nearest
         defer { snap = new }
         return new != snap
+    }
+
+    /// The line with the finger at `point`. Unlike `move`, the start never stands in a neighbour's
+    /// way beyond the cancel zone, and the snap is held until another is clearly closer.
+    public func steer(to point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
+                      viewport: GlobeViewport) -> RouteDrawing {
+        var line = self
+        line.finger = point
+        let startPoint = candidates.first { $0.id == start }
+            .flatMap { camera.screenPoint(of: $0.place, in: viewport) }
+        if let startPoint, hypot(startPoint.x - point.x, startPoint.y - point.y) <= Self.cancelRadiusPt {
+            line.snap = nil
+            return line
+        }
+        let near = others(near: point, among: candidates, camera: camera, viewport: viewport)
+        if let held = near.first(where: { $0.id == snap }), let closest = near.first,
+           closest.distance > held.distance - Self.snapSwitchGainPt {
+            return line
+        }
+        line.snap = near.first?.id
+        return line
+    }
+
+    /// The other airports a finger lifted at `point` may have meant, nearest first: neither the
+    /// start nor the snap.
+    public func alternatives(at point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
+                             viewport: GlobeViewport, limit: Int = 3) -> [ID] {
+        let near = others(near: point, among: candidates, camera: camera, viewport: viewport)
+        return Array(near.map(\.id).filter { $0 != snap }.prefix(max(0, limit)))
+    }
+
+    /// The airports other than the start within the snap radius, nearest first. One of weight zero
+    /// is skipped; other weights count for nothing.
+    private func others(near point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
+                        viewport: GlobeViewport) -> [(id: ID, distance: Double)] {
+        candidates.compactMap { candidate -> (id: ID, distance: Double)? in
+            guard candidate.id != start, candidate.weight > 0,
+                  let drawn = camera.screenPoint(of: candidate.place, in: viewport)
+            else { return nil }
+            let distance = hypot(drawn.x - point.x, drawn.y - point.y)
+            return distance <= Self.snapRadiusPt ? (candidate.id, distance) : nil
+        }
+        .sorted { $0.distance < $1.distance }
     }
 
     /// Nil if the finger was lifted with no snap, which cancels.

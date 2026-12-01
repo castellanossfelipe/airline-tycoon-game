@@ -45,6 +45,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public static var endBarRadiusPt: Double { 22 }
     /// The end bar sits this far beyond the tip, and keeps this far from the screen edge. [tune]
     public static var endBarOffsetPt: Double { 44 }
+    /// A leg is grabbed within this distance of its line. [tune]
+    public static var legGrabRadiusPt: Double { 22 }
+    /// ...and only this far or farther from both its stops. [tune]
+    public static var legClearancePt: Double { 44 }
     /// How much closer another airport must be to take the snap from the one held. [tune]
     public static var snapSwitchGainPt: Double { 6 }
 

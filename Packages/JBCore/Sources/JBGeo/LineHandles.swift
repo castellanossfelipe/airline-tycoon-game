@@ -102,6 +102,35 @@ extension RouteDrawing {
         }.min { $0.1 < $1.1 }
         if let nearestStop { return .stop(nearestStop.0) }
         if let endBar, distance(endBar, touch) <= endBarRadiusPt { return .endBar }
-        return nil
+        let nearestLeg = legs.enumerated().compactMap { index, line -> (Int, Double)? in
+            // Only away from both of its stops.
+            for stop in [stops[safe: index], stops[safe: index + 1]].compactMap({ $0 ?? nil })
+            where distance(stop, touch) < legClearancePt {
+                return nil
+            }
+            guard let gap = distanceToLine(line, from: touch), gap <= legGrabRadiusPt else { return nil }
+            return (index, gap)
+        }.min { $0.1 < $1.1 }
+        return nearestLeg.map { .leg($0.0) }
     }
+
+    /// The distance from `touch` to the nearest stretch of the drawn line, counting only stretches whose
+    /// two ends are both on the visible side.
+    private static func distanceToLine(_ line: [ScreenPoint?], from touch: ScreenPoint) -> Double? {
+        var best: Double?
+        for (a, b) in zip(line, line.dropFirst()) {
+            guard let a, let b else { continue }
+            let dx = b.x - a.x
+            let dy = b.y - a.y
+            let squared = dx * dx + dy * dy
+            let along = squared == 0 ? 0 : max(0, min(1, ((touch.x - a.x) * dx + (touch.y - a.y) * dy) / squared))
+            let gap = hypot(a.x + along * dx - touch.x, a.y + along * dy - touch.y)
+            best = min(best ?? gap, gap)
+        }
+        return best
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

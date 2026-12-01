@@ -31,15 +31,17 @@ private func band(_ from: Airport = west, _ to: Airport = east, cruiseKmh: Doubl
 
 @Test func aSampleExactlyTheBandAwayIsCoveredAndAHairOverIsNot() throws {
     let samples = GreatCircle.samples(from: west.place, to: east.place)
-    let farthest = try #require(samples.map { GreatCircle.distanceKm(from: $0, to: west.place) }.max())
-    // One field, at the start, so the last sample is the farthest from it.
-    #expect(band(cruiseKmh: farthest, fields: [west]).stretches.isEmpty)
-    #expect(band(cruiseKmh: farthest.nextDown, fields: [west]).stretches.count == 1)
+    // The leg's two airports are the only fields.
+    let farthest = try #require(samples.map {
+        min(GreatCircle.distanceKm(from: $0, to: west.place), GreatCircle.distanceKm(from: $0, to: east.place))
+    }.max())
+    #expect(band(cruiseKmh: farthest, fields: []).stretches.isEmpty)
+    #expect(band(cruiseKmh: farthest.nextDown, fields: []).stretches.count == 1)
 }
 
 @Test func theLegsOwnTwoAirportsCountAsFields() throws {
     // 270 km from each end covers samples 0 to 10 and 34 to 44.
-    let result = band()
+    let result = band(fields: [])
     let stretch = try #require(result.stretches.first)
     #expect(result.stretches.count == 1)
     #expect(abs(stretch.fromKm - 11.5 * step) < 1e-6)

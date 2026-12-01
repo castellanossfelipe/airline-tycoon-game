@@ -1,4 +1,4 @@
-S1.4 rules (#44) are built on `s1.4-rules`, not pushed; next: push and PR on Felipe's OK, then the phone check, then S1.5, starting with its test list.
+S1.4 rules (#44) are on `s1.4-rules` (PR #45, CI green), waiting for the phone check and Felipe's merge; then S1.5, starting with its test list.
 
 ## Later
 

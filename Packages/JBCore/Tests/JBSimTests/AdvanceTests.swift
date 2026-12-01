@@ -5,7 +5,7 @@ import Testing
 /// A new game with New York–London flown by the one plane.
 func gameWithARoute() throws -> GameState {
     try Engine.apply(.createRoute(stops: [newYork, london], planes: [placeholderPlane]),
-                     to: .newGame(), world: testWorld).get().0
+                     to: withALongRangePlane(), world: testWorld).get().0
 }
 
 struct AdvanceTests {

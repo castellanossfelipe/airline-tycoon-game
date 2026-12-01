@@ -60,7 +60,7 @@ struct PlanePositionTests {
     }
 
     @Test func createRouteStartsTheRotationNow() throws {
-        var state = GameState.newGame()
+        var state = withALongRangePlane()
         state.simTime = FlightHours(42)
         let (after, _) = try Engine.apply(.createRoute(stops: [newYork, london], planes: [placeholderPlane]),
                                           to: state, world: testWorld).get()

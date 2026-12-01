@@ -18,6 +18,7 @@ import Testing
     #expect(PlaneID("plane-2") < PlaneID("plane-10"))
 
     // With plane-1 flying, the oldest idle plane is plane-2, not plane-10.
+    state = withALongRangePlane(state)
     let (flying, _) = try Engine.apply(.createRoute(stops: [newYork, london], planes: [PlaneID("plane-1")]),
                                        to: state, world: world).get()
     #expect(RouteTap(on: gander, selected: newYork, state: flying).command

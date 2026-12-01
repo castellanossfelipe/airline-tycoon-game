@@ -75,7 +75,7 @@ struct BuyPlaneTests {
     }
 
     @Test func createRouteStillTakesTheFirstIdlePlane() throws {
-        let (owned, _) = try buy(try gameWithADesign(cash: 200_000)).get()
+        let owned = withALongRangePlane(try buy(try gameWithADesign(cash: 200_000)).get().0)
         let first = RouteTap(on: london, selected: newYork, state: owned)
         #expect(first.command == .createRoute(stops: [newYork, london], planes: [PlaneID("plane-1")]))
         let (flying, _) = try Engine.apply(try #require(first.command), to: owned, world: planeWorld()).get()

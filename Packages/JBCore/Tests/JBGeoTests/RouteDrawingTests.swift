@@ -381,3 +381,21 @@ func aFreshDrawFromTheStartLiftedOnNothingKeepsTheOldLine(finger: ScreenPoint) t
 @Test func aFreshDrawWithNoLineLiftedOnNothingCancels() throws {
     #expect(try fresh(keeping: [], to: [at(0, 300)]).lift() == nil)
 }
+
+/// The end bar follows the finger with the usual 36 pt snap and the 6 pt switch gain.
+@Test(arguments: [(at(50 + 30), "b" as String?), (at(50 + 40), nil as String?)])
+func theEndBarFollowsTheFingerWithTheUsualSnap(finger: ScreenPoint, snap: String?) throws {
+    #expect(try edited(["start", "a"], .endBar, to: [finger]).snap == snap)
+}
+
+@Test func theEndBarKeepsTheSnapUntilAnotherIsClearlyCloser() throws {
+    let among = [try airport("start", -150), try airport("a", -50), try airport("b", 50), try airport("e", 90)]
+    var drawing = try #require(RouteDrawing(editing: ["start", "a"], target: .endBar, touch: at(0, 300)))
+    // 70 is 20 from b and 20 from e: b is taken first, from 60, and held at 70.
+    drawing = drawing.steer(to: at(60), among: among, camera: camera, viewport: viewport)
+    #expect(drawing.snap == "b")
+    drawing = drawing.steer(to: at(71), among: among, camera: camera, viewport: viewport)
+    #expect(drawing.snap == "b")  // e is 19 away, b 21: not 6 pt closer
+    drawing = drawing.steer(to: at(80), among: among, camera: camera, viewport: viewport)
+    #expect(drawing.snap == "e")
+}

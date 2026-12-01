@@ -13,7 +13,7 @@ CURATED = ROOT / "data/airports_era3.csv"
 OUTPUT = ROOT / "App/Resources/World/airports.json"
 SOURCE = build_world.CACHE / build_world.SOURCE
 
-FIELDS = {"id", "city", "name", "tags", "latDeg", "lonDeg", "elevationFt"}
+FIELDS = {"id", "city", "name", "tags", "latDeg", "lonDeg", "elevationFt", "baseRunwayM", "hot"}
 TAGS = set("SHXGIBRW")
 AIRPORT_TYPES = {"large_airport", "medium_airport", "small_airport", "closed"}
 EARTH_KM = 6371
@@ -64,6 +64,10 @@ def test_every_airport_has_every_field():
         assert set(airport) == FIELDS
         assert airport["id"] and airport["city"] and airport["name"] and airport["tags"]
         assert isinstance(airport["elevationFt"], int)
+
+
+def test_every_airport_has_the_placeholder_runway_and_is_not_hot():
+    assert {(airport["baseRunwayM"], airport["hot"]) for airport in load()} == {(2000, False)}
 
 
 def test_ids_are_unique_sorted_and_those_of_the_curated_list():
@@ -135,7 +139,7 @@ def test_build_is_deterministic_and_matches_the_committed_file(tmp_path):
 # The rules, on made-up rows.
 
 ROW = {"id": "AAAA", "city": "Town", "name": "Field", "tags": "H G",
-       "ourairports": "", "allow_type": "", "note": ""}
+       "ourairports": "", "allow_type": "", "note": "", "base_runway_m": "2000", "hot": "false"}
 RECORD = {"ident": "AAAA", "type": "small_airport", "latitude_deg": "10.5",
           "longitude_deg": "-20.25", "elevation_ft": "-11"}
 
@@ -158,7 +162,7 @@ def build(tmp_path, rows, records):
 def test_a_row_takes_position_and_elevation_from_the_record_with_its_id(tmp_path):
     assert build(tmp_path, [ROW], [RECORD]) == [
         {"id": "AAAA", "city": "Town", "name": "Field", "tags": ["H", "G"],
-         "latDeg": 10.5, "lonDeg": -20.25, "elevationFt": -11}]
+         "latDeg": 10.5, "lonDeg": -20.25, "elevationFt": -11, "baseRunwayM": 2000, "hot": False}]
 
 
 def test_the_ourairports_column_overrides_the_id_in_the_join(tmp_path):
@@ -212,6 +216,19 @@ def test_a_record_without_a_position_or_elevation_fails_the_build(tmp_path, fiel
 def test_an_empty_required_column_fails_the_build(tmp_path, column):
     with pytest.raises(ValueError, match=column):
         build(tmp_path, [ROW | {column: ""}], [RECORD])
+
+
+@pytest.mark.parametrize("column", ["base_runway_m", "hot"])
+def test_a_row_without_its_runway_data_fails_the_build(tmp_path, column):
+    with pytest.raises(ValueError, match=f"AAAA.*{column}"):
+        build(tmp_path, [ROW | {column: ""}], [RECORD])
+
+
+def test_hot_is_true_or_false_and_nothing_else(tmp_path):
+    [airport] = build(tmp_path, [ROW | {"hot": "true"}], [RECORD])
+    assert airport["hot"] is True
+    with pytest.raises(ValueError, match="AAAA.*hot"):
+        build(tmp_path, [ROW | {"hot": "yes"}], [RECORD])
 
 
 def test_an_unknown_tag_fails_the_build(tmp_path):

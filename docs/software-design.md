@@ -257,7 +257,8 @@ Testing is how the work moves forward, not a phase at the end. Kent Beck's canon
 | **Portability** | `swift test` on Linux (GitHub Actions) | JBCore uses no Apple-only API, which also guards determinism | Every push |
 | **Simulation bots** | `JBSimBots` | Pacing over a whole era for slow, typical and fast players (section 10) | End of each milestone and after any tuning change |
 | **Journal replay** | `jb-bots replay` | A tester's exported journal rebuilds the same `GameState` | Every playtest, and one golden journal in the fixtures |
-| **UI flows** | XCUITest | 5 flows: pick a start; draw a route; buy and design a plane; choose a level-up; fly a charter | Before each tester build |
+| **UI flows** | XCUITest | 5 flows: pick a start; draw a route; buy and design a plane; choose a level-up; fly a charter | Each lands with the slice that builds its screen; all five run before each tester build |
+| **Snapshots** | Simulator PNGs | The views a slice draws, for review by eye (Opus or you), not pixel-compared | When a slice touches the look |
 | **Snapshots** (optional) | swift-snapshot-testing | Cards at large text sizes | Once cards stop changing (M6+) |
 | **Performance** | XCTest `measure`, Instruments | Globe frame time; `advance` for 30 days away; launch time | End of each milestone |
 | **On-device check** | A checklist on your iPhone | Feel, sound, one-handed reach, the three-tap rule | End of every slice |

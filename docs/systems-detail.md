@@ -754,3 +754,4 @@ These come straight from the research and must pass in the Swift code. Expected 
 - [x] The globe radius at zoom 1 on the iPhone 13: 187 pt, from the S0.2 code (closed 28 Nov 2026; 16.2 and 16.5 updated)
 - [x] Coastline point target (12,000, ceiling 16,000), the 0.88 pt feature size and the fixed cost per frame: confirmed at G0, 28 Nov 2026 (ADR 0002): 12,000 stays [tune] (views of up to 14,032 points passed; 16,000 unmeasured); fixed cost per frame 0.26 ms; the feature size was not changed (16.6)
 - [ ] Tarawa's Era 3 field (Hawkins Field, Betio) is 9 km from the nearest 10m coast: decide at S3.1 how curated airports meet the 5 km check
+- [ ] Editing a route and moving planes: when an edit takes effect for planes in the air, what an edit costs, a plane's home city after a move. Write as 5.5 when shaping S2.8

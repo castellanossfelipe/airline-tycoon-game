@@ -4,7 +4,7 @@ Draft 8 · 28 Nov 2026 · Solo developer, working when there's time, coding with
 
 **Scope of this rollout:** from an empty repo to an **external TestFlight of Era 3 on the whole globe** (gate G3). Weekly challenges with Game Center, the timelapse, the App Store page and launch come after this plan. Everything through M6, and M7's challenges and accessibility work, is built and tested with a free Apple Account; the paid membership is bought after S7.3, before S7.2, S7.4 and gate G3 (section 8).
 
-**The plan is measured in hours, not weeks.** Every slice has an appetite in hours; whenever you have a free hour or two, you pick up the next task. About **281 hours** to gate G3 (M0–M7 add up to about 281).
+**The plan is measured in hours, not weeks.** Every slice has an appetite in hours; whenever you have a free hour or two, you pick up the next task. About **320 hours** to gate G3 (M0–M7 add up to about 320).
 
 ---
 
@@ -150,7 +150,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 **Gate G0 (decision):** does the Canvas globe hold 60 fps (≤ 8 ms per frame) on your test iPhone (iPhone 13) with coastlines, 20 arcs and a ring? Measured in a Release build on the phone with a stress scene (the S0.6 coastlines, 20 arcs, ring, 40 labels, auto-spin, at 1x, 4x and 10x zoom, plus the densest views: 65°N 10°E at zoom 5.1 and 60°N 10°E at zoom 6) plus a 30 s Instruments Animation Hitches run, during which you also drag, flick and pinch (S0.5). Pass: p95 draw time ≤ 8 ms and no hitches [tune]. iPhone model, refresh rate and iOS version go in ADR 0002. (Decided 27 Nov 2026; labels added 28 Nov 2026, because text is the Canvas renderer's likeliest weak spot; 10x zoom and the densest view added 28 Nov 2026 with S0.6.) Yes → ADR 0002 accepts Canvas. If only the densest view misses, first raise the coastline feature size while moving (Systems Detail 16.6). Also record the fixed cost per frame with no coast in view (the disc, ring, arc, overlay), and whether the 0.36 ms culling pass over every chunk needs a coarse grid. No → up to 4 h trying Metal, then decide. Also confirm the minimum iOS version. **Result (28 Nov 2026):** accepted by the owner, not every part of the rule met; Canvas stays (ADR 0002). Open: an unexplained 200 ms stall (a bug if it recurs), no recording of the spin alone. Minimum iOS: 18.0 kept as the target; the app opens and runs on iPadOS 18.7.8 (not timed). S1.6 re-measures with 60 arcs, airport dots and label layout.
 
-### M1 — The range puzzle, grey box, North Atlantic (~47 h)
+### M1 — The range puzzle, grey box, North Atlantic (~57 h)
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
@@ -159,13 +159,16 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S1.3 Planes and designs | 7 h | S1.3a core: `data/planes_era3.json` (all six types and every part), design stats, `saveDesign`, `buyPlane`, plane snapshots, save schemaVersion 2 with a migration from S0.4's save. S1.3c workshop v0: the wind-shaped ring drawn on the globe, live numbers. Until the calendar exists, a placeholder year of 1950 opens every wing, engine and tank option; cabin options wait for M3 (3) | Every part multiplier; design save and buy |
 | S1.4 Rules | 7 h | Runway factor, 60-minute band, route validation both ways (4.1–4.3) | Golden: Bermuda inside Dakota range but outside the band; Wake–Tokyo −1% / +11% once global data lands (M3) |
 | S1.5 Planning on the globe | 8 h | Drag from the selected airport to draw a route (other drags turn the globe; near the edge the globe turns toward the finger; Systems Detail 16.1 item 9); ring, gap in km, worst margin, band drawn red where broken; route card; `Engine.preview` (Software Design 4), so the card shows the consequence before the commitment, replacing S0.4's tap-two-airports stopgap; the route draws as a light pen and turns to ink when opened; a grey plane portrait on the route card (Design Language 7.7) | UI flow test: draw a route, including one to a city on the far side of the globe |
-| S1.6a Reach is the map | 3 h | `AirlineRecord.reached` and `charted`; the pure `Charting` function in JBRules; `charted` events; `Preview.wouldChart`; save schemaVersion bump with a migration and a golden old save (Systems Detail 4.5). Added 30 Nov 2026 (GDD, Reach is the map) | Golden: the New York start with a stock Dakota; a stock Skymaster design charts Gander; charting never shrinks; watched equals away; recompute ≤ 20 ms (Systems Detail 17) |
-| S1.6 Legible globe | 7 h (breaker 9 h) | Reach tones over the charted map: uncharted airports not drawn, just-beyond cities as open rings, previews while designing and drawing, the charting draw (Systems Detail 4.5, 16.2, 16.7 item 9); dots by room; names by rank with the stillness rule; "Also here" chips; the snap name above the thumb while drawing; card swipe between your cities and camera flights; return framing (Systems Detail 16.2–16.4). Plane icons drawn from simTime at display rate (S0.4 moves them once a second). First task: a new stress scene (60 arcs, airport dots, label layout) re-measures G0 on the iPhone 13; the S0.2 scene went in the M0 cool-down. Colours as theme roles (ink roles, reach tones, light), not fixed values (Design Language 4.2) | Golden: the same view gives the same layout; no name is added while the camera moves; label layout ≤ 1 ms for 250 candidates; the Europe tap test on the phone (≥ 80% right first at zoom 1, ≥ 95% at zoom 2, every miss fixed in 1 tap [tune]) |
+| S1.5b Re-aim | 3 h | Tap another airport or drag the line's end to try another destination without redrawing; the card says so (#48). **Done 1 Dec 2026** | Steering and lifting a line taken up by its end; the start is never grabbed as the tip |
+| S1.5c Lines | 5 h | Drawing on through a snapped stop adds it (up to `maxStops`); dragging back off the last stop removes it; no city twice; the card checks every leg both ways; `createRoute` with 3+ stops. Added 1 Dec 2026 (needed by G1 and Systems Detail 4.5 item 7) | Golden: New York–Gander–Shannon drawn in one drag; a stop the plane can't reach breaks only its leg; the fourth stop is refused at `maxStops` 3 |
+| S1.6a Reach is the map | 5 h | `AirlineRecord.reached` and `charted`; the pure `Charting` function in JBRules; `charted` events; `Preview.wouldChart`; save schemaVersion bump; the last 3 saves kept as backups (Software Design 7); migrations as a chain of steps v(n) → v(n+1), so the v1 save goes v1 → v2 → v3; golden v1 and v2 saves (Systems Detail 4.5). Added 30 Nov 2026 (GDD, Reach is the map) | Golden: the New York start with a stock Dakota; a stock Skymaster design charts Gander; charting never shrinks; watched equals away; recompute ≤ 20 ms (Systems Detail 17) |
+| S1.6 Legible globe | 7 h (breaker 9 h) | Reach tones over the charted map: uncharted airports not drawn, just-beyond cities as open rings, previews while designing and drawing, the charting draw (Systems Detail 4.5, 16.2, 16.7 item 9); dots by room; names by rank with the stillness rule; "Also here" chips; the snap name above the thumb while drawing; card swipe between your cities and camera flights; return framing (Systems Detail 16.2–16.4). Plane icons drawn from simTime at display rate (S0.4 moves them once a second). First task: a new stress scene (60 arcs, airport dots, label layout) re-measures G0 on the iPhone 13, and once on the oldest iPhone that runs iOS 18 you can borrow (XS or XR class), recorded in ADR 0002; the S0.2 scene went in the M0 cool-down. Colours as theme roles (ink roles, reach tones, light), not fixed values (Design Language 4.2) | Golden: the same view gives the same layout; no name is added while the camera moves; label layout ≤ 1 ms for 250 candidates; the Europe tap test on the phone (≥ 80% right first at zoom 1, ≥ 95% at zoom 2, every miss fixed in 1 tap [tune]) |
 | S1.7 Light spike (M1 cool-down) | 2 h | The sun from sim time and the calendar date, the night tint, 100 glowing points and 20 trails in the Canvas globe (Systems Detail 16.7); measured on the iPhone 13. Added 30 Nov 2026 (Design Language) | The sun's position golden (Systems Detail 17); p95 frame ≤ 8 ms on the phone |
+| S1.9 App tests (M1 cool-down) | 2 h | `AppTests` and `AppUITests` targets; CI runs them; the "draw a route" flow (owed by S1.5); a snapshot harness that renders chosen views (the route card, the workshop, the plane portrait) to PNG on the simulator, so the builder can look at what it drew. From now on each UI flow lands in the slice that builds its screen. Added 1 Dec 2026 | The flow passes on CI; snapshots are written and stable across two runs |
 
 **Ends with:** a cool-down. You can crack Shannon–Gander westbound by fitting extra tanks.
 
-### M2 — Money, time away, and the first fun test (~48 h)
+### M2 — Money, time away, and the first fun test (~57 h)
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
@@ -176,7 +179,8 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S2.4 The integrator and time away | 7 h | Breakpoints, exact integration, background mode (1.3) | One big advance = many small ones; 30 days away ≤ 200 ms |
 | S2.5 Route card | 5 h | Profit by color and icon; breakdown by pair and leg (7.2) | Snapshot of the numbers shown against the core's |
 | S2.6 Morning edition v0 | 4 h | Plain text from events: headline, three items, coming next (13) | Priority order |
-| S2.7 Playtest kit | 5 h | One build: a hidden playtest menu sets `maxStops` (2 or 6) for a new game; save export and import through the share sheet; playtest journal (Software Design 7) and `jb-bots replay`; keep the last 3 saves (Software Design 7) | Both settings pass all tests; export → import round trip; a replayed journal reaches the same `GameState` |
+| S2.8 Routes and planes | 8 h (breaker 10 h) | Edit a route's stops; add a plane to a route or move it; refit (3.3); pause and resume by hand (5.4); designate a hub (6.6 item 4); city flight capacity (5.3), shown before the commitment. Every action previewed on its card. Built before S2.7, so G1 testers can add a second plane. Added 1 Dec 2026 | Editing never removes a plane or a design; a moved plane leaves its old route only when it lands; capacity refuses the extra plane and says so; refit cost and time off the route (3.3) |
+| S2.7 Playtest kit | 6 h | One build: a hidden playtest menu sets `maxStops` (2 or 6) for a new game; save export and import through the share sheet; playtest journal (Software Design 7), with MetricKit crash and hang reports saved beside it and exported with it, and `jb-bots replay` | Both settings pass all tests; export → import round trip; a replayed journal reaches the same `GameState` |
 
 **Gate G1 (playtest): is the range puzzle fun, and pairs or lines?**
 - 5 or more people, 20 minutes each, grey boxes, no help beyond one sentence.
@@ -195,7 +199,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S3.4 History's airline | 8 h | Dated openings, share formula, pooling, ghost drawing (6.4, 8) | First-there 70/40; clamps; service terms |
 | S3.5 Cabins and comfort | 5 h | Fourth slot; sleeper, tourist, freighter, combi; comfort (3.2, 6.5) | Comfort table; seat rounding |
 
-### M4 — Cities and charters (~37 h)
+### M4 — Cities and charters (~42 h)
 
 | Slice | Appetite | What | Key tests |
 | --- | --- | --- | --- |
@@ -204,6 +208,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S4.3 Charters | 8 h | Board, seeded arrivals, pioneer, special load, event; dispatch in three taps (10) | Same board whether watched or away; nothing expires |
 | S4.4 Cargo and mail | 4 h | Light cargo model (6.7) | Free port and Combi effects |
 | S4.5 Inside the airport | 7 h (breaker 9 h) | `runways.json`; the "Go to {city}" button; the airport view with runways, buildings, pending outlines and planes; the first-arrival dive, once per city; the 0.2 s fade on later visits and only-what-changed; the Airport arrivals setting; "Back to globe" to the exact view; dated moves; Reduce Motion and VoiceOver (Systems Detail 16.5); ADR 0010. Grey box; the setting and landmark in grey box (Systems Detail 16.5 item 7) | The first arrival plays once per city and is recorded in the save; later visits fade; "Every time" plays the dive on every visit; Reduce Motion always fades; projection handoff within 0.5 pt; the plan built from city state is deterministic; dive frame ≤ 8 ms |
+| S4.6 Planning without the drag | 5 h | A list of airports by distance from the selected one, with reach and gap; choosing builds the same preview and route card as the drag; works with VoiceOver and Switch Control. Shaped by Opus first. Added 1 Dec 2026 | Every route the drag can make, the list can make; the card reads in order with VoiceOver |
 
 ### M5 — The story (~36 h)
 
@@ -218,12 +223,13 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 
 **Rehearsal R2 (free, 1–2 weeks; replaces the former gate G2):** only after the bots hit their targets. The friends' two-week test needs their own phones, so it moves into G3's first wave (section 8). Here you play the build on your own iPhones as an ordinary player, with the playtest journal on, then replay the journals. Measure: check-ins with nothing worth deciding; crashes and save problems; pacing against the typical bot; anything on screen that contradicts the route card. It can't measure unprompted return, because you're the player. **Decision rule:** if more than 1 check-in in 10 had nothing worth deciding (the fast bot's target), or the calendar stalled, reshape in the cool-down before any art (M6). Then a cool-down.
 
-### M6 — Look, sound and the first session (~31 h)
+### M6 — Look, sound and the first session (~33 h)
 
 | Slice | Appetite | What |
 | --- | --- | --- |
 | S6.1 Style bible and theme | 6 h | The Era 3 style bible: the Design Language's Era 3 values made exact, the pictogram set, plane portrait templates for the six lookalikes; `WorldTheme`, `SignalStyle`, `InstrumentStyle` (Software Design) |
-| S6.2 Globe art pass | 9 h | Coastlines, airports as symbols, route lines, the ring, the date stamp in style; the airport field plans, the dive's frames and the plane silhouettes in style; the app icon, drawn as vector layers for Icon Composer (Design Language 7.13); night and lights (Systems Detail 16.7); setting motifs and landmark silhouettes (Design Language 7.3a); the app icon (Design Language 7.13) |
+| S6.2a Globe art pass | 6 h | Coastlines, airports as symbols, route lines, the ring, the date stamp; night and lights (Systems Detail 16.7) |
+| S6.2b Airports and planes art pass | 5 h | The field plans, the dive's frames, plane silhouettes, setting motifs and landmark silhouettes (Design Language 7.3a); the app icon as vector layers for Icon Composer (Design Language 7.13) |
 | S6.3 Card and screen art pass | 6 h | Cards, workshop, hangar, morning edition, front pages |
 | S6.4 Sound and haptics | 4 h | One sound and one haptic per event kind; the dive's rising ticks and settling chord |
 | S6.5 First session | 6 h | The first session for all seven starts (Systems Detail 14), opening with the first-arrival dive into each start's airport |
@@ -233,7 +239,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | Slice | Appetite | What |
 | --- | --- | --- |
 | S7.1 Challenges | 12 h | Challenge mode ("Run a month") and the three Era 3 challenges (15) |
-| S7.3 Accessibility and performance | 6 h | VoiceOver list view, Dynamic Type, Reduce Motion; all performance budgets; the app icon built in Icon Composer and checked in all six appearances (default, dark, clear and tinted, each light and dark) |
+| S7.3 Accessibility and performance | 6 h | Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion, Reduce Transparency); all performance budgets, on the iPhone 13 and the older phone; the app icon built in Icon Composer and checked in all six appearances (default, dark, clear and tinted, each light and dark) |
 | **Pay point** | 2 h | Buy the membership (section 8): enrol a week ahead, run the ready-to-pay checklist, set the team, register the App Store bundle ID, first TestFlight upload from a `pt-<n>` tag |
 | S7.2 iCloud saves | 5 h | iCloud Documents (needs the membership), conflict card, migration tests; the S2.7 export stays as the manual backup |
 | S7.4 External beta prep | 3 h | The five UI flow tests; beta description and review notes; first external build to Beta App Review |
@@ -262,6 +268,7 @@ These are research and design tasks, mostly with Opus in the project. Each must 
 | Pictogram set, first 30 symbols (identities, buildings, loads) | S4.1 |
 | Landmark list with from-years and rights checks; setting motifs | S3.1, S4.5 |
 | Rules for players' own pictures on planes and their recolouring (Design Language 7.2a) | S5.6 |
+| Generated art: prompts, generation and curation of front pages, posters and town vignettes, inside the style bible (section 7) | S6.3 |
 
 ---
 
@@ -350,7 +357,7 @@ Decided 26 Nov 2026. Felipe builds with a free Apple Account (Xcode's Personal T
 - **Bundle IDs:** free builds use `com.felipecastellanos.JustBeyond.dev`. The App Store ID is registered only after enrolling. If Apple reports it as taken by the Personal Team, ask Developer Support to release it or choose another; testers carry their saves across with export.
 - **G2 moved into G3.** A friends' test over two weeks needs their own phones, so it needs TestFlight. Rather than pay before the art, rehearsal R2 checks the loop for free at the end of M5, and G3 starts with the old G2 group as wave A, with a day-7 circuit breaker.
 
-**The pay point:** once S7.1 and S7.3 are done (about 271 hours in), enrolling about a week before you want S7.2 and G3 to start (enrolment and the first Beta App Review can take days). From then on it's needed for S7.2 (iCloud), S7.4 and G3 (TestFlight), and everything after this plan (Game Center, In-App Purchase, App Store). Buying it then starts the $99 year when it's used: it covers G3 and launch.
+**The pay point:** once S7.1 and S7.3 are done (about 310 hours in), enrolling about a week before you want S7.2 and G3 to start (enrolment and the first Beta App Review can take days). From then on it's needed for S7.2 (iCloud), S7.4 and G3 (TestFlight), and everything after this plan (Game Center, In-App Purchase, App Store). Buying it then starts the $99 year when it's used: it covers G3 and launch.
 
 **What nothing before G3 can measure:** whether people come back unprompted. Rehearsal R2 and the bots cover pacing, crashes and days with nothing to decide; only G3's wave A answers the return question.
 

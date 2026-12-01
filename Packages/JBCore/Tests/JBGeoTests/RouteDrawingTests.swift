@@ -261,3 +261,12 @@ private func edited(_ line: [String], _ target: RouteDrawing<String>.Target, to 
     let line = try edited(["start", "a"], .endBar, to: [at(50)])
     #expect(line.lift()?.stops == ["start", "a", "b"])
 }
+
+@Test(arguments: [
+    (["start", "b"], 0, at(-50), ["start", "a", "b"]),
+    (["start", "a", "c"], 1, at(50), ["start", "a", "b", "c"]),
+])
+func aLegDroppedOnACityPutsItBetweenTheLegsStops(line: [String], leg: Int, finger: ScreenPoint,
+                                                 expected: [String]) throws {
+    #expect(try edited(line, .leg(leg), to: [finger]).lift()?.stops == expected)
+}

@@ -7,12 +7,29 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public struct Plan: Equatable, Sendable {
         public var from: ID
         public var to: ID
+        /// The stops between `from` and `to`, in order.
+        public var via: [ID]
 
-        public init(from: ID, to: ID) {
+        public init(from: ID, to: ID, via: [ID] = []) {
             self.from = from
             self.to = to
+            self.via = via
         }
+
+        /// Every stop, in order.
+        public var stops: [ID] { [from] + via + [to] }
     }
+
+    /// What holding the finger still asks for.
+    public enum Pin: Equatable, Sendable {
+        case none
+        case pinned(ID)
+        /// The line holds `maxStops` already: no pin.
+        case refused(ID)
+    }
+
+    /// How long a finger holds one snap to pin it as a stop, in seconds. [tune]
+    public static var dwellSeconds: Double { 0.35 }
 
     /// A touch this close to the selected airport draws: a 44 pt target.
     public static var startRadiusPt: Double { 22 }
@@ -28,40 +45,51 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public let start: ID
     /// The airport the line holds on to.
     public private(set) var snap: ID?
+    /// The stops pinned after the start, in order.
+    public private(set) var pinned: [ID] = []
+    /// A line holds at most this many stops, the start included.
+    public let maxStops: Int
     /// Where the finger last was.
     public private(set) var finger: ScreenPoint
 
     /// Nil if the touch is to turn the globe: it did not begin on the selected airport.
     public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
-                 camera: GlobeCamera, viewport: GlobeViewport) {
+                 camera: GlobeCamera, viewport: GlobeViewport, maxStops: Int = 6) {
         self.init(touch: touch, selected: selected, among: candidates, camera: camera, viewport: viewport,
-                  startRadiusPt: Self.startRadiusPt)
+                  startRadiusPt: Self.startRadiusPt, maxStops: maxStops)
     }
 
     /// The same, with the selected airport live within `startRadiusPt` of it.
     public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
-                 camera: GlobeCamera, viewport: GlobeViewport, startRadiusPt: Double) {
+                 camera: GlobeCamera, viewport: GlobeViewport, startRadiusPt: Double,
+                 maxStops: Int = 6) {
         guard let selected, let place = candidates.first(where: { $0.id == selected })?.place,
               let point = camera.screenPoint(of: place, in: viewport),
               hypot(point.x - touch.x, point.y - touch.y) <= startRadiusPt
         else { return nil }
         start = selected
         finger = touch
+        self.maxStops = maxStops
     }
 
     /// A line already drawn from `start` to `tip`, taken up again by its far end: it starts holding
     /// the tip, so lifting without moving gives the same plan. Nil unless the touch is within
     /// `radiusPt` of the tip on screen, or if the tip is the start or not on the visible side.
-    public init?(grabbing touch: ScreenPoint, tip: ID, from start: ID, among candidates: [PickCandidate<ID>],
-                 camera: GlobeCamera, viewport: GlobeViewport, radiusPt: Double) {
+    public init?(grabbing touch: ScreenPoint, tip: ID, from start: ID, pinned: [ID] = [], among candidates: [PickCandidate<ID>],
+                 camera: GlobeCamera, viewport: GlobeViewport, radiusPt: Double, maxStops: Int = 6) {
         guard tip != start, let place = candidates.first(where: { $0.id == tip })?.place,
               let point = camera.screenPoint(of: place, in: viewport),
               hypot(point.x - touch.x, point.y - touch.y) <= radiusPt
         else { return nil }
         self.start = start
+        self.maxStops = maxStops
+        self.pinned = pinned
         snap = tip
         finger = touch
     }
+
+    /// The finger has held the current snap for `seconds`.
+    public mutating func hold(for seconds: Double) -> Pin { .none }
 
     /// The finger is at `finger` now, or the globe has turned under it. True if the snap changed.
     public mutating func move(to finger: ScreenPoint, among candidates: [PickCandidate<ID>],

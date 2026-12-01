@@ -57,9 +57,10 @@ public enum Preview: Equatable, Sendable {
 
 extension Engine {
     /// "Show the consequence before the commitment": what a command would do, without doing it.
-    public static func preview(_ command: Command, on state: GameState, world: World) -> Preview {
+    public static func preview(_ command: Command, on state: GameState, world: World, maxStops: Int = 6)
+        -> Preview {
         guard case let .createRoute(stops, planes) = command else { return .notPreviewed }
-        switch checkedRoute(stops: stops, planes: planes, state: state, world: world) {
+        switch checkedRoute(stops: stops, planes: planes, state: state, world: world, maxStops: maxStops) {
         case let .success(route): return .route(route)
         case let .failure(error): return .refused(error)
         }
@@ -67,8 +68,8 @@ extension Engine {
 
     /// What `preview` and `apply` both go by, so that they cannot disagree.
     static func checkedRoute(stops: [AirportID], planes: [PlaneID], state: GameState,
-                             world: World) -> Result<RoutePreview, CommandError> {
-        if let error = refusal(ofStops: stops, world: world) ?? refusal(ofPlanes: planes, state: state) {
+                             world: World, maxStops: Int = 6) -> Result<RoutePreview, CommandError> {
+        if let error = refusal(ofStops: stops, world: world, maxStops: maxStops) ?? refusal(ofPlanes: planes, state: state) {
             return .failure(error)
         }
         // The same stops the other way round are the same route.

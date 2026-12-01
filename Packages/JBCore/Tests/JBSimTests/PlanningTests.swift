@@ -234,3 +234,61 @@ private func cardUp() -> Planning {
     #expect(planning.selected == london)
     #expect(planning.destination == nil)
 }
+
+// MARK: - Lines (S1.5c)
+
+private let shannon = AirportID("EINN")
+private let boston = AirportID("KBOS")
+
+private func lineUp() -> Planning {
+    var planning = planning()
+    planning.finish(.init(from: newYork, to: shannon, via: [gander]))
+    return planning
+}
+
+@Test func createRouteWithThreeStopsOpensOneRouteWithThreeStops() throws {
+    let state = game(flying: ["dakota"])
+    var planning = planning()
+    planning.finish(.init(from: newYork, to: boston, via: [philadelphia]))
+    let command = try #require(planning.routeCommand(in: state))
+    #expect(command == .createRoute(stops: [newYork, philadelphia, boston], planes: [one]))
+    let (after, _) = try Engine.apply(command, to: state, world: builtWorld()).get()
+    #expect(after.routes.count == 1)
+    #expect(after.routes.values.first?.stops == [newYork, philadelphia, boston])
+}
+
+@Test func aFourthStopIsRefusedAtMaxStopsThree() throws {
+    let state = game(flying: ["skymaster"])
+    let stops = [newYork, philadelphia, boston, gander]
+    let command = Command.createRoute(stops: stops, planes: [one])
+    guard case let .refused(error) = Engine.preview(command, on: state, world: try builtWorld(), maxStops: 3)
+    else { Issue.record("a fourth stop at maxStops 3 was not refused"); return }
+    #expect(error == .tooManyStops)
+    #expect(throws: CommandError.tooManyStops) {
+        try Engine.apply(command, to: state, world: builtWorld(), maxStops: 3).get()
+    }
+}
+
+@Test func aReversedLongLineIsTheSameRoute() throws {
+    var state = game(flying: ["dakota", "dakota"])
+    let world = try builtWorld()
+    state = try Engine.apply(.createRoute(stops: [newYork, philadelphia, boston], planes: [one]),
+                             to: state, world: world).get().0
+    let reversed = Command.createRoute(stops: [boston, philadelphia, newYork], planes: [two])
+    guard case let .refused(error) = Engine.preview(reversed, on: state, world: world)
+    else { Issue.record("the reversed line was not refused"); return }
+    #expect(error == .routeExists)
+}
+
+@Test func aTapOnAStopOfALongLineChangesNothing() {
+    var planning = lineUp()
+    let before = planning
+    planning.tap(gander)
+    #expect(planning == before)
+}
+
+@Test func aTapOnAnotherAirportReaimsOnlyTheLastStopOfALongLine() {
+    var planning = lineUp()
+    planning.tap(london)
+    #expect(planning.stops == [newYork, gander, london])
+}

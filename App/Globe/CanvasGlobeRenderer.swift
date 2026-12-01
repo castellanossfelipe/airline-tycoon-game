@@ -140,9 +140,12 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         if let endBar = scene.endBar {
             let handles = RouteDrawing<AirportID>.handles(of: endBar.places, camera: camera, viewport: viewport,
                                                           card: endBar.card, maxStops: endBar.maxStops)
-            // A plain short bar across the line's direction, in the pen's light.
-            if let spot = handles.endBar, let direction = handles.endBarDirection {
+            // Attached to the line: a stub from the tip to the bar's spot, with a crossbar at its end, in the
+            // pen's light.
+            if let spot = handles.endBar, let direction = handles.endBarDirection, let tip = handles.stops.last ?? nil {
                 var bar = Path()
+                bar.move(to: CGPoint(x: tip.x, y: tip.y))
+                bar.addLine(to: CGPoint(x: spot.x, y: spot.y))
                 bar.move(to: CGPoint(x: spot.x - direction.y * 11, y: spot.y + direction.x * 11))
                 bar.addLine(to: CGPoint(x: spot.x + direction.y * 11, y: spot.y - direction.x * 11))
                 context.stroke(bar, with: .color(theme.coast.opacity(theme.penOpacity)),

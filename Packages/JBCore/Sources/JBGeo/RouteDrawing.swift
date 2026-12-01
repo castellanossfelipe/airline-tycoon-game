@@ -45,6 +45,9 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public static var endBarRadiusPt: Double { 22 }
     /// The end bar sits this far beyond the tip, and keeps this far from the screen edge. [tune]
     public static var endBarOffsetPt: Double { 44 }
+    /// Toward the screen middle the end bar may be pulled in this far, never closer to the tip: just beyond
+    /// the tip's own grab radius, so that it can still be taken. [tune]
+    public static var endBarMinOffsetPt: Double { stopGrabRadiusPt + 4 }
     /// A leg is grabbed within this distance of its line. [tune]
     public static var legGrabRadiusPt: Double { 22 }
     /// ...and only this far or farther from both its stops. [tune]

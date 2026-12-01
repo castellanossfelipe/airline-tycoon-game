@@ -194,9 +194,25 @@ private func handles(card: ScreenRect? = nil, maxStops: Int = 6) -> Drawing.Hand
     #expect(handles(card: ScreenRect(x: 0, y: 0, width: 390, height: 844)).endBar == nil)
 }
 
-@Test func theEndBarAvoidsTheCardRect() throws {
-    let tip = try #require(flatCamera.screenPoint(of: handlePlaces[1], in: flatViewport))
+/// A tip east of the middle, so that "toward the middle" is west.
+private let eastPlaces = [LatLon(latDeg: 0, lonDeg: 10), LatLon(latDeg: 0, lonDeg: 30)]
+
+@Test func theEndBarAvoidsTheCardRectAndThenPointsTowardTheMiddle() throws {
+    let tip = try #require(flatCamera.screenPoint(of: eastPlaces[1], in: flatViewport))
     let card = ScreenRect(x: tip.x + 20, y: tip.y - 10, width: 100, height: 20)
-    let bar = try #require(handles(card: card).endBar)
+    let h = Drawing.handles(of: eastPlaces, camera: flatCamera, viewport: flatViewport, card: card, maxStops: 6)
+    let bar = try #require(h.endBar)
     #expect(!card.contains(bar))
+    #expect(abs(bar.x - (tip.x - 44)) < 1e-6 && abs(bar.y - tip.y) < 1e-6)
+    // The stub's direction is the one it was drawn in.
+    #expect(h.endBarDirection == ScreenPoint(x: -1, y: 0))
+}
+
+@Test func theEndBarFallsBackToTheMiddleWhenTheLegsOtherEndIsOnTheFarSide() throws {
+    // The previous stop is hidden, so there is no tangent; the tip is on the near side, east of the middle.
+    let places = [LatLon(latDeg: 0, lonDeg: 175), LatLon(latDeg: 0, lonDeg: 30)]
+    let h = Drawing.handles(of: places, camera: flatCamera, viewport: flatViewport, card: nil, maxStops: 6)
+    let tip = try #require(h.stops.last.flatMap { $0 })
+    let bar = try #require(h.endBar)
+    #expect(abs(bar.x - (tip.x - 44)) < 1e-6 && abs(bar.y - tip.y) < 1e-6)
 }

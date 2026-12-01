@@ -36,28 +36,32 @@ extension RouteDrawing {
     public static func endBar(tip: ScreenPoint, direction: ScreenPoint?, disc: ScreenDisc, card: ScreenRect?,
                               screen: ScreenRect, stopCount: Int, maxStops: Int) -> ScreenPoint? {
         guard stopCount < maxStops else { return nil }
-        guard let direction else { return nil }
-        let length = hypot(direction.x, direction.y)
-        guard length > 0 else { return nil }
-        let unit = ScreenPoint(x: direction.x / length, y: direction.y / length)
         let edge = ScreenRect(x: screen.x + endBarOffsetPt, y: screen.y + endBarOffsetPt,
                               width: screen.width - 2 * endBarOffsetPt, height: screen.height - 2 * endBarOffsetPt)
-        // Straight on first, then 45° at a time, clockwise on screen before anticlockwise.
-        for turns in [0, 1, -1, 2, -2, 3, -3, 4] {
-            let angle = Double(turns) * .pi / 4
-            let spot = ScreenPoint(
-                x: tip.x + (unit.x * cos(angle) - unit.y * sin(angle)) * endBarOffsetPt,
-                y: tip.y + (unit.x * sin(angle) + unit.y * cos(angle)) * endBarOffsetPt)
-            if hypot(spot.x - disc.centre.x, spot.y - disc.centre.y) <= disc.radius,
-               edge.contains(spot), !(card?.contains(spot) ?? false) {
-                return spot
-            }
+        /// A spot is free on the globe, in from the screen edge and not under the card.
+        func isFree(_ spot: ScreenPoint) -> Bool {
+            hypot(spot.x - disc.centre.x, spot.y - disc.centre.y) <= disc.radius
+                && edge.contains(spot) && !(card?.contains(spot) ?? false)
         }
-        return nil
+        func spot(_ unit: ScreenPoint, _ length: Double) -> ScreenPoint {
+            ScreenPoint(x: tip.x + unit.x * length, y: tip.y + unit.y * length)
+        }
+        func unit(_ vector: ScreenPoint) -> ScreenPoint? {
+            let length = hypot(vector.x, vector.y)
+            return length > 0 ? ScreenPoint(x: vector.x / length, y: vector.y / length) : nil
+        }
+        // Straight on, along the tip's tangent, if its end is free.
+        if let direction = direction.flatMap(unit), isFree(spot(direction, endBarOffsetPt)) {
+            return spot(direction, endBarOffsetPt)
+        }
+        // Otherwise toward the screen middle, pulled in while its end is not free.
+        guard let inward = unit(ScreenPoint(x: screen.x + screen.width / 2 - tip.x,
+                                            y: screen.y + screen.height / 2 - tip.y))
+        else { return nil }
+        return stride(from: endBarOffsetPt, through: endBarMinOffsetPt, by: -2)
+            .map { spot(inward, $0) }.first(where: isFree)
     }
-}
 
-extension RouteDrawing {
     /// The way the last leg is heading at its far end, on screen: a unit vector. Nil if either end is on
     /// the far side of the globe.
     public static func tipDirection(from: LatLon, to: LatLon, camera: GlobeCamera,
@@ -155,7 +159,7 @@ extension RouteDrawing {
         public var stops: [ScreenPoint?]
         /// The end bar's middle, or nil if it is not offered.
         public var endBar: ScreenPoint?
-        /// The way the last leg is heading at the tip, a unit vector.
+        /// The way the stub runs from the tip to the bar, a unit vector.
         public var endBarDirection: ScreenPoint?
         /// Each leg, as `legSamples + 1` points.
         public var legs: [[ScreenPoint?]]
@@ -176,15 +180,18 @@ extension RouteDrawing {
         var bar: ScreenPoint?
         var direction: ScreenPoint?
         if places.count >= 2, let tip = stops.last ?? nil {
-            direction = tipDirection(from: places[places.count - 2], to: places[places.count - 1],
-                                     camera: camera, viewport: viewport)
-            if let direction {
-                let radius = viewport.globeRadius * camera.zoom
-                bar = endBar(tip: tip, direction: direction,
-                             disc: ScreenDisc(centre: ScreenPoint(x: viewport.width / 2, y: viewport.height / 2),
-                                              radius: radius),
-                             card: card, screen: ScreenRect(x: 0, y: 0, width: viewport.width, height: viewport.height),
-                             stopCount: places.count, maxStops: maxStops)
+            // Straight on along the tangent where there is one; else toward the middle (`endBar`).
+            let tangent = tipDirection(from: places[places.count - 2], to: places[places.count - 1],
+                                       camera: camera, viewport: viewport)
+            bar = endBar(tip: tip, direction: tangent,
+                         disc: ScreenDisc(centre: ScreenPoint(x: viewport.width / 2, y: viewport.height / 2),
+                                          radius: viewport.globeRadius * camera.zoom),
+                         card: card, screen: ScreenRect(x: 0, y: 0, width: viewport.width, height: viewport.height),
+                         stopCount: places.count, maxStops: maxStops)
+            // The way the stub runs from the tip to the bar: what the renderer draws along.
+            if let bar {
+                let length = hypot(bar.x - tip.x, bar.y - tip.y)
+                direction = length > 0 ? ScreenPoint(x: (bar.x - tip.x) / length, y: (bar.y - tip.y) / length) : nil
             }
         }
         return Handles(stops: stops, endBar: bar, endBarDirection: direction, legs: legs)

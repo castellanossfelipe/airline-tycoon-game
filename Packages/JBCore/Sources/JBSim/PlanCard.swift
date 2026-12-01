@@ -192,3 +192,13 @@ public struct PlanCard: Codable, Equatable, Sendable {
             : "To fix: a plane with more engines has no such limit. None you can build yet."
     }
 }
+
+extension PlanCard {
+    /// What floats above the finger while a handle is dragged (Systems Detail 16.3 items 3 and 5): the
+    /// city the finger holds, and the worst of the legs that touch it, both directions. Nil if the line
+    /// or the plane cannot be previewed.
+    public static func fingerChip(stops: [AirportID], at index: Int, plane: PlaneID, in state: GameState,
+                                  world: World, maxStops: Int = 6) -> String? {
+        nil
+    }
+}

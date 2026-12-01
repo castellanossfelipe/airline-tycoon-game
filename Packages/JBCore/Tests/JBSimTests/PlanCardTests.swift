@@ -225,3 +225,39 @@ private func line(_ stops: [AirportID], types: [String] = ["skymaster"], maxStop
     let before = try plan(bermuda, types: ["skymaster"])
     #expect(try line([newYork, bermuda]) == before)
 }
+
+// MARK: - The chip while a handle is dragged (S1.5d phone check)
+
+private func fingerChip(_ stops: [AirportID], at index: Int, types: [String] = ["dakota"]) throws -> String? {
+    PlanCard.fingerChip(stops: stops, at: index, plane: one, in: game(flying: types), world: try builtWorld())
+}
+
+/// New York to Shannon with the leg over Gander: the chip names Gander and the worse of New York–Gander
+/// and Gander–Shannon. For the Dakota that is Shannon back to Gander, 1,920 km short (the fixture gap
+/// of `theConsequenceNamesTheWorstFailureOnly`).
+@Test func theChipNamesTheCityUnderTheFingerDuringALegDrag() throws {
+    #expect(try fingerChip([newYork, gander, shannon], at: 1) == "Gander · 1,920 km out of range")
+    #expect(try fingerChip([newYork, gander, shannon], at: 1, types: ["skymaster"])
+        == "Gander · 189 km out of range")
+}
+
+/// Only the legs that touch the city count: at the tip it is the last leg alone, at the start the first.
+@Test func theChipCountsOnlyTheLegsThatTouchTheCity() throws {
+    let skymaster = ["skymaster"]
+    #expect(try fingerChip([newYork, gander, shannon], at: 2, types: skymaster) == "Shannon · 189 km out of range")
+    let firstLeg = try line([newYork, gander])
+    let spare = try #require(firstLeg.chip.components(separatedBy: " · ").last)
+    #expect(try fingerChip([newYork, gander, shannon], at: 0, types: skymaster) == "New York · In reach · \(spare)")
+}
+
+@Test func theChipOfAnEndBarDragNamesTheNewTip() throws {
+    // Dakota, New York → Philadelphia → Boston: the card's own chip for the tip.
+    let card = try line([newYork, philadelphia, boston], types: ["dakota"])
+    #expect(try fingerChip([newYork, philadelphia, boston], at: 2) != nil)
+    #expect(try fingerChip([newYork, philadelphia, boston], at: 2)?.hasPrefix("Boston · In reach") == true)
+    #expect(card.verdict == .works)
+}
+
+@Test func noChipForAnIndexOffTheLine() throws {
+    #expect(try fingerChip([newYork, gander], at: 5) == nil)
+}

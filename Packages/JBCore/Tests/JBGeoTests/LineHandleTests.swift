@@ -4,7 +4,7 @@ import Testing
 
 // Systems Detail 16.3 item 5: where the handles of a drawn line are, and which one a touch takes.
 
-private typealias Drawing = RouteDrawing<String>
+typealias Drawing = RouteDrawing<String>
 
 private let screen = ScreenRect(x: 0, y: 0, width: 390, height: 844)
 private let disc = ScreenDisc(centre: ScreenPoint(x: 195, y: 422), radius: 187)
@@ -77,4 +77,21 @@ private let flatCamera = GlobeCamera(centre: LatLon(latDeg: 0, lonDeg: 0))
     let direction = Drawing.tipDirection(from: LatLon(latDeg: 0, lonDeg: 0), to: LatLon(latDeg: 0, lonDeg: 150),
                                          camera: flatCamera, viewport: flatViewport)
     #expect(direction == nil)
+}
+
+// MARK: - Which handle a touch takes
+
+private let lineStops: [ScreenPoint?] = [point(50, 300), point(250, 300), point(250, 500)]
+private let lineEndBar: ScreenPoint? = point(250, 544)
+
+/// A stop wins over the end bar even where the bar is nearer; within a kind the nearest wins.
+@Test(arguments: [
+    (lineStops, point(250, 527), Drawing.Target.stop(2)),
+    (lineStops, point(240, 300), Drawing.Target.stop(1)),
+    (lineStops, point(250, 555), Drawing.Target.endBar),
+    ([point(50, 300), point(250, 300), point(270, 300)] as [ScreenPoint?], point(262, 300), Drawing.Target.stop(2)),
+    ([point(50, 300), point(250, 300), point(270, 300)] as [ScreenPoint?], point(256, 300), Drawing.Target.stop(1)),
+])
+func targetsPickStopThenEndBarThenLegNearestFirst(stops: [ScreenPoint?], touch: ScreenPoint, expected: Drawing.Target) {
+    #expect(Drawing.target(at: touch, stops: stops, endBar: lineEndBar, legs: []) == expected)
 }

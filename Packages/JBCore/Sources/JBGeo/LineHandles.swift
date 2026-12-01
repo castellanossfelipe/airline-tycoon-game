@@ -77,3 +77,22 @@ extension RouteDrawing {
     /// How far back along a leg, as a fraction of it, the tangent at its end is measured.
     private static var tangentFraction: Double { 0.01 }
 }
+
+extension RouteDrawing {
+    /// What a touch on a drawn line takes hold of.
+    public enum Target: Equatable, Sendable {
+        /// The stop at that index of the line. Never the start (index 0).
+        case stop(Int)
+        case endBar
+        /// The leg from the stop at that index to the next.
+        case leg(Int)
+    }
+
+    /// Which handle a touch takes, or nil if it is to turn the globe. A stop wins over the end bar, and
+    /// that over a leg; within a kind the nearest wins. `stops` and `legs` hold screen points, nil
+    /// where a place is on the far side.
+    public static func target(at touch: ScreenPoint, stops: [ScreenPoint?], endBar: ScreenPoint?,
+                              legs: [[ScreenPoint?]]) -> Target? {
+        nil
+    }
+}

@@ -58,5 +58,6 @@
 {"id":"SVMI","city":"Caracas","name":"Maiquetia","tags":["G"],"latDeg":10.602214,"lonDeg":-66.991174,"elevationFt":234,"baseRunwayM":2000,"hot":false},
 {"id":"TJSJ","city":"San Juan","name":"San Juan","tags":["X","G"],"latDeg":18.4394,"lonDeg":-66.001801,"elevationFt":9,"baseRunwayM":2000,"hot":false},
 {"id":"TTPP","city":"Port of Spain","name":"Piarco","tags":["G"],"latDeg":10.59535,"lonDeg":-61.337568,"elevationFt":58,"baseRunwayM":2000,"hot":false},
-{"id":"TXKF","city":"Bermuda","name":"Kindley Field","tags":["X","I"],"latDeg":32.363802,"lonDeg":-64.67824,"elevationFt":12,"baseRunwayM":2000,"hot":false}
+{"id":"TXKF","city":"Bermuda","name":"Kindley Field","tags":["X","I"],"latDeg":32.363802,"lonDeg":-64.67824,"elevationFt":12,"baseRunwayM":2000,"hot":false},
+{"id":"YSSY","city":"Sydney","name":"Mascot","tags":["S","G"],"latDeg":-33.946098,"lonDeg":151.177002,"elevationFt":21,"baseRunwayM":2000,"hot":false}
 ]

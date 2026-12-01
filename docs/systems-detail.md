@@ -180,6 +180,20 @@ For a twin, every 25-km sample along the leg must be within `bandKm` of at least
 
 For the selected plane at the selected airport: for each of 72 bearings, compute the distance at which `effectiveRange` (with the wind sampled along that bearing) runs out. Join the points. For twins, also draw the 60-minute band as a shaded corridor around usable diversion points. Recomputed only when the plane, design, airport or date changes. The ring's distance on a bearing is where d = still-air range × (cruise + tailwind of a leg of length d on that bearing) ÷ cruise, found by bisection. Because the wind steps at each cell edge, the equation can have no exact solution on a bearing; the result is then a distance where the range still reaches and has run out 1 m further. Bearings are 0°, 5° … 355° from north. The search runs from 0 to R × (V + the strongest wind in the grid) ÷ V. A bearing can have more than one answer, up to about 4 km apart; the one the search finds is used. A uniform headwind of V or more gives 0. (Decided 30 Nov 2026.)
 
+### 4.5 The charted map
+
+Decided 30 Nov 2026 (GDD, Reach is the map; Development Plan S1.6a). **You see only what your airline can reach, or almost reach.**
+
+1. **Reached cities:** the start city, every stop of every route you've opened, and every charter destination you've flown. A city stays reached even if its route is edited or paused. Stored in the save.
+2. **The reach set:** the specs of every saved design and every plane in the fleet, at today's date.
+3. **Charted:** an airport (curated or regional town) is charted when, from at least one reached city, at least one spec in the reach set flies the leg outbound with margin ≥ 0 (4.1), the runway factor allows it (4.2) and, for twins, the band is unbroken (4.3). Reached cities are charted. **Charting is permanent:** a later date, a sold plane or an edited route never un-charts a city.
+4. **Just beyond:** not charted, and from some reached city the best spec has an outbound margin from −25% to 0 [tune] or is blocked only by the band. Recomputed, never stored. Its gap is the smallest over reached cities and specs ("+340 km", "band").
+5. **Uncharted:** everything else. Never drawn, named or tappable (16.2), but every rule still uses it: demand, feeders, the band's diversion fields and history's airline see the whole world.
+6. **When it grows:** inside `Engine.apply` (save a design, buy a plane, open or edit a route, fly a charter, buy a city option that changes range or runway) and at calendar breakpoints in `Engine.advance` (a type or part arrives, a dated runway changes). Each change emits one `charted` event listing the new cities, nearest first. The same state gives the same set, watched or away.
+7. **Preview:** `Engine.preview` returns what a command would chart. While planning, the selected airport counts as reached for the preview; while drawing, so does the stop the pen last snapped to. So New York–Gander–Shannon can be drawn in one drag, and Shannon is charted when the route opens.
+8. **Outside play:** the start picker shows the seven starts and nothing else. A heritage challenge charts its own scenario network when it starts.
+9. **Cost:** legs are first filtered by great-circle distance against the longest possible reach (range × (V + the strongest wind in the grid) ÷ V); only survivors get the full check. 30 reached cities × 10 specs × 3,000 airports recompute in ≤ 20 ms [tune] (release, Linux CI).
+
 ---
 
 ## 5. Routes
@@ -386,7 +400,7 @@ All option effects are rule modifiers looked up by the formulas above: Catchment
 
 | Type | How it's generated | Pay [tune] | What it opens |
 | --- | --- | --- | --- |
-| **Pioneer** | An unserved curated city that at least one of your saved designs can reach from a city you serve, preferring cities near a history marker | 1.5 × your fleet's median profit per fh × the charter's flight hours | Reveals the city's exact demand; stamps your "first there" date (share 70% if before history's airline); keepsake. You can always open a city directly with a scheduled route without one |
+| **Pioneer** | An unserved charted curated city (4.5), preferring cities near a history marker | 1.5 × your fleet's median profit per fh × the charter's flight hours | Reveals the city's exact demand; stamps your "first there" date (share 70% if before history's airline); keepsake. You can always open a city directly with a scheduled route without one |
 | **Special load** | A load with a constraint your current fleet can't quite meet: a short runway with long range, a freighter cabin, a high airport. 3× more often from a city with Trade fair | 2 × median profit per fh × hours | A design puzzle and money |
 | **Event** | Appears on its date (10.4) | 1.5 × median profit per fh × hours, plus a 3-month demand surge on that pair (×1.5) after it's flown | The surge, a keepsake, milestone F8 |
 
@@ -497,13 +511,13 @@ What the player does, what the game shows, and what it teaches. Times are real t
 
 | Time | What happens | It teaches |
 | --- | --- | --- |
-| 0:00 | Globe in mid-century style, seven start cities glowing. One card: pick a start. | The globe is the interface |
+| 0:00 | Globe in mid-century style, seven start cities glowing and nothing else charted (4.5). One card: pick a start. | The globe is the interface |
 | 0:30 | The first-arrival dive (16.5) into LaGuardia, 1946: a surplus Dakota in olive drab, already named, lands on the plan. Then back out to the globe with New York selected. One line on the card: "Drag to a city to start a route." | Ownership from minute one |
 | 0:45 | Player drags from New York (already selected) to Montreal (16.1, item 9). The range ring, trip time and expected profit show while dragging; releasing opens the route card; "Fly". | Show the consequence before the commitment |
 | ~3:00 | The Dakota lands in Montreal (about 2.3 fh); cash ticks up with a sound. | Respond to everything |
 | 3:30 | A pioneer charter appears for Bermuda. The Dakota's ring reaches it, but the 60-minute band leaves a red gap over open water. The card shows the surplus Skymaster ($297,000) and a bar filling toward it. | The engine rule, without a tutorial |
 | 5:00 | (Lines setting) a hint shows that dragging the route onto Boston adds a stop. | Stops are a decision |
-| ~60:00 | (Usually a second session) the Skymaster is affordable. The workshop opens on purchase. Gander and Shannon glow. Shannon → Gander falls short westbound into the westerlies; the gap shows in km. | Wind shapes range |
+| ~60:00 | (Usually a second session) the Skymaster is affordable. The workshop opens on purchase; the Skymaster design charts Gander. Drawing on through Gander shows Shannon (4.5 item 7). Shannon → Gander falls short westbound into the westerlies; the gap shows in km. | Wind shapes range |
 | +2 min | Player fits extra tanks; the ring stretches; the route New York–Gander–Shannon–London works both ways. Front page teaser: "Coming next: Idlewild opens, July 1948." | The "aha" and something to look forward to |
 
 Each start has its own data for steps 3–4: its first good route and its first "just beyond" gap (Cairo: Athens, then the desert to Baghdad; Reykjavík: its Skymaster's Atlantic line, then Narsarsuaq; Sydney: Melbourne, then the Tasman).
@@ -533,14 +547,14 @@ Each start has its own data for steps 3–4: its first good route and its first 
 
 | Screen | What it is |
 | --- | --- |
-| **Globe** (home) | The whole interface: airports, routes (colored by profit), planes, range ring and band while planning, history's airline faintly, history markers, the date stamp. What is drawn and named depends on what you're doing (16.2). Night and the light layer (16.7) |
+| **Globe** (home) | The whole interface: charted airports (4.5), routes (colored by profit), planes, range ring and band while planning, history's airline faintly, history markers, the date stamp. What is drawn and named depends on what you're doing (16.2). Night and the light layer (16.7) |
 | **Bottom card** | One at a time: airport, route (planning and live), plane, charter board, level-up choice, purchase, paused routes. With nothing selected, a slim airline strip (cash, date). Swipe an airport card or the strip to fly between your cities (16.4). Cards are glass on iOS 26 and a material before (Design Language 5.1); a card about a plane shows its side-on portrait |
 | **Airport view** | The globe's deepest zoom: the airport's field plan in the top half, its airport card below. Opened by the card's "Go to {city}" button (16.5) |
 | **Workshop** | Design a plane: four slots, the ring and the numbers updating live, save as a named design. A tall card over the globe; the plane's side-on portrait and planform update with every part (Design Language 7.6) |
 | **Hangar** | Fleet, saved designs, liveries, keepsake wall, airline charter with titles, next 3 milestones per category |
 | **Morning edition** | Full screen on return; one swipe to dismiss |
 | **Front page** | Big moments and the era end |
-| **Start picker** | The seven starts with difficulty and a one-line identity |
+| **Start picker** | The seven starts with difficulty and a one-line identity; nothing else is drawn (4.5) |
 | **Challenges** | List, scenario map, result card |
 | **Settings** | Sound, haptics, reduce motion, airport arrivals (First time / Every time, 16.5), data credits |
 
@@ -593,12 +607,12 @@ Decided 28 Nov 2026 (Development Plan S1.6). **The globe draws what you're doing
 
 | State | Full ink | Accent, named | Quiet (~25% [tune]) |
 | --- | --- | --- | --- |
-| Browsing (nothing selected) | Your cities and routes | Cities with a pending choice, paused route or waiting charter | All else; history's airline dashed, hidden below zoom 1.5 unless a pair you serve is shared [tune] |
+| Browsing (nothing selected) | Your cities and routes | Cities with a pending choice, paused route or waiting charter | Other charted cities; cities just beyond as open rings named with the gap (4.5); history's airline dashed between cities you can see, hidden below zoom 1.5 unless a pair you serve is shared [tune] |
 | Airport selected | It, its routes, the cities they reach | — | Other routes at 40% [tune] |
-| Planning (a plane at the selected airport) | Cities with outbound margin ≥ 0 (4.1) | **Just beyond**: margin from −25% to 0 [tune], or blocked only by the band (4.3), named with the gap ("+340 km", "band"); at most 3, smallest gap first [tune] | Far: still drawn and tappable, never named |
+| Planning (a plane at the selected airport) | Cities with outbound margin ≥ 0 (4.1) | **Just beyond**: margin from −25% to 0 [tune], or blocked only by the band (4.3), named with the gap ("+340 km", "band"); at most 3, smallest gap first [tune] | Other charted cities: drawn and tappable, never named. The selected airport's preview (4.5 item 7) may add cities not yet charted, drawn as dim light |
 
-1. **Dots.** Every curated airport always has a dot: 4 pt, shrinking to 2.5 pt at zoom 1 [tune]. A regional town is drawn only if it is at least 28 pt [tune] from every dot already drawn (curated first, then towns by population), so towns appear sooner over empty oceans than in crowded Europe. At wide zoom an airport's island may be too small to draw (16.6), so the dot is its only mark.
-2. **Names.** Candidates in order: the selected airport; the snap target while drawing (16.3); just beyond; your cities by passengers this year; the next history marker in view; gateways (G) by population; crossroads candidates (X); the rest by population; regional towns only from zoom 4 [tune]. Each tries four spots (right, left, above, below) and is placed if it overlaps no placed name, no higher-ranked dot, the card and the screen edge (4 pt padding [tune]). At most 12 names on screen [tune]. Points within 15° of the rim get no name [tune].
+1. **Dots.** Only charted and just-beyond airports are drawn (4.5); uncharted ones have no dot. Every charted or just-beyond curated airport always has a dot: 4 pt, shrinking to 2.5 pt at zoom 1 [tune]. A charted or just-beyond regional town is drawn only if it is at least 28 pt [tune] from every dot already drawn (curated first, then towns by population), so towns appear sooner over empty oceans than in crowded Europe. At wide zoom an airport's island may be too small to draw (16.6), so the dot is its only mark.
+2. **Names.** Only charted and just-beyond airports are candidates (4.5). Candidates in order: the selected airport; the snap target while drawing (16.3); just beyond; your cities by passengers this year; the next history marker in view; gateways (G) by population; crossroads candidates (X); the rest by population; regional towns only from zoom 4 [tune]. Each tries four spots (right, left, above, below) and is placed if it overlaps no placed name, no higher-ranked dot, the card and the screen edge (4 pt padding [tune]). At most 12 names on screen [tune]. Points within 15° of the rim get no name [tune].
 3. **Stillness.** While the camera moves faster than 20 pt/s at the screen middle [tune], names are only removed (when they collide or leave the screen), never added. Below that speed the layout reruns and new names fade in over 0.12 s [tune]. A placed name keeps its spot unless it collides, so names never jitter.
 4. **Routes.** Lines that share a city fan apart by 2 pt [tune] over their first 20 pt, so a hub shows how many lines it has. The selected airport's routes draw bold.
 5. **Pure.** The layout is a pure function in JBGeo of projected points, ranks, label sizes (measured by the shell) and keep-out rectangles: the same view always gives the same layout.
@@ -607,7 +621,7 @@ Decided 28 Nov 2026 (Development Plan S1.6). **The globe draws what you're doing
 
 Decided 28 Nov 2026 (Development Plan S0.4, S1.6).
 
-1. **Tap.** Candidates are the drawn airports within 30 pt of the touch [tune]. Score = screen distance ÷ weight, with weight 1.5 for your cities, cities in reach and just beyond, 1.0 for others, 0.6 for far [tune]. The lowest score wins and is selected at once (16.1 item 7). A tap with no candidate deselects.
+1. **Tap.** Candidates are the drawn airports within 30 pt of the touch [tune]. Score = screen distance ÷ weight, with weight 1.5 for your cities, cities in reach and just beyond, 1.0 for other charted cities [tune]. Uncharted cities are never candidates (4.5). The lowest score wins and is selected at once (16.1 item 7). A tap with no candidate deselects.
 2. **Also here.** If other candidates were within 30 pt, the airport card shows up to 3 of them as chips, best first. A chip selects that airport without moving the camera. A wrong first guess costs one tap.
 3. **Drawing a route.** While drawing (16.1 item 9), the pick runs continuously under the finger with a 36 pt radius [tune]. The snapped city rings; a soft haptic marks each change of snap; its name and worst margin float 64 pt above the touch [tune] (below it near the top edge), because the finger hides what it touches. Lifting with no snap cancels.
 4. **No clusters**, and an ambiguous tap never zooms. A double-tap still zooms (16.1).
@@ -624,7 +638,7 @@ Decided 28 Nov 2026 (Development Plan S1.6).
 
 Decided 28 Nov 2026 (Development Plan S4.5). **The airport is the globe's deepest zoom.**
 
-1. **Way in.** Selecting an airport never enters it. The airport card has one button, **"Go to {city}"**, for any airport, served or not (so you can study an unserved runway before you fly there). It opens the airport view: the field plan in the top half, the airport card below.
+1. **Way in.** Selecting an airport never enters it. The airport card has one button, **"Go to {city}"**, for any charted or just-beyond airport, served or not (so you can study an unserved runway before you fly there; 4.5). It opens the airport view: the field plan in the top half, the airport card below.
 2. **First arrival.** The first time you press "Go to {city}" after the city becomes yours (your first route or charter landing there; your start city at the start of the game, 14), the full dive plays, about 1.6 s [tune]:
    - 0.00–0.50 s: a camera flight (16.4) to the airport at zoom 10 (about 1,330 km across the screen); other airports fade.
    - 0.50–1.15 s: four nested square frames, labelled 1,000 km, 100 km, 10 km and 1 km, rush outward past the screen edge, each with a soft tick rising in pitch and a light haptic. The coastline fades to nothing by the 100 km frame, because the coastline data is visibly wrong at close range (at that scale even the finest detail, 5 km features, is several points off, 16.6).
@@ -688,12 +702,13 @@ Decided 30 Nov 2026 (Design Language 3). **The era prints the world; your airlin
 
 1. **The sun.** The time of day comes from sim time: `dayFraction = frac(t ÷ (2,880 ÷ 365))`, with `dayFraction = 0` at midnight on the prime meridian [tune: the phase at t = 0]. The sun is overhead at longitude `180° − 360° × dayFraction`, and at latitude `23.44° × sin(2π × (dayOfYear − 80) ÷ 365)` from the calendar date (about 1° of error, fine for display). A pure function in JBGeo; nothing reads the clock.
 2. **Night.** Where the sun is below the horizon, the globe is tinted with the theme's night colour (Era 3 about 58% [tune]), with a twilight ramp from 0° to −6° of sun elevation [tune]. Coastlines, dots, names and routes stay above the tint. Names on the night side switch to the theme's night label colour, with contrast of at least 4.5:1.
-3. **What glows**, brightest first: the route being drawn; cities in reach (while planning); the range ring; just-beyond cities, lit but dimmer than in reach, named with the gap (16.2); your cities at night, radius by log of passengers this year (3–9 pt [tune]); your planes in flight, a spark with a trail of the last 0.15 fh [tune], placed from sim time; history's airline's cities at night, faint, while browsing from zoom 1.5. Nothing else glows.
+3. **What glows**, brightest first: the route being drawn; cities in reach (while planning); the range ring; just-beyond cities, lit but dimmer than in reach, named with the gap (16.2); your cities at night, radius by log of passengers this year (3–9 pt [tune]); your planes in flight, a spark with a trail of the last 0.15 fh [tune], placed from sim time; history's airline's cities at night, faint, while browsing from zoom 1.5, uncharted ones too (unnamed, never tappable: the only marks beyond your charts, 4.5). Nothing else glows.
 4. **Light becomes ink.** A route is drawn in light while planned and turns to route ink over 0.3 s [tune] when it opens.
 5. **The crossing.** In the workshop or while planning, when a change moves a just-beyond city into reach, its light brightens over 0.3 s with a rising tone and a firm haptic, once per city per editing session [tune].
 6. **One light** in every era: core #FFF8E6, light #FFD27A, halo #FFB340 [tune] (Design Language 3.4). Only the ink changes with the theme.
 7. **Reduce Motion:** no trails; the night redraws only when the camera rests or the app returns; light to ink is a fade.
 8. **Budget:** glow is pre-drawn sprites with additive blending, never a live blur. The night tint, 100 lights and 20 trails must fit the 8 ms p95 frame on the iPhone 13 (Development Plan S1.7).
+9. **Charting.** When cities are charted (4.5), the pen draws each dot and its name fades in over 0.3 s [tune], with a soft printing sound and a light haptic, once per city; several at once are drawn nearest first within 0.6 s in all [tune]. Cities in a preview (4.5 item 7) are dim light until the change is committed. Under Reduce Motion they fade.
 
 ---
 
@@ -716,6 +731,12 @@ These come straight from the research and must pass in the Swift code. Expected 
 | Advancing 10 h at once vs ten 1-h steps | Identical state |
 | 30 days away | Calendar holds at the next stop date; cash ≥ 0; nothing sold |
 | The sun at dayFraction 0.5 on 21 March (16.7) | Overhead within 1° of 0° N, 0° E |
+| New York start, stock Dakota only (4.5) | Montreal charted; Gander just beyond; Bermuda just beyond (band); Shannon uncharted |
+| Saving a stock Skymaster design at the New York start | Gander charted |
+| Save, buy, open and edit routes, advance a year (4.5) | The charted set never shrinks |
+| Charting: advancing 10 h at once vs ten 1-h steps | Identical charted set |
+| Every road (Airports doc rule 6), from S3.1 | Each stone charted or just beyond from the one before |
+| Charted recompute: 30 reached cities × 10 specs × 3,000 airports | ≤ 20 ms (release, Linux CI) [tune] |
 
 ---
 

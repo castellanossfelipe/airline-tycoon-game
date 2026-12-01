@@ -78,6 +78,25 @@ public struct Workshop: Equatable, Sendable {
         DesignRules.stats(of: spec, in: world.planes)
     }
 
+    /// The take-off of this design at the ring's airport; nil with none.
+    public func runway(in world: World) -> RunwayFactor? {
+        guard let airport = airport.flatMap(world.airport), let stats = stats(in: world) else { return nil }
+        return RunwayFactor.at(airport, for: stats)
+    }
+
+    /// That take-off in words.
+    public func runwayLine(in world: World) -> String? {
+        switch runway(in: world) {
+        case nil: nil
+        case .full: "Runway ok"
+        // Rounded down, so that a lighter take-off never reads ×1.00. The hair added keeps an exact
+        // hundredth from dropping to the one below.
+        case let .lighter(factor):
+            "Lighter: range ×" + String(format: "%.2f", (factor * 100 + 1e-9).rounded(.down) / 100)
+        case .unusable: "Runway too short here"
+        }
+    }
+
     /// The types that can be bought.
     public func types(in world: World) -> [PlaneType] {
         world.planes.types.filter(\.available)
@@ -114,11 +133,14 @@ public struct Workshop: Equatable, Sendable {
         let key = RingKey(spec: spec, airport: airport)
         guard key != ringFor else { return }
         ringFor = key
-        guard let centre = airport.flatMap(world.airport)?.place, let stats = stats(in: world) else {
+        guard let centre = airport.flatMap(world.airport)?.place, let stats = stats(in: world),
+              let takeoff = runway(in: world)
+        else {
             ringKm = []
             return
         }
-        ringKm = RangeRing.windDistancesKm(around: centre, stillAirRangeKm: stats.rangeKm,
+        // The take-off shortens the range every way alike; where there is none the ring is all 0.
+        ringKm = RangeRing.windDistancesKm(around: centre, stillAirRangeKm: stats.rangeKm * takeoff.rangeFactor,
                                            cruiseKmh: stats.cruiseKmh, wind: wind)
         ringsComputed += 1
     }

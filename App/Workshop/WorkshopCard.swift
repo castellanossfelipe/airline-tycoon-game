@@ -24,6 +24,9 @@ struct WorkshopCard: View {
             // Above the scrolling part, so the numbers are in sight whichever slot is being changed.
             typePicker
             numbers
+            if let line = workshop.runwayLine(in: world) {
+                Text(line).font(.footnote)
+            }
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

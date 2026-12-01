@@ -16,6 +16,8 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
 
     /// A touch this close to the selected airport draws: a 44 pt target.
     public static var startRadiusPt: Double { 22 }
+    /// The start target for a thumb, which hides what it aims at; the tap pick's radius. [tune]
+    public static var thumbStartRadiusPt: Double { 30 }
     /// [tune]
     public static var snapRadiusPt: Double { 36 }
 
@@ -28,9 +30,16 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// Nil if the touch is to turn the globe: it did not begin on the selected airport.
     public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
                  camera: GlobeCamera, viewport: GlobeViewport) {
+        self.init(touch: touch, selected: selected, among: candidates, camera: camera, viewport: viewport,
+                  startRadiusPt: Self.startRadiusPt)
+    }
+
+    /// The same, with the selected airport live within `startRadiusPt` of it.
+    public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
+                 camera: GlobeCamera, viewport: GlobeViewport, startRadiusPt: Double) {
         guard let selected, let place = candidates.first(where: { $0.id == selected })?.place,
               let point = camera.screenPoint(of: place, in: viewport),
-              hypot(point.x - touch.x, point.y - touch.y) <= Self.startRadiusPt
+              hypot(point.x - touch.x, point.y - touch.y) <= startRadiusPt
         else { return nil }
         start = selected
         finger = touch

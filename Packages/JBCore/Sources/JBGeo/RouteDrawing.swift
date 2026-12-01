@@ -322,7 +322,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// cancel; true for a line drawn afresh that reaches a city.
     public var changesLine: Bool {
         guard let plan = lift() else { return false }
-        return plan.stops != (edit == nil ? [] : base)
+        return plan.stops != (edit == nil ? keeping : base)
     }
 
     /// Nil if the finger was lifted with no snap and nothing pinned, which cancels.
@@ -330,7 +330,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         if let edit { return liftEdit(edit) }
         var stops = [start] + pinned
         if let snap, snap != pinned.last { stops.append(snap) }
-        guard stops.count >= 2, let end = stops.last else { return nil }
+        guard stops.count >= 2, let end = stops.last else { return Self.plan(keeping) }
         return Plan(from: start, to: end, via: Array(stops.dropFirst().dropLast()))
     }
 }

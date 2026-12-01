@@ -59,7 +59,7 @@ private func airport(_ code: String) throws -> LatLon {
 }
 
 @Test func theWindFixtureHasItsLegsAndRings() {
-    #expect(GoldenWinds.all.legs.count == 11)
+    #expect(GoldenWinds.all.legs.count == 12)
     #expect(GoldenWinds.all.rings.count == 12)
 }
 

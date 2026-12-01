@@ -22,6 +22,9 @@ final class GameStore {
 
     let airports: [Airport]
     let world: World
+    /// A line holds at most this many stops. The playtest setting arrives in S2.7; until then a debug
+    /// launch argument, `-maxStops N`, may set it. It is never stored.
+    let maxStops: Int
     @ObservationIgnored private let file: any SaveStore
     @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
@@ -30,6 +33,18 @@ final class GameStore {
         self.airports = airports
         world = World(airports: airports, planes: planes, wind: wind)
         self.file = file
+        maxStops = Self.launchMaxStops()
+    }
+
+    private static func launchMaxStops() -> Int {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-maxStops"), arguments.indices.contains(flag + 1),
+           let value = Int(arguments[flag + 1]), (2...6).contains(value) {
+            return value
+        }
+        #endif
+        return 6
     }
 
     /// The app is in front: load if there is no game yet, then fly the whole time away at once.
@@ -76,9 +91,7 @@ final class GameStore {
     /// Opens the route on the card. True if it opened, and then nothing stays selected.
     @discardableResult
     func openRoute() -> Bool {
-        guard let state, let destination = planning.destination,
-              let command = planning.command(to: destination, in: state),
-              case .success = perform(command)
+        guard let state, let command = planning.routeCommand(in: state), case .success = perform(command)
         else { return false }
         planning = Planning()
         return true

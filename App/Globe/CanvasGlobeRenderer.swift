@@ -137,6 +137,10 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             groundRing(round: handle, screenPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
                        color: theme.ring.opacity(theme.handleOpacity))
         }
+        for stop in scene.pinned {
+            groundRing(round: stop, screenPt: 12, color: theme.ring)
+        }
+        spots(scene.pinned, radius: 9, color: theme.ring.opacity(0.35))
         if let snap = scene.snap {
             groundRing(round: snap, screenPt: 12, color: theme.ring)
         }

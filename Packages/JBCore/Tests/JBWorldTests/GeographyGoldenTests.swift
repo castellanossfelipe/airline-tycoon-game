@@ -23,7 +23,7 @@ struct GoldenLeg: Decodable, Sendable, CustomTestStringConvertible {
             .deletingLastPathComponent()  // JBWorldTests
             .deletingLastPathComponent()  // Tests
             .appendingPathComponent("Fixtures/geography_legs.json")
-        // A file that cannot be read leaves no legs, which `theFixtureHasItsElevenLegs` catches.
+        // A file that cannot be read leaves no legs, which `theFixtureHasItsTwelveLegs` catches.
         return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).legs) ?? []
     }()
 }
@@ -41,8 +41,8 @@ private func airport(_ code: String) throws -> LatLon {
     return try #require(airports.first { $0.id.code == code }).place
 }
 
-@Test func theFixtureHasItsElevenLegs() {
-    #expect(GoldenLeg.all.count == 11)
+@Test func theFixtureHasItsTwelveLegs() {
+    #expect(GoldenLeg.all.count == 12)
 }
 
 @Test(arguments: GoldenLeg.all)

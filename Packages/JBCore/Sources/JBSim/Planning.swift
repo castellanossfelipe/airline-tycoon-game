@@ -9,7 +9,15 @@ public struct Planning: Equatable, Sendable {
     /// The far end of the line drawn; nil while no route card is up.
     public private(set) var destination: AirportID?
     /// The plane asked for with "Change plane"; nil takes the oldest idle one.
+    /// The stops between the selected airport and the destination, in order.
+    public private(set) var via: [AirportID] = []
     private var chosen: PlaneID?
+
+    /// Every stop of the line the card is for.
+    public var stops: [AirportID] {
+        guard let selected, let destination else { return [] }
+        return [selected] + via + [destination]
+    }
 
     public init() {}
 
@@ -18,7 +26,7 @@ public struct Planning: Equatable, Sendable {
     /// destination changes nothing. It never opens a route.
     public mutating func tap(_ picked: AirportID?) {
         if destination != nil, let picked {
-            if picked != selected { destination = picked }
+            if picked != selected, !via.contains(picked) { destination = picked }
             return
         }
         selected = picked
@@ -28,6 +36,7 @@ public struct Planning: Equatable, Sendable {
     public mutating func finish(_ plan: RouteDrawing<AirportID>.Plan) {
         selected = plan.from
         destination = plan.to
+        via = plan.via
     }
 
     public mutating func dismissCard() {
@@ -55,6 +64,12 @@ public struct Planning: Equatable, Sendable {
     /// Why nothing can be drawn from the selected airport; nil if something can.
     public func message(in state: GameState) -> String? {
         selected != nil && plane(in: state) == nil ? "All your planes are flying. Buy one in the workshop." : nil
+    }
+
+    /// The command that would open the line the card is for; nil without one.
+    public func routeCommand(in state: GameState) -> Command? {
+        guard destination != nil, let plane = plane(in: state) else { return nil }
+        return .createRoute(stops: stops, planes: [plane])
     }
 
     /// The command that would open the route from the selected airport to `destination`.

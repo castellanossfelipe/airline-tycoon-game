@@ -163,3 +163,65 @@ func planCardNeverDisagreesWithRouteCard(to: AirportID, type: String) throws {
     #expect(spare.first == "\u{2212}")
     #expect(!spare.contains("-"))
 }
+
+// MARK: - Lines (S1.5c): the card for three stops or more
+
+private let shannon = AirportID("EINN")
+private let boston = AirportID("KBOS")
+
+private func line(_ stops: [AirportID], types: [String] = ["skymaster"], maxStops: Int = 6) throws -> PlanCard {
+    try #require(PlanCard(stops: stops, plane: one, in: game(flying: types), world: builtWorld(),
+                          maxStops: maxStops))
+}
+
+@Test func aThreeStopCardNamesEveryCityInOrder() throws {
+    #expect(try line([newYork, gander, shannon]).title == "New York → Gander → Shannon")
+}
+
+/// One pair of rows for each leg, in route order, each naming both its ends. Fixture distances:
+/// 1,764.116 and 3,178.912 km (4,943 together); the last row is the 188.2 km gap, rounded up.
+@Test func aThreeStopCardGivesBothDirectionsOfEveryLeg() throws {
+    let card = try line([newYork, gander, shannon])
+    #expect(card.subtitle == "4,943 km · your Skymaster")
+    #expect(card.rows.map(\.columnTitle) == [
+        "New York → Gander", "Gander → New York", "Gander → Shannon", "Shannon → Gander",
+    ])
+    #expect(card.rows.dropLast().allSatisfy { !$0.spare.contains("\u{2212}") })
+    #expect(card.rows.last?.spare == "\u{2212}189 km")
+}
+
+@Test func aLegThePlaneCannotFlyBreaksOnlyThatLegAndTheCardNamesIt() throws {
+    let card = try line([newYork, gander, shannon])
+    #expect(card.verdict == .fails)
+    #expect(card.failure == .range)
+    #expect(card.reason == "Shannon → Gander runs out of range 189 km short.")
+    #expect(card.primary == .openWorkshop)
+    #expect(card.chip == "Shannon · 189 km out of range")
+}
+
+/// The Dakota falls short on several directions; only the worst is named: Shannon back to Gander,
+/// 3,178.9 km against 1,500 x (270 - 43.3374) / 270 = 1,259.2 km.
+@Test func theConsequenceNamesTheWorstFailureOnly() throws {
+    let card = try line([newYork, gander, shannon], types: ["dakota"])
+    #expect(card.reason == "Shannon → Gander runs out of range 1,920 km short.")
+}
+
+@Test func aThreeStopChipUsesTheSmallestSpareAcrossAllLegs() throws {
+    let card = try line([newYork, philadelphia, boston], types: ["dakota"])
+    #expect(card.verdict == .works)
+    func km(_ text: String) -> Int? { Int(text.filter(\.isNumber)) }
+    let smallest = try #require(card.rows.min { (km($0.spare) ?? 0) < (km($1.spare) ?? 0) })
+    #expect(card.chip == "Boston · In reach · \(smallest.spare) spare")
+}
+
+@Test func aFourthStopIsRefusedAtMaxStopsThreeAndTheCardSaysSo() throws {
+    let world = try builtWorld()
+    #expect(PlanCard(stops: [newYork, philadelphia, boston, gander], plane: one, in: game(flying: ["skymaster"]),
+                     world: world, maxStops: 3) == nil)
+    #expect(PlanCard.limitChip(maxStops: 3) == "A line holds 3 stops")
+}
+
+@Test func aTwoStopRouteStillMakesTheSameCardAsBefore() throws {
+    let before = try plan(bermuda, types: ["skymaster"])
+    #expect(try line([newYork, bermuda]) == before)
+}

@@ -28,6 +28,9 @@ struct DrawRequest {
     var candidates: [PickCandidate<AirportID>]
     /// The far end of the line on the route card; nil while no card is up.
     var tip: AirportID?
+    /// The stops between the start and the tip of that line.
+    var via: [AirportID] = []
+    var maxStops = 6
 }
 
 /// A line lifted on an airport, and the others the finger may have meant.
@@ -61,12 +64,15 @@ final class GlobeMotion {
     /// The drawing finger is near the rim or the screen edge.
     private(set) var edgeTurning = false
     private(set) var settling: Settling?
+    /// Stops pinned and stops refused since launch, so that each one can be felt.
+    private(set) var pinCount = 0
+    private(set) var refusalCount = 0
 
     /// Whether the camera moves by itself.
     var isMoving: Bool { coast != nil || zooming != nil || edgeTurning }
 
     /// Whether frames have to run.
-    var needsFrames: Bool { isMoving || settling != nil }
+    var needsFrames: Bool { isMoving || settling != nil || drawing != nil }
 
     /// Whether the touches on the glass have so far neither turned nor pinched the globe.
     var mayBeTap: Bool { !movedGlobe && !hadTwoFingers && !stoppedMovement }
@@ -82,6 +88,8 @@ final class GlobeMotion {
     @ObservationIgnored private var samples: [CameraSample] = []
     @ObservationIgnored private var candidates: [PickCandidate<AirportID>] = []
     @ObservationIgnored private var lastFrame = Date.distantPast
+    /// Since when the finger has held the snap it holds now.
+    @ObservationIgnored private var holdingSince = Date.now
 
     init(camera: GlobeCamera) {
         self.camera = camera
@@ -123,17 +131,19 @@ final class GlobeMotion {
         // else turns the globe. Where the two overlap, the end wins.
         let line: RouteDrawing<AirportID>? = if fingers == 1, !hadTwoFingers, let landed, let draw {
             draw.tip.flatMap {
-                RouteDrawing(grabbing: landed, tip: $0, from: draw.selected, among: draw.candidates,
-                             camera: camera, viewport: viewport,
-                             radiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt)
+                RouteDrawing(grabbing: landed, tip: $0, from: draw.selected, pinned: draw.via,
+                             among: draw.candidates, camera: camera, viewport: viewport,
+                             radiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt, maxStops: draw.maxStops)
             } ?? RouteDrawing(touch: landed, selected: draw.selected, among: draw.candidates, camera: camera,
-                              viewport: viewport, startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt)
+                              viewport: viewport, startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
+                              maxStops: draw.maxStops)
         } else {
             nil
         }
         if let line, let draw {
             drawing = line
             candidates = draw.candidates
+            holdingSince = .now
             movePen(to: point, in: viewport)
             return
         }
@@ -233,6 +243,16 @@ final class GlobeMotion {
             // The globe has turned under the finger, so the snap is checked again.
             movePen(to: line.finger, in: viewport)
         }
+        if let line = drawing {
+            // A pause on one snap pins it as a stop; a tip grab never pins.
+            var held = line
+            let result = held.hold(for: max(0, date.timeIntervalSince(holdingSince)))
+            switch result {
+            case .none: break
+            case .pinned: pinCount += 1; drawing = held
+            case .refused: refusalCount += 1; drawing = held
+            }
+        }
         if var ink = settling {
             ink.progress += seconds / Settling.seconds
             settling = ink.progress >= 1 ? nil : ink
@@ -241,7 +261,9 @@ final class GlobeMotion {
 
     private func movePen(to finger: ScreenPoint, in viewport: GlobeViewport) {
         guard let line = drawing else { return }
-        drawing = line.steer(to: finger, among: candidates, camera: camera, viewport: viewport)
+        let steered = line.steer(to: finger, among: candidates, camera: camera, viewport: viewport)
+        if steered.snap != line.snap || steered.pinned != line.pinned { holdingSince = .now }
+        drawing = steered
         penPlace = camera.nearestPlace(to: finger, in: viewport)
         let turning = EdgeTurn.degreesPerSecond(finger: finger, zoom: camera.zoom, viewport: viewport) > 0
         if turning, !edgeTurning { lastFrame = .now }

@@ -55,9 +55,10 @@ public struct PlanCard: Codable, Equatable, Sendable {
     public var spec: PlaneSpec
     public var engines: Int
 
-    /// Nil for an airport or a plane that is not there, or a plane that cannot be planned with.
-    public init?(from: AirportID, to: AirportID, plane: PlaneID, in state: GameState, world: World) {
-        guard let start = world.airport(from), let end = world.airport(to),
+    /// The card for a line of two to `maxStops` stops. Nil if the line is refused, as for too many.
+    public init?(stops: [AirportID], plane: PlaneID, in state: GameState, world: World, maxStops: Int = 6) {
+        let cities = stops.compactMap { world.airport($0) }
+        guard cities.count == stops.count, let start = cities.first, let end = cities.last,
               let spec = state.fleet[plane]?.spec, let type = world.planes.type(spec.type)
         else { return nil }
         let distanceKm: Double
@@ -66,29 +67,45 @@ public struct PlanCard: Codable, Equatable, Sendable {
         var reason: String?
         var fix: String?
         var rows: [Row] = []
-        switch Engine.preview(.createRoute(stops: [from, to], planes: [plane]), on: state, world: world) {
+        switch Engine.preview(.createRoute(stops: stops, planes: [plane]), on: state, world: world,
+                              maxStops: maxStops) {
         case let .route(route):
-            guard let leg = route.legs.first else { return nil }
-            distanceKm = leg.out.distanceKm
-            rows = [(leg.out, end), (leg.back, start)].map { direction, destination in
-                Row(columnTitle: "To \(destination.city)", spare: Self.spare(direction.spareKm),
-                    time: CardFormat.time(direction.blockTime))
+            guard !route.legs.isEmpty else { return nil }
+            distanceKm = route.legs.reduce(0) { $0 + $1.out.distanceKm }
+            func city(_ id: AirportID) -> String { world.airport(id)?.city ?? id.code }
+            if stops.count == 2, let leg = route.legs.first {
+                rows = [(leg.out, end), (leg.back, start)].map { direction, destination in
+                    Row(columnTitle: "To \(destination.city)", spare: Self.spare(direction.spareKm),
+                        time: CardFormat.time(direction.blockTime))
+                }
+            } else {
+                // Each direction names both its ends: "To Gander" would appear twice.
+                rows = route.legs.flatMap { [$0.out, $0.back] }.map { direction in
+                    Row(columnTitle: "\(city(direction.from)) → \(city(direction.to))",
+                        spare: Self.spare(direction.spareKm), time: CardFormat.time(direction.blockTime))
+                }
             }
+            let directions = route.legs.flatMap { [$0.out, $0.back] }
             switch route.reason {
             case nil:
-                let smallest = [leg.out.spareKm, leg.back.spareKm].compactMap { $0 }.min()
+                let smallest = directions.compactMap(\.spareKm).min()
                 chipVerdict = "In reach · \(Self.spare(smallest)) spare"
             case let .runway(airport):
                 failure = .runway
-                let city = world.airport(airport)?.city ?? airport.code
-                reason = "The runway at \(city) is too short for your \(type.name)."
+                reason = "The runway at \(city(airport)) is too short for your \(type.name)."
                 chipVerdict = "Runway too short"
-            case .range:
+            case let .range(from, to, worstGapKm):
                 failure = .range
-                // The larger gap of the two directions.
-                let gap = [leg.out.spareKm, leg.back.spareKm].compactMap { $0.map { -$0 } }.max() ?? 0
-                reason = "It runs out of range \(Self.gap(gap)) km short."
-                chipVerdict = "\(Self.gap(gap)) km out of range"
+                if stops.count == 2 {
+                    // The larger gap of the two directions.
+                    let gap = directions.compactMap { $0.spareKm.map { -$0 } }.max() ?? 0
+                    reason = "It runs out of range \(Self.gap(gap)) km short."
+                    chipVerdict = "\(Self.gap(gap)) km out of range"
+                } else {
+                    // Only the worst direction, as the preview has it.
+                    reason = "\(city(from)) → \(city(to)) runs out of range \(Self.gap(worstGapKm)) km short."
+                    chipVerdict = "\(Self.gap(worstGapKm)) km out of range"
+                }
             case let .band(minutes):
                 failure = .band
                 // Rounded up, so that it never reads as nearer than it is.
@@ -101,13 +118,15 @@ public struct PlanCard: Codable, Equatable, Sendable {
             }
         case .refused(.routeExists):
             // The preview has no legs for it.
-            distanceKm = GreatCircle.distanceKm(from: start.place, to: end.place)
+            distanceKm = zip(cities, cities.dropFirst()).reduce(0) {
+                $0 + GreatCircle.distanceKm(from: $1.0.place, to: $1.1.place)
+            }
             failure = .alreadyFlying
             chipVerdict = "Already flying"
         case .refused, .notPreviewed:
             return nil
         }
-        title = "\(start.city) → \(end.city)"
+        title = cities.map(\.city).joined(separator: " → ")
         subtitle = "\(CardFormat.grouped(distanceKm.rounded())) km · your \(type.name)"
         verdict = failure == nil ? .works : .fails
         headline = switch failure {
@@ -130,6 +149,14 @@ public struct PlanCard: Codable, Equatable, Sendable {
         engines = type.engines
     }
 
+    /// What the chip says when the pen refuses a stop past `maxStops`.
+    public static func limitChip(maxStops: Int) -> String { "A line holds \(maxStops) stops" }
+
+    /// Nil for an airport or a plane that is not there, or a plane that cannot be planned with.
+    public init?(from: AirportID, to: AirportID, plane: PlaneID, in state: GameState, world: World) {
+        self.init(stops: [from, to], plane: plane, in: state, world: world)
+    }
+
     /// "2 h 16 min": the band's hour and what the leg goes beyond it.
     static func minutesFromLand(bandMinutes: Double) -> String {
         let minutes = (Double(bandLimitMinutes) + bandMinutes - 1e-9).rounded(.up)
@@ -142,9 +169,9 @@ public struct PlanCard: Codable, Equatable, Sendable {
         return spareKm < 0 ? "−\(gap(-spareKm)) km" : "\(CardFormat.grouped(spareKm.rounded())) km"
     }
 
-    /// A gap never reads as nothing.
+    /// A gap is rounded up, and never reads as nothing, so closing the gap shown always clears it.
     private static func gap(_ km: Double) -> String {
-        CardFormat.grouped(max(1, km.rounded()))
+        CardFormat.grouped(max(1, (km - 1e-9).rounded(.up)))
     }
 
     private static func word(_ engines: Int) -> String {

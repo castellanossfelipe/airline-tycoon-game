@@ -9,7 +9,8 @@
 {"name": "Nadi to Apia", "from": {"latDeg": -17.7554, "lonDeg": 177.443}, "to": {"latDeg": -13.83, "lonDeg": -172.008}, "tailwindOutKmh": 4.5081, "tailwindBackKmh": -4.5081},
 {"name": "Boston to Halifax", "from": {"latDeg": 42.3643, "lonDeg": -71.0052}, "to": {"latDeg": 44.8808, "lonDeg": -63.5086}, "tailwindOutKmh": 49.8125, "tailwindBackKmh": -49.8125},
 {"name": "Oslo to Anchorage", "from": {"latDeg": 59.896, "lonDeg": 10.6172}, "to": {"latDeg": 61.1743, "lonDeg": -149.9962}, "tailwindOutKmh": -2.9957, "tailwindBackKmh": 2.9957},
-{"name": "Delhi to Nagpur", "from": {"latDeg": 28.5665, "lonDeg": 77.1031}, "to": {"latDeg": 21.0922, "lonDeg": 79.0472}, "tailwindOutKmh": 9.0647, "tailwindBackKmh": -9.0647}
+{"name": "Delhi to Nagpur", "from": {"latDeg": 28.5665, "lonDeg": 77.1031}, "to": {"latDeg": 21.0922, "lonDeg": 79.0472}, "tailwindOutKmh": 9.0647, "tailwindBackKmh": -9.0647},
+{"name": "New York to Gander", "from": {"latDeg": 40.7772, "lonDeg": -73.8726}, "to": {"latDeg": 48.9369, "lonDeg": -54.5681}, "tailwindOutKmh": 44.3854, "tailwindBackKmh": -44.3854}
 ], "rings": [
 {"name": "Gander", "centre": {"latDeg": 48.9369, "lonDeg": -54.5681}, "rangeKm": 1500, "cruiseKmh": 270, "bearingDeg": 0, "distanceKm": 1547.985},
 {"name": "Gander", "centre": {"latDeg": 48.9369, "lonDeg": -54.5681}, "rangeKm": 1500, "cruiseKmh": 270, "bearingDeg": 90, "distanceKm": 1771.4169},

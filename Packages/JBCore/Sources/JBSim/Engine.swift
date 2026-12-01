@@ -35,12 +35,12 @@ public enum CommandError: Error, Equatable, Sendable {
 
 public enum Engine {
     /// Player actions. Fails with a reason; never half-applies.
-    public static func apply(_ command: Command, to state: GameState, world: World)
+    public static func apply(_ command: Command, to state: GameState, world: World, maxStops: Int = 6)
         -> Result<(GameState, [Event]), CommandError> {
         var state = state
         switch command {
         case let .createRoute(stops, planes):
-            switch checkedRoute(stops: stops, planes: planes, state: state, world: world) {
+            switch checkedRoute(stops: stops, planes: planes, state: state, world: world, maxStops: maxStops) {
             case let .failure(error): return .failure(error)
             case let .success(route):
                 if let reason = route.reason { return .failure(.cannotFly(reason)) }
@@ -116,9 +116,9 @@ public enum Engine {
     }
 
     /// Systems Detail 5.1: a route has 2 to 6 stops and can't visit the same city twice.
-    static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
+    static func refusal(ofStops stops: [AirportID], world: World, maxStops: Int = 6) -> CommandError? {
         guard stops.count >= 2 else { return .tooFewStops }
-        guard stops.count <= 6 else { return .tooManyStops }
+        guard stops.count <= maxStops else { return .tooManyStops }
         var seen: Set<AirportID> = []
         for stop in stops {
             guard world.airport(stop) != nil else { return .unknownAirport(stop) }

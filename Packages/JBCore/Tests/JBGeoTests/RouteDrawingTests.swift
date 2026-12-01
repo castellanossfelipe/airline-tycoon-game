@@ -444,12 +444,14 @@ private func alsoHere(_ line: [String], _ target: RouteDrawing<String>.Target, t
     #expect(try alsoHere(["start", "a"], .endBar, to: at(52)) == ["e"])
 }
 
+/// Both b and e are free to snap, so an edit that offered chips would offer the one it did not take.
 @Test(arguments: [
-    (["start", "b"], RouteDrawing<String>.Target.leg(0)),
-    (["start", "a", "b"], RouteDrawing<String>.Target.stop(1)),
+    (["start", "a"], RouteDrawing<String>.Target.leg(0)),
+    (["start", "a", "x"], RouteDrawing<String>.Target.leg(1)),
+    (["start", "a", "x"], RouteDrawing<String>.Target.stop(1)),
 ])
 func aLegOrAMiddleStopEditOffersNoAlternatives(line: [String], target: RouteDrawing<String>.Target) throws {
-    #expect(try alsoHere(line, target, to: at(55)) == [])
+    #expect(try alsoHere(line, target, to: at(54)) == [])
 }
 
 @Test func movingTheTipNeverOffersACityAlreadyOnTheLine() throws {

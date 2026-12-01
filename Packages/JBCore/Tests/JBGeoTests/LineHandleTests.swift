@@ -216,3 +216,36 @@ private let eastPlaces = [LatLon(latDeg: 0, lonDeg: 10), LatLon(latDeg: 0, lonDe
     let bar = try #require(h.endBar)
     #expect(abs(bar.x - (tip.x - 44)) < 1e-6 && abs(bar.y - tip.y) < 1e-6)
 }
+
+/// A long leg bulges away from its chord; it is taken along the curve, so a fixed, fine sampling matters.
+@Test func aLongLegIsGrabbedAlongItsCurveNotItsChord() throws {
+    let from = LatLon(latDeg: 50, lonDeg: -60)
+    let to = LatLon(latDeg: 50, lonDeg: 60)
+    let places = [from, to]
+    let h = Drawing.handles(of: places, camera: flatCamera, viewport: flatViewport, card: nil, maxStops: 6)
+    for fraction in [0.35, 0.5, 0.65] {
+        let onArc = try #require(flatCamera.screenPoint(of: GreatCircle.place(from: from, to: to, fraction: fraction),
+                                                        in: flatViewport))
+        #expect(h.target(at: onArc) == .leg(0), "at \(fraction)")
+    }
+}
+
+/// The sampled line stays within 3 pt of the arc it stands for, so a touch on the drawn line is a touch on it.
+@Test func aSampledLegStaysWithinThreePointsOfItsArc() throws {
+    let from = LatLon(latDeg: 50, lonDeg: -60)
+    let to = LatLon(latDeg: 50, lonDeg: 60)
+    let line = Drawing.legLine(from: from, to: to, camera: flatCamera, viewport: flatViewport).compactMap { $0 }
+    func gap(_ p: ScreenPoint) -> Double {
+        zip(line, line.dropFirst()).map { a, b -> Double in
+            let dx = b.x - a.x, dy = b.y - a.y
+            let squared = dx * dx + dy * dy
+            let t = squared == 0 ? 0 : max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / squared))
+            return hypot(a.x + t * dx - p.x, a.y + t * dy - p.y)
+        }.min() ?? .infinity
+    }
+    for step in 1..<100 {
+        let place = GreatCircle.place(from: from, to: to, fraction: Double(step) / 100)
+        let point = try #require(flatCamera.screenPoint(of: place, in: flatViewport))
+        #expect(gap(point) < 3, "at \(step)%")
+    }
+}

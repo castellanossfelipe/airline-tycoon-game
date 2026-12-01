@@ -241,8 +241,23 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
            closest.distance > held.distance - Self.snapSwitchGainPt {
             return line
         }
+        // A line that holds `maxStops` takes no new stop: the chip says so, and lifting changes nothing.
+        if base.count >= maxStops, adds {
+            line.refused = near.first?.id
+            line.snap = nil
+            return line
+        }
+        line.refused = nil
         line.snap = near.first?.id
         return line
+    }
+
+    /// Whether the edit puts a new stop in rather than moving one.
+    private var adds: Bool {
+        switch edit {
+        case .extend, .insert: true
+        case .move, nil: false
+        }
     }
 
     /// No city twice (5.1): a city already on the line is never a snap.
@@ -291,7 +306,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
 
     /// Whether lifting now changes the line it was taken from. False for a spring back, a refusal and a
     /// cancel; true for a line drawn afresh that reaches a city.
-    public var changesLine: Bool { false }
+    public var changesLine: Bool {
+        guard let plan = lift() else { return false }
+        return plan.stops != (edit == nil ? [] : base)
+    }
 
     /// Nil if the finger was lifted with no snap and nothing pinned, which cancels.
     public func lift() -> Plan? {

@@ -37,8 +37,9 @@ Each slice issue has a pitch of about ten lines:
 - **Test list:** the behaviours to prove, one line each. Golden tests named.
 - **No-gos:** what this slice won't do.
 - **Done when:** what you'll see on your phone.
+- **Builder:** Sonnet; Sonnet with an Opus review (Opus checks the test list and approach before code, and the result before merge); or Opus (section 2).
 
-Shape with Opus in the project when a slice is new territory; Sonnet builds from the shaped issue. Opus writes every pitch in this format, ready to paste as the issue.
+Shape with Opus in a design session when a slice is new territory; Sonnet builds from the shaped issue. Opus writes every pitch in this format, ready to paste as the issue.
 
 ### 1.3 The circuit breaker
 
@@ -73,11 +74,11 @@ A GitHub Projects board with four columns: **Later**, **Next** (shaped, ready), 
 
 ### 1.6 Cool-down after each milestone (1–2 sessions)
 
-No new features. Fix the bugs in Later that matter; refactor what hurt; update the docs from what you learned (a behaviour that differs from the Systems Detail is either a bug or a doc change, decided on purpose); write ADRs; regenerate fixtures; reshape the next milestone's slices. There is no snapshot step: the repo's `docs/` is the master copy of the Systems Detail, the Development Plan and the Software Design (1.10).
+No new features. Fix the bugs in Later that matter; refactor what hurt; go through `docs/later.md`; update the docs from what you learned (a behaviour that differs from the Systems Detail is either a bug or a doc change, decided on purpose); write ADRs; regenerate fixtures; reshape the next milestone's slices. There is no snapshot step: the repo's `docs/` is the master copy of every doc (1.10).
 
 ### 1.7 Every ~5 sessions: a 15-minute review
 
-Look at the board. Hours spent against appetites. Is the next slice still the right one? Has anything in the design changed that needs a GDD edit in the project?
+Look at the board. Hours spent against appetites. Is the next slice still the right one? Has anything in the design changed that needs a GDD edit?
 
 ### 1.8 Git
 
@@ -95,13 +96,12 @@ Look at the board. Hours spent against appetites. Is the next slice still the ri
 
 ### 1.10 Where the docs live
 
-Decided 28 Nov 2026; replaces the snapshot refreshes of 27 Nov.
+Decided 1 Dec 2026; replaces the split of 28 Nov, when the project kept six docs.
 
-- **The repo is master** for `docs/development-plan.md`, `docs/software-design.md` and `docs/systems-detail.md`. The project keeps no copies of them.
-- **The project is master** for the GDD, the Era 3 Crossroads Spec, Airports, Milestones & Rewards, the Design Language and the Research & Model Findings.
-- **Opus edits the repo docs** in a session with the repo attached: it proposes the exact edit, and after your OK applies it as a small find-and-replace and commits `docs: <what changed>` to `main`. It never rewrites a whole doc.
-- **No changelog in the header.** Each doc's first line is just its draft and date; git history is the change log. Decisions keep their "Decided <date>" notes in the text.
-- **Sonnet doesn't edit design docs** unless you ask, and then only with targeted edits, never a full rewrite.
+- **The repo is master for every doc**, under `docs/`; `docs/README.md` says which decides what. The project keeps only "Span – Start here".
+- **Opus edits the docs** in a Claude Code session with the repo attached: small find-and-replace edits, never a whole-file rewrite. Settled changes go straight to `main` as `docs: <what changed>`. Anything to review goes as a pull request from `docs/<topic>`; the PR description is the proposal and merging is the OK.
+- **No changelog in the header.** Git history is the change log. Decisions keep their "Decided <date>" notes in the text.
+- **Sonnet doesn't edit design docs** unless you ask, except appending to `docs/later.md`.
 
 ---
 
@@ -118,7 +118,18 @@ For each task:
 
 **Rules for Sonnet** (also in `CLAUDE.md`): never edit a test or fixture to make code pass without asking; nothing in JBCore imports SwiftUI or UIKit, reads the clock, uses `random()` or touches files; no new dependencies; one task per conversation (clear between tasks); use Plan mode for anything touching more than three files.
 
-**Opus designs** (in the project, with the repo attached for its three docs, 1.10): shaping new slices, design questions, reviewing a slice's approach before a big build, reading bot reports and tuning, and every doc change. Opus proposes each doc edit and applies it after your OK. If something changes the GDD, it goes through the project first.
+**Opus designs** (in a Claude Code session with the repo attached, 1.10): shaping new slices, design questions, reviewing a slice's approach before a big build, reading bot reports and tuning, and every doc change. Opus proposes each doc edit and applies it after your OK, as a pull request when you'd want to read it first (1.10).
+
+**Which model builds** (decided 1 Dec 2026). Sonnet builds by default. Opus builds where a wrong first version is subtle, hard to see in tests, or sets the pattern later work stands on:
+
+| Builder | Slices | Why |
+| --- | --- | --- |
+| **Opus** | S2.0 balance model; S2.4 integrator and time away; S7.2 iCloud saves; S5.5 bots and tuning | Rebuilding a lost model; exact integration; save safety (Principle 7); tuning judgment |
+| **Opus** (first version) | The plane portrait renderer (redo S1.5's grey portrait before S5.6); the motion grammar and the first build of each signature animation (the dive in S4.5, charting, the crossing); S6.1 and the first look of S6.2a | Parametric drawing and timing set the pattern every later piece follows |
+| **Sonnet with an Opus review** | S2.2 filling seats; S1.6 label layout; S1.6a charting; S4.5's projection handoff; S2.8 | Hard, but well specified and test-checked |
+| **Sonnet** | Everything else, including tuning passes once a look exists and applying the style bible (S6.3) | |
+
+Opus never builds visual work blind: it looks at the S1.9 snapshots and your phone screenshots. Art waits for its place in the plan (test the fun before the beauty).
 
 ---
 
@@ -172,7 +183,7 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 - Each plays both settings (`maxStops` 2 and 6, from the playtest menu), half starting with each (so order doesn't decide it). They play on your iPhone, in person; export the journal after each session.
 - **Fun bar (from Draft 1):** at least 3 of 5 want to keep going and can describe a route they're proud of. If not, rework the puzzle before any art.
 - **Engine rule:** ask "why can't the Dakota reach Bermuda?" At least 4 of 5 should answer it without help (GDD open question).
-- **Pairs or lines:** which they preferred, whether they built a thin ocean leg that paid, time to their first profitable ocean route, and every moment of confusion. **Decision rule:** lines, unless testers were confused by them or preferred pairs by 2 or more votes. Record it in the GDD (via the project) and ADR 0004. If pairs win, add mail contracts (Findings doc, section 6) to M3.
+- **Pairs or lines:** which they preferred, whether they built a thin ocean leg that paid, time to their first profitable ocean route, and every moment of confusion. **Decision rule:** lines, unless testers were confused by them or preferred pairs by 2 or more votes. Record it in the GDD and ADR 0004. If pairs win, add mail contracts (Findings doc, section 6) to M3.
 
 ### M3 — The world and the era (~35 h)
 
@@ -317,9 +328,7 @@ Items 3, 4 and 7 are the three 2 h tasks of S0.2 (6 h, breaker 8 h). (Decided 27
 
 **After this plan:** weekly challenge and Game Center, timelapse and share card, the App Store page, launch of Era 3 as the first chapter, then eras in order of how much fun they add (Era 4, Era 2, then Eras 1, 5 and 6). Bring in an artist once there's revenue or traction.
 
-**Later (from the 28 Nov 2026 globe and airport work):** a bearing dial that sets names on the range ring at their bearing, as a one-hour experiment for crowded European hubs; pinching past zoom 10 as a second way into the selected airport; a chalked departures board on the airport card that becomes a split-flap board in 1956 *(verify the date of the first Solari boards)*; OpenStreetMap terminal and apron shapes for the seven starts' airports; a one-thumb zoom out, if zooming out with two fingers (pinch or two-finger tap) feels missing in play (the one-finger slide zoom failed the S0.5 phone test, 28 Nov 2026). **From S0.6 (28 Nov 2026):** at S1.6, when every airport has a dot, look at how Wake, Bermuda and the others read at wide zoom, and whether an island's outline still helps; at S3.1, decide how Tarawa's Hawkins Field on Betio (9 km from the nearest 10m coast) meets the 5 km airport check, without adding an exception; if G0 needs it, a coarse grid so culling doesn't check all 7,658 chunks each frame; measure the fixed cost per frame with no coast in view.
-
-**Later (30 Nov 2026):** a launch screen. Static first: a storyboard image in the first-impressions look (printed globe, light on it), about an hour, built beside the app icon in S6.2. Animated only if measured cold start is over 1 s; it must never delay the player (Principle 4) and must stay quieter than the first-arrival dive. Decide the look in a cool-down after S4.5.
+**Later:** the ideas once listed here are in `docs/later.md` (moved 1 Dec 2026).
 
 ## 8. Working without the paid Apple membership
 

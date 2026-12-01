@@ -7,10 +7,12 @@ A light airline tycoon for iPhone on the real globe, Era 3 (1946–57) first. So
 - `docs/software-design.md`: architecture, types, testing strategy. Follow it.
 - `docs/systems-detail.md`: exact formulas, behaviours and numbers, by section number. **Master for behaviour and numbers** (once `tools/balance/` exists, expected numbers come from its fixtures in `Tests/Fixtures/`). If the task and this doc disagree, stop and ask.
 - `NEXT.md`: where the last session stopped.
-Read only the sections the task points to.
+- `docs/README.md`: which doc decides what. The design docs (`docs/design/`, `docs/content/`) are read only when the task cites them.
+Read only the sections the task points to (`grep -n '^#'` first).
 
 ## Design docs
-- `docs/` is the master copy of these three docs; Opus maintains them (Development Plan 1.10).
+- `docs/` is the master copy of every design doc; Opus maintains them (Development Plan 1.10, `docs/README.md`).
+- You may append to `docs/later.md`: new loose ends go there, under the slice they wait for, never into `NEXT.md`.
 - Don't edit them unless I ask. If I do, make targeted edits only: never rewrite or regenerate a whole doc, and never add a changelog to a header.
 - If code you built differs from a doc, tell me; don't change the doc to match.
 
@@ -64,7 +66,7 @@ Read only the sections the task points to.
 
 ## End of a session
 - `scripts/check.sh` green, or exactly one failing test that is the next step.
-- Update `NEXT.md` with one line: where we stopped and the next test.
+- Update `NEXT.md`: where we stopped and the next test, in at most three lines. Loose ends go to `docs/later.md`.
 - Tell me if anything you built differs from `docs/systems-detail.md`.
 
 ## Design principles to respect (from the GDD)

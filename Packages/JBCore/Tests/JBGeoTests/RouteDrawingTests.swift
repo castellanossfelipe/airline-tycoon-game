@@ -317,3 +317,40 @@ func aStopDroppedOnItsNeighbourIsRemoved(index: Int, finger: ScreenPoint, expect
     #expect(drawing.lift()?.stops == expected)
     #expect(drawing.changesLine)
 }
+
+@Test func theTipDroppedOnTheStartOfATwoStopLineCancels() throws {
+    let drawing = try edited(["start", "a"], .stop(1), to: [at(-50), at(-150)])
+    #expect(drawing.lift() == nil)
+    #expect(drawing.changesLine == false)
+}
+
+/// No snap: the finger is over open sea, or came back to where the stop was.
+@Test(arguments: [
+    (RouteDrawing<String>.Target.stop(2), at(0, 300)),
+    (RouteDrawing<String>.Target.endBar, at(0, 300)),
+    (RouteDrawing<String>.Target.leg(0), at(0, 300)),
+])
+func liftingWithNoSnapSpringsTheLineBack(target: RouteDrawing<String>.Target, finger: ScreenPoint) throws {
+    let drawing = try edited(["start", "a", "b"], target, to: [at(150), finger])
+    #expect(drawing.snap == nil)
+    #expect(drawing.lift()?.stops == ["start", "a", "b"])
+    #expect(drawing.changesLine == false)
+}
+
+/// The line is start, a, b, c. A city already on it is no snap, except a neighbour of a moved stop.
+@Test(arguments: [
+    (RouteDrawing<String>.Target.endBar, at(-50), nil as String?),
+    (RouteDrawing<String>.Target.endBar, at(-150), nil as String?),
+    (RouteDrawing<String>.Target.leg(1), at(150), nil as String?),
+    (RouteDrawing<String>.Target.leg(1), at(-150), nil as String?),
+    (RouteDrawing<String>.Target.stop(2), at(150), "c"),
+    (RouteDrawing<String>.Target.stop(2), at(-50), "a"),
+    (RouteDrawing<String>.Target.stop(2), at(-150), nil as String?),
+    (RouteDrawing<String>.Target.stop(3), at(-50), nil as String?),
+    (RouteDrawing<String>.Target.stop(3), at(150), nil as String?),
+])
+func aCityOnTheLineIsNeverASnapExceptANeighbourOfAMovedStop(target: RouteDrawing<String>.Target,
+                                                            finger: ScreenPoint, snap: String?) throws {
+    let drawing = try edited(["start", "a", "b", "c"], target, to: [finger], maxStops: 8)
+    #expect(drawing.snap == snap)
+}

@@ -39,3 +39,7 @@ private func grab(_ touch: ScreenPoint, tip: String = "B", among candidates: [Pi
 func grabbingTheTipRefusesBeyondTheRadius(touch: ScreenPoint) throws {
     #expect(grab(touch, among: try ends()) == nil)
 }
+
+@Test func grabbingTheTipRefusesWhenTheTipIsTheStart() throws {
+    #expect(grab(at(0), tip: "A", among: try ends()) == nil)
+}

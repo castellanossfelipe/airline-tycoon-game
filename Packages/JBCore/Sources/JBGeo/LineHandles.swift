@@ -61,6 +61,19 @@ extension RouteDrawing {
     /// the far side of the globe.
     public static func tipDirection(from: LatLon, to: LatLon, camera: GlobeCamera,
                                     viewport: GlobeViewport) -> ScreenPoint? {
-        nil
+        // A point a fixed fraction of the leg before the tip: the tangent is the way from it to the tip.
+        let before = GreatCircle.place(from: from, to: to, fraction: 1 - tangentFraction)
+        guard let tip = camera.screenPoint(of: to, in: viewport),
+              let earlier = camera.screenPoint(of: before, in: viewport),
+              camera.screenPoint(of: from, in: viewport) != nil
+        else { return nil }
+        let dx = tip.x - earlier.x
+        let dy = tip.y - earlier.y
+        let length = hypot(dx, dy)
+        guard length > 0 else { return nil }
+        return ScreenPoint(x: dx / length, y: dy / length)
     }
+
+    /// How far back along a leg, as a fraction of it, the tangent at its end is measured.
+    private static var tangentFraction: Double { 0.01 }
 }

@@ -202,3 +202,10 @@ private func cardUp() -> Planning {
     #expect(planning.selected == newYork)
     #expect(planning.destination == london)
 }
+
+@Test func aTapOnTheSelectedAirportWithACardUpKeepsTheCard() {
+    var planning = cardUp()
+    planning.tap(newYork)
+    #expect(planning.selected == newYork)
+    #expect(planning.destination == philadelphia)
+}

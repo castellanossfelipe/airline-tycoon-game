@@ -428,7 +428,7 @@ func theLegBendsThroughTheFingerWhileItHoldsNoSnap(line: [String], target: Route
 
 @Test func aFreshLegRunsFromTheStartToTheFingerWhateverLineWasKept() throws {
     #expect(try fresh(keeping: ["start", "a", "b"], to: [sea]).drawn == .init(stops: ["start"], fingerAfter: 0))
-    #expect(try fresh(keeping: ["start", "a", "b"], to: [at(150)]).drawn == .init(stops: ["start", "c"], fingerAfter: nil))
+    #expect(try fresh(keeping: ["start", "a", "b"], to: [at(150)]).drawn == .init(stops: ["start", "c"], fingerAfter: nil, snapIndex: 1))
 }
 
 // The "also here" chips re-aim the end of the line, so only an edit of the end offers them.

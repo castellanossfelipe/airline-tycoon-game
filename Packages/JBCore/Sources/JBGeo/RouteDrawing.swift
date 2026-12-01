@@ -278,7 +278,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
             var stops = base
             stops.insert(snap, at: index + 1)
             return Self.plan(stops)
-        case .move: return Self.plan(base)
+        case .move(let index):
+            var stops = base
+            stops[index] = snap
+            return Self.plan(stops)
         }
     }
 

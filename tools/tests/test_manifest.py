@@ -71,7 +71,7 @@ def run_world_build(tmp_path, monkeypatch, world):
     (cache / build_world.SOURCE).write_text(
         "ident,type,latitude_deg,longitude_deg,elevation_ft\nAAAA,small_airport,1,2,3\n")
     curated = tmp_path / "curated.csv"
-    curated.write_text("id,city,name,tags,ourairports,allow_type,note\nAAAA,Town,Field,H,,,\n")
+    curated.write_text("id,city,name,tags,ourairports,allow_type,base_runway_m,hot,note\nAAAA,Town,Field,H,,,2000,false,\n")
     monkeypatch.setattr(build_world, "CACHE", cache)
     monkeypatch.setattr(build_world, "CURATED", curated)
     monkeypatch.setattr(build_world, "OUTPUT", world / "airports.json")

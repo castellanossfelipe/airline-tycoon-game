@@ -32,9 +32,13 @@ public struct Airport: Codable, Equatable, Sendable {
     public var latDeg: Double
     public var lonDeg: Double
     public var elevationFt: Int
+    /// The longest runway, in metres. 2,000 everywhere until the dated runways arrive. [tune]
+    public var baseRunwayM: Double
+    /// A hot lowland field, where take-off needs more runway (Systems Detail 4.2).
+    public var hot: Bool
 
     public init(id: AirportID, city: String, name: String, tags: [AirportTag], latDeg: Double, lonDeg: Double,
-                elevationFt: Int) {
+                elevationFt: Int, baseRunwayM: Double = 2_000, hot: Bool = false) {
         self.id = id
         self.city = city
         self.name = name
@@ -42,6 +46,8 @@ public struct Airport: Codable, Equatable, Sendable {
         self.latDeg = latDeg
         self.lonDeg = lonDeg
         self.elevationFt = elevationFt
+        self.baseRunwayM = baseRunwayM
+        self.hot = hot
     }
 
     public var place: LatLon { LatLon(latDeg: latDeg, lonDeg: lonDeg) }
@@ -64,20 +70,31 @@ public enum AirportsFile {
         do {
             return try JSONDecoder().decode([Airport].self, from: data)
         } catch let error as DecodingError {
-            throw missingField(in: error) ?? error
+            throw missingField(in: error, data) ?? error
         }
     }
 
     /// A field that is absent, or there as null.
-    private static func missingField(in error: DecodingError) -> (any Error)? {
+    private static func missingField(in error: DecodingError, _ data: Data) -> (any Error)? {
         let path: [any CodingKey]
         switch error {
         case let .keyNotFound(key, context): path = context.codingPath + [key]
         case let .valueNotFound(_, context): path = context.codingPath
+        // Foundation reports a null where a true or false belongs as the wrong type.
+        case let .typeMismatch(_, context) where isNull(at: context.codingPath, in: data):
+            path = context.codingPath
         default: return nil
         }
         // The path is the entry's place in the array, then the field.
         guard path.count == 2, let entry = path[0].intValue else { return nil }
         return AirportsFileError.missingField(path[1].stringValue, entry: entry)
+    }
+
+    private static func isNull(at path: [any CodingKey], in data: Data) -> Bool {
+        guard path.count == 2, let entry = path[0].intValue,
+              let entries = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]],
+              entries.indices.contains(entry)
+        else { return false }
+        return entries[entry][path[1].stringValue] is NSNull
     }
 }

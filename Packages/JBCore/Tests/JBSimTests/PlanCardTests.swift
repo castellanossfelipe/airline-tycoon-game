@@ -1,0 +1,165 @@
+import JBGeo
+import JBRules
+import JBSim
+import JBWorld
+import Testing
+
+// The card that says who, what, why and what next (the designer's phone test, 30 Nov 2026).
+
+private let philadelphia = AirportID("KPHL")
+private let bermuda = AirportID("TXKF")
+private let strip = AirportID("SHRT")
+private let one = PlaneID("plane-1")
+
+private func plan(_ to: AirportID, types: [String] = ["dakota"], in world: World? = nil,
+                  state: GameState? = nil) throws -> PlanCard {
+    let world = try world ?? builtWorld()
+    return try #require(PlanCard(from: newYork, to: to, plane: one, in: state ?? game(flying: types),
+                                 world: world))
+}
+
+/// The built world with a 600 m strip near New York.
+private func stripWorld() throws -> World {
+    let built = try builtWorld()
+    let field = Airport(id: strip, city: "Strip", name: "Strip", tags: [], latDeg: 41, lonDeg: -74,
+                        elevationFt: 0, baseRunwayM: 600)
+    return World(airports: built.allAirports + [field], planes: built.planes, wind: built.wind)
+}
+
+/// A new game in which the New York–Philadelphia route is flown already, by a second plane.
+private func alreadyFlying() throws -> GameState {
+    let state = game(flying: ["dakota", "dakota"])
+    return try Engine.apply(.createRoute(stops: [newYork, philadelphia], planes: [PlaneID("plane-2")]),
+                            to: state, world: builtWorld()).get().0
+}
+
+private let bandReason = "Too far from land. At its farthest, this route is 2 h 16 min from the nearest airport. "
+    + "A two-engine plane may be at most 1 h from one."
+
+// The goldens. Never edit them to suit the code.
+
+@Test func planCardGoldenBermudaDakota() throws {
+    let card = try plan(bermuda)
+    #expect(card.title == "New York → Bermuda")
+    #expect(card.subtitle == "1,243 km · your Dakota")
+    #expect(card.verdict == .fails)
+    #expect(card.headline == "Your Dakota can't fly this.")
+    #expect(card.failure == .band)
+    #expect(card.reason == bandReason)
+    #expect(card.rows == [
+        PlanCard.Row(columnTitle: "To Bermuda", spare: "408 km", time: "4 h 29 min"),
+        PlanCard.Row(columnTitle: "To New York", spare: "106 km", time: "5 h 25 min"),
+    ])
+    #expect(card.fix == "To fix: a four-engine plane has no such limit.")
+    #expect(card.primary == .openWorkshop)
+    #expect(!card.canChangePlane)
+    #expect(card.spec == .startingDakota)
+    #expect(card.engines == 2)
+}
+
+@Test func planCardGoldenPhiladelphiaDakota() throws {
+    let card = try plan(philadelphia)
+    #expect(card.title == "New York → Philadelphia")
+    #expect(card.subtitle == "154 km · your Dakota")
+    #expect(card.verdict == .works)
+    #expect(card.headline == "Your Dakota can fly this.")
+    #expect(card.failure == nil)
+    #expect(card.reason == nil)
+    #expect(card.rows == [
+        PlanCard.Row(columnTitle: "To Philadelphia", spare: "1,135 km", time: "58 min"),
+        PlanCard.Row(columnTitle: "To New York", spare: "1,557 km", time: "48 min"),
+    ])
+    #expect(card.fix == nil)
+    #expect(card.primary == .openRoute)
+}
+
+@Test func planCardGoldenRangeFailure() throws {
+    let card = try plan(london, in: testWorld)
+    #expect(card.title == "New York → London")
+    #expect(card.subtitle == "5,537 km · your Dakota")
+    #expect(card.headline == "Your Dakota can't fly this.")
+    #expect(card.failure == .range)
+    #expect(card.reason == "It runs out of range 4,037 km short.")
+    #expect(card.rows == [
+        PlanCard.Row(columnTitle: "To London", spare: "−4,037 km", time: "20 h 48 min"),
+        PlanCard.Row(columnTitle: "To New York", spare: "−4,037 km", time: "20 h 48 min"),
+    ])
+    #expect(card.fix == nil)
+    #expect(card.primary == .openWorkshop)
+}
+
+@Test func planCardGoldenRunway() throws {
+    let card = try plan(strip, in: stripWorld())
+    #expect(card.headline == "Your Dakota can't fly this.")
+    #expect(card.failure == .runway)
+    #expect(card.reason == "The runway at Strip is too short for your Dakota.")
+    // Nothing can leave the strip, so that direction has no range left to speak of.
+    #expect(card.rows.map(\.columnTitle) == ["To Strip", "To New York"])
+    #expect(card.rows.last?.spare == "—")
+    #expect(card.fix == nil)
+    #expect(card.primary == .openWorkshop)
+}
+
+@Test func planCardAlreadyFlying() throws {
+    let card = try plan(philadelphia, state: alreadyFlying())
+    #expect(card.title == "New York → Philadelphia")
+    #expect(card.subtitle == "154 km · your Dakota")
+    #expect(card.verdict == .fails)
+    #expect(card.headline == "You already fly this route.")
+    #expect(card.failure == .alreadyFlying)
+    #expect(card.reason == nil)
+    #expect(card.rows == [])
+    #expect(card.fix == nil)
+    #expect(card.primary == .none)
+}
+
+@Test func planCardBandFixWordsWhenNoFourEngineTypeIsAvailable() throws {
+    let built = try builtWorld()
+    var planes = built.planes
+    for index in planes.types.indices where planes.types[index].engines > 2 {
+        planes.types[index].available = false
+    }
+    let world = World(airports: built.allAirports, planes: planes, wind: built.wind)
+    #expect(try plan(bermuda, in: world).fix
+        == "To fix: a plane with more engines has no such limit. None you can build yet.")
+}
+
+/// Systems Detail 4.3: the hour a twin may be from a field, and what the leg goes beyond it.
+@Test func planCardTimeFromLandIsSixtyPlusBandMinutes() throws {
+    #expect(PlanCard.bandLimitMinutes == 60)
+    let world = try builtWorld()
+    guard case let .route(route) = Engine.preview(.createRoute(stops: [newYork, bermuda], planes: [one]),
+                                                  on: .newGame(), world: world) else {
+        Issue.record("no preview")
+        return
+    }
+    #expect(Int((60 + route.worstBandMinutes).rounded(.up)) == 2 * 60 + 16)
+    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+}
+
+@Test(arguments: [
+    (AirportID("TXKF"), "dakota"), (AirportID("TXKF"), "skymaster"), (AirportID("KPHL"), "dakota"),
+])
+func planCardNeverDisagreesWithRouteCard(to: AirportID, type: String) throws {
+    let world = try builtWorld()
+    let state = game(flying: [type])
+    let old = try #require(RouteCard(from: newYork, to: to, plane: one, in: state, world: world))
+    let new = try plan(to, state: state)
+    #expect(old.canOpen == (new.primary == .openRoute))
+    #expect(old.canOpen == (new.failure == nil))
+    #expect(old.consequence.hasPrefix("Outside the 60-minute band") == (new.failure == .band))
+}
+
+@Test func planCardChipTexts() throws {
+    #expect(try plan(philadelphia).chip == "Philadelphia · In reach · 1,135 km spare")
+    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+    #expect(try plan(london, in: testWorld).chip == "London · 4,037 km out of range")
+    #expect(try plan(strip, in: stripWorld()).chip == "Strip · Runway too short")
+    #expect(try plan(philadelphia, state: alreadyFlying()).chip == "Philadelphia · Already flying")
+}
+
+@Test func negativeSpareUsesTrueMinusSign() throws {
+    let spare = try #require(plan(london, in: testWorld).rows.first?.spare)
+    #expect(spare.first == "\u{2212}")
+    #expect(!spare.contains("-"))
+}

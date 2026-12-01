@@ -430,3 +430,28 @@ func theLegBendsThroughTheFingerWhileItHoldsNoSnap(line: [String], target: Route
     #expect(try fresh(keeping: ["start", "a", "b"], to: [sea]).drawn == .init(stops: ["start"], fingerAfter: 0))
     #expect(try fresh(keeping: ["start", "a", "b"], to: [at(150)]).drawn == .init(stops: ["start", "c"], fingerAfter: nil))
 }
+
+// The "also here" chips re-aim the end of the line, so only an edit of the end offers them.
+
+private func alsoHere(_ line: [String], _ target: RouteDrawing<String>.Target, to finger: ScreenPoint) throws -> [String] {
+    let among = [try airport("start", -150), try airport("a", -50), try airport("b", 50), try airport("e", 60)]
+    var drawing = try #require(RouteDrawing(editing: line, target: target, touch: at(0, 300)))
+    drawing = drawing.steer(to: finger, among: among, camera: camera, viewport: viewport)
+    return drawing.alternatives(at: finger, among: among, camera: camera, viewport: viewport)
+}
+
+@Test func theEndBarOffersTheOtherCitiesNearTheFinger() throws {
+    #expect(try alsoHere(["start", "a"], .endBar, to: at(52)) == ["e"])
+}
+
+@Test(arguments: [
+    (["start", "b"], RouteDrawing<String>.Target.leg(0)),
+    (["start", "a", "b"], RouteDrawing<String>.Target.stop(1)),
+])
+func aLegOrAMiddleStopEditOffersNoAlternatives(line: [String], target: RouteDrawing<String>.Target) throws {
+    #expect(try alsoHere(line, target, to: at(55)) == [])
+}
+
+@Test func movingTheTipNeverOffersACityAlreadyOnTheLine() throws {
+    #expect(try alsoHere(["start", "a", "b"], .stop(2), to: at(58)) == [])
+}

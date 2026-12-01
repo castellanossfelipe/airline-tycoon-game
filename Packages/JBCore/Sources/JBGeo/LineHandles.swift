@@ -168,6 +168,24 @@ extension RouteDrawing {
     /// The handles of a line through `places`. `card` is where the route card covers the screen.
     public static func handles(of places: [LatLon], camera: GlobeCamera, viewport: GlobeViewport,
                                card: ScreenRect?, maxStops: Int) -> Handles {
-        Handles(stops: [], endBar: nil, endBarDirection: nil, legs: [])
+        let stops = places.map { camera.screenPoint(of: $0, in: viewport) }
+        let legs = zip(places, places.dropFirst()).map {
+            legLine(from: $0, to: $1, camera: camera, viewport: viewport)
+        }
+        var bar: ScreenPoint?
+        var direction: ScreenPoint?
+        if places.count >= 2, let tip = stops.last ?? nil {
+            direction = tipDirection(from: places[places.count - 2], to: places[places.count - 1],
+                                     camera: camera, viewport: viewport)
+            if let direction {
+                let radius = viewport.globeRadius * camera.zoom
+                bar = endBar(tip: tip, direction: direction,
+                             disc: ScreenDisc(centre: ScreenPoint(x: viewport.width / 2, y: viewport.height / 2),
+                                              radius: radius),
+                             card: card, screen: ScreenRect(x: 0, y: 0, width: viewport.width, height: viewport.height),
+                             stopCount: places.count, maxStops: maxStops)
+            }
+        }
+        return Handles(stops: stops, endBar: bar, endBarDirection: direction, legs: legs)
     }
 }

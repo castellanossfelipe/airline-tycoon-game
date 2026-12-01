@@ -1,6 +1,6 @@
 # Span
 
-A light airline tycoon set during siz of aviation's most important eras. Build an airline on a real globe. Customize your aircraft to reach the next destination.
+A light airline tycoon set across six of aviation's most important eras. Build an airline on a real globe. Customize your aircraft to reach the next destination.
 
 The game starts in **Era 3 (1946–57)**, the years when commercial aviation began expanding across oceans. Six eras are planned, covering the history of aviation from 1919 to today.
 
@@ -13,7 +13,7 @@ The game starts in **Era 3 (1946–57)**, the years when commercial aviation beg
 
 ## Status
 
-Early development. Currently working on Milestone 0, covering the core simulation and globe prototype. The game is not playable yet.
+Early development. Currently working on Milestone 1, the range puzzle over the North Atlantic, in grey-box art. You can design and buy planes, draw routes on the globe and open the ones they can fly. Earnings are still a placeholder, and it is not yet a complete game.
 
 [![core](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml) [![app](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml)
 

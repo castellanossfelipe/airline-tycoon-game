@@ -83,7 +83,7 @@ JustBeyond/                         (git root, GitHub)
 │  ├─ balance/                      net.py, tests.py, starts.py (reference model, master for numbers; S2.0)
 │  └─ tests/                        pytest data checks
 ├─ data/                            hand-curated sources (airports_era3.csv, coast_keep.csv, era3/*.json, text templates)
-└─ docs/                            copies of the design docs + adr/ (decision records)
+└─ docs/                            every design doc (README.md says which decides what): design/, content/, research/, adr/, later.md
 ```
 
 The globe projection and camera live in JBGeo, so Linux CI tests them; `App/Globe/` only draws, reads gestures and hit-tests. (Decided 27 Nov 2026.)

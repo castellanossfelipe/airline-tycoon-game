@@ -185,3 +185,30 @@ func thePinRefusesAStopPastMaxStops(maxStops: Int, pinned: [String]) throws {
     #expect(steered.lift()?.stops == ["start", "a", "b", "d"])
     #expect(line.lift()?.stops == ["start", "a", "b", "c"])
 }
+
+// A tip grab re-aims the destination; it never pins and never changes the earlier stops (issue #50).
+
+private func grabbedTip(maxStops: Int = 6) throws -> RouteDrawing<String> {
+    try #require(RouteDrawing(grabbing: at(150), tip: "c", from: "start", pinned: ["a", "b"],
+                              among: try lineAirports(), camera: camera, viewport: viewport,
+                              radiusPt: 30, maxStops: maxStops))
+}
+
+/// At 6 the line has room; at 4 it is full, and still nothing is refused.
+@Test(arguments: [6, 4])
+func pausingDuringATipGrabPinsNothing(maxStops: Int) throws {
+    let among = try lineAirports()
+    var line = try grabbedTip(maxStops: maxStops)
+    #expect(line.hold(for: 5) == .none)
+    line = line.steer(to: at(150, 70), among: among, camera: camera, viewport: viewport)
+    #expect(line.hold(for: 5) == .none)
+    #expect(line.pinned == ["a", "b"])
+    #expect(line.lift()?.stops == ["start", "a", "b", "d"])
+}
+
+/// The tip snaps back: the plan is the line as it was grabbed.
+@Test(arguments: [at(-150), at(-50), at(50)])
+func liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing(finger: ScreenPoint) throws {
+    let line = try grabbedTip().steer(to: finger, among: try lineAirports(), camera: camera, viewport: viewport)
+    #expect(line.lift()?.stops == ["start", "a", "b", "c"])
+}

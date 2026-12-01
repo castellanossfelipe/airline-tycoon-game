@@ -331,10 +331,13 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         /// The pen runs through the finger after the stop at this index (and on to the next), if the
         /// finger holds no snap.
         public var fingerAfter: Int?
+        /// Where the snapped city is in `stops`, if the finger holds one.
+        public var snapIndex: Int?
 
-        public init(stops: [ID], fingerAfter: Int?) {
+        public init(stops: [ID], fingerAfter: Int?, snapIndex: Int? = nil) {
             self.stops = stops
             self.fingerAfter = fingerAfter
+            self.snapIndex = snapIndex
         }
     }
 

@@ -455,3 +455,27 @@ func aLegOrAMiddleStopEditOffersNoAlternatives(line: [String], target: RouteDraw
 @Test func movingTheTipNeverOffersACityAlreadyOnTheLine() throws {
     #expect(try alsoHere(["start", "a", "b"], .stop(2), to: at(58)) == [])
 }
+
+// Where the snapped city stands in the drawn line, for the chip that names it.
+
+@Test(arguments: [
+    (["start", "a"], RouteDrawing<String>.Target.endBar, at(50), 2 as Int?),
+    (["start", "b"], RouteDrawing<String>.Target.leg(0), at(-50), 1 as Int?),
+    (["start", "a", "b"], RouteDrawing<String>.Target.stop(1), at(150), 1 as Int?),
+    (["start", "a", "b"], RouteDrawing<String>.Target.stop(2), at(150), 2 as Int?),
+    // Dropped on a neighbour, the stop comes out: the chip names the neighbour, where it is now.
+    (["start", "a", "b", "c"], RouteDrawing<String>.Target.stop(2), at(-50), 1 as Int?),
+    (["start", "a", "b", "c"], RouteDrawing<String>.Target.stop(2), at(150), 2 as Int?),
+    (["start", "a", "b", "c"], RouteDrawing<String>.Target.stop(3), at(50), 2 as Int?),
+    // No snap: nothing to name.
+    (["start", "a"], RouteDrawing<String>.Target.endBar, sea, nil as Int?),
+])
+func theDrawnLineSaysWhereTheSnappedCityIs(line: [String], target: RouteDrawing<String>.Target,
+                                           finger: ScreenPoint, index: Int?) throws {
+    #expect(try edited(line, target, to: [finger]).drawn.snapIndex == index)
+}
+
+@Test func aFreshLegSnapsOnItsLastStop() throws {
+    #expect(try fresh(keeping: [], to: [at(150)]).drawn.snapIndex == 1)
+    #expect(try fresh(keeping: [], to: [sea]).drawn.snapIndex == nil)
+}

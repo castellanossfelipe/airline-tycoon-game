@@ -14,7 +14,7 @@ Customize era-accurate aircraft (wings, engines, tanks, cabins) to reach the pla
 
 Early development: Milestone 0 (foundations and the globe spike). Not playable yet.
 
-[![core](https://github.com/castellanossfelipe/just-beyond/actions/workflows/core.yml/badge.svg)](https://github.com/castellanossfelipe/just-beyond/actions/workflows/core.yml) [![app](https://github.com/castellanossfelipe/just-beyond/actions/workflows/app.yml/badge.svg)](https://github.com/castellanossfelipe/just-beyond/actions/workflows/app.yml)
+[![core](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/core.yml) [![app](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml/badge.svg)](https://github.com/castellanossfelipe/airline-tycoon-game/actions/workflows/app.yml)
 
 ## How it's built
 
@@ -28,8 +28,8 @@ Early development: Milestone 0 (foundations and the globe spike). Not playable y
 You need a recent Xcode with the iOS 18+ SDK.
 
 ```
-git clone https://github.com/castellanossfelipe/just-beyond.git
-open just-beyond/JustBeyond.xcodeproj
+git clone https://github.com/castellanossfelipe/airline-tycoon-game.git
+open airline-tycoon-game/JustBeyond.xcodeproj
 ```
 
 Pick an iPhone simulator and press Run. To run on your own iPhone, sign in to Xcode with any Apple Account and pick your Personal Team under Signing; free builds expire after 7 days, so rebuild to keep playing (reinstalling keeps your save; deleting the app doesn't).

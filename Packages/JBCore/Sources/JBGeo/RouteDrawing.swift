@@ -54,6 +54,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// `radiusPt` of the tip on screen, or if the tip is the start or not on the visible side.
     public init?(grabbing touch: ScreenPoint, tip: ID, from start: ID, among candidates: [PickCandidate<ID>],
                  camera: GlobeCamera, viewport: GlobeViewport, radiusPt: Double) {
+        guard let place = candidates.first(where: { $0.id == tip })?.place,
+              let point = camera.screenPoint(of: place, in: viewport),
+              hypot(point.x - touch.x, point.y - touch.y) <= radiusPt
+        else { return nil }
         self.start = start
         snap = tip
         finger = touch

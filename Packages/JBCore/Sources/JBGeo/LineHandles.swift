@@ -131,10 +131,6 @@ extension RouteDrawing {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
-}
-
 extension RouteDrawing {
     /// A leg drawn on screen, as a fixed number of stretches along its great circle, so that the same
     /// view always gives the same line. Nil entries are on the far side of the globe.

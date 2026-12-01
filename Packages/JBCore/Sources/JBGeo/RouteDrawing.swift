@@ -261,7 +261,14 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     }
 
     /// No city twice (5.1): a city already on the line is never a snap.
-    private func allowsSnap(_ city: ID) -> Bool { !base.contains(city) }
+    /// The exception: a stop being moved may be dropped on a neighbour, which takes it out.
+    private func allowsSnap(_ city: ID) -> Bool { !base.contains(city) || neighbours.contains(city) }
+
+    /// The stops either side of the one being moved.
+    private var neighbours: [ID] {
+        guard case .move(let index) = edit else { return [] }
+        return [base[safe: index - 1], base[safe: index + 1]].compactMap { $0 }
+    }
 
     /// The plan for these stops, or nil with fewer than two.
     private static func plan(_ stops: [ID]) -> Plan? {
@@ -280,7 +287,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
             return Self.plan(stops)
         case .move(let index):
             var stops = base
-            stops[index] = snap
+            if neighbours.contains(snap) { stops.remove(at: index) } else { stops[index] = snap }
             return Self.plan(stops)
         }
     }
@@ -322,4 +329,8 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         guard stops.count >= 2, let end = stops.last else { return nil }
         return Plan(from: start, to: end, via: Array(stops.dropFirst().dropLast()))
     }
+}
+
+extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

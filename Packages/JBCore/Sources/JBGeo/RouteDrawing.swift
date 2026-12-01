@@ -280,21 +280,21 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         return Plan(from: first, to: last, via: Array(stops.dropFirst().dropLast()))
     }
 
-    /// What lifting gives for an edit.
-    private func liftEdit(_ edit: Edit) -> Plan? {
-        guard let snap else { return Self.plan(base) }
+    /// The stops an edit gives with the current snap: the line as it was if there is none.
+    private func editedStops(_ edit: Edit) -> [ID] {
+        guard let snap else { return base }
+        var stops = base
         switch edit {
-        case .extend: return Self.plan(base + [snap])
-        case .insert(let index):
-            var stops = base
-            stops.insert(snap, at: index + 1)
-            return Self.plan(stops)
+        case .extend: stops.append(snap)
+        case .insert(let index): stops.insert(snap, at: index + 1)
         case .move(let index):
-            var stops = base
             if neighbours.contains(snap) { stops.remove(at: index) } else { stops[index] = snap }
-            return Self.plan(stops)
         }
+        return stops
     }
+
+    /// What lifting gives for an edit.
+    private func liftEdit(_ edit: Edit) -> Plan? { Self.plan(editedStops(edit)) }
 
     /// The other airports a finger lifted at `point` may have meant, nearest first: neither the
     /// start nor the snap.
@@ -334,7 +334,20 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// The line to draw now (16.3 item 5): a leg bends through the finger, a moved stop leaves its
     /// place for the finger, and a line drawn afresh runs from the start to the finger.
     public var drawn: Drawn {
-        Drawn(stops: [], fingerAfter: nil)
+        guard let edit else {
+            var stops = [start] + pinned
+            if let snap, snap != pinned.last { stops.append(snap) }
+            return Drawn(stops: stops, fingerAfter: snap == nil ? stops.count - 1 : nil)
+        }
+        if snap != nil { return Drawn(stops: editedStops(edit), fingerAfter: nil) }
+        switch edit {
+        case .extend: return Drawn(stops: base, fingerAfter: base.count - 1)
+        case .insert(let index): return Drawn(stops: base, fingerAfter: index)
+        case .move(let index):
+            var stops = base
+            stops.remove(at: index)
+            return Drawn(stops: stops, fingerAfter: index - 1)
+        }
     }
 
     /// Whether lifting now changes the line it was taken from. False for a spring back, a refusal and a

@@ -41,6 +41,8 @@ struct GlobeScene: Equatable, Sendable {
     var broken: [[Vector3]] = []
     /// A ring round the airport the pen holds on to.
     var snap: Vector3?
+    /// The stops pinned while drawing, their rings filled.
+    var pinned: [Vector3] = []
     /// The airport a line may be drawn from, ringed at the size of its touch target.
     var handle: Vector3?
     /// A route just opened, drawn as ink this far over its pen line.

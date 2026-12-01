@@ -20,7 +20,8 @@ struct ContentView: View {
     private let cardShare = 0.72
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Worked out when the line, the plane or the routes change, and not every frame.
-    @State private var penStretches: [BandStretch] = []
+    /// The band's broken stretches, for each leg of the line.
+    @State private var penStretches: [[BandStretch]] = []
     @State private var planCard: PlanCard?
     @State private var penCaption: PenCaption?
     /// The airports the last line could have meant: the one it snapped, then those also there.
@@ -42,7 +43,7 @@ struct ContentView: View {
                           meant = [lifted.plan.to] + lifted.alsoHere
                           store.plan(lifted.plan)
                       },
-                      fingerChip: motion.drawing?.snap == nil ? nil : planCard?.chip,
+                      fingerChip: fingerChip,
                       topInset: screen.safeAreaInsets.top)
             .padding(.bottom, workshop == nil ? 0 : cardHeight)
             .overlay(alignment: .bottom) {
@@ -74,6 +75,9 @@ struct ContentView: View {
         .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.drawing?.snap) { _, _ in
             motion.drawing != nil
         }
+        // A stop pinned by a pause, and one the limit refuses.
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.pinCount) { _, new in new > 0 }
+        .sensoryFeedback(.warning, trigger: motion.refusalCount) { _, new in new > 0 }
         // A card that says no, as it comes up.
         .sensoryFeedback(.warning, trigger: failingCard) { _, new in new != nil }
         .onChange(of: penKey, initial: true) { updatePen() }
@@ -122,22 +126,28 @@ struct ContentView: View {
 
     /// What the pen's red stretches and the route card depend on.
     private struct PenKey: Equatable {
-        var from: AirportID?
-        var to: AirportID?
+        var stops: [AirportID]
         var plane: PlaneID?
         var routes: Int
         var idle: Int
     }
 
     private var penKey: PenKey {
-        PenKey(from: store.selected, to: target,
+        PenKey(stops: lineStops,
                plane: store.state.flatMap { store.planning.plane(in: $0) },
                routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0)
     }
 
-    /// Where the line ends: the snap while drawing, or else the route card's destination.
-    private var target: AirportID? {
-        if let drawing = motion.drawing { drawing.snap } else { store.planning.destination }
+    /// The stops of the line shown: the one being drawn, with the snap as its last, or else the card's.
+    private var lineStops: [AirportID] {
+        if let drawing = motion.drawing { drawing.lift()?.stops ?? [] } else { store.planning.stops }
+    }
+
+    /// What floats above the finger: the card's verdict on the snap, or why a stop is refused.
+    private var fingerChip: String? {
+        guard let drawing = motion.drawing else { return nil }
+        if drawing.refused != nil { return PlanCard.limitChip(maxStops: drawing.maxStops) }
+        return drawing.snap == nil ? nil : planCard?.chip
     }
 
     /// The route card on screen: none while a line is being drawn.
@@ -159,22 +169,27 @@ struct ContentView: View {
     /// An "Also here" chip: the same line to another airport.
     private func reaim(_ to: AirportID) {
         guard let from = store.selected else { return }
-        store.plan(RouteDrawing.Plan(from: from, to: to))
+        store.plan(RouteDrawing.Plan(from: from, to: to, via: store.planning.via))
     }
 
     private func updatePen() {
         penStretches = []
         planCard = nil
         penCaption = nil
-        guard let state = store.state, let from = store.selected, let to = target,
-              let plane = store.planning.plane(in: state),
-              let command = store.planning.command(to: to, in: state)
+        let stops = lineStops
+        guard let state = store.state, stops.count >= 2, let from = stops.first, let to = stops.last,
+              let plane = store.planning.plane(in: state)
         else { return }
-        if case let .route(route) = Engine.preview(command, on: state, world: store.world) {
-            penStretches = route.legs.first?.bandStretches ?? []
-            penCaption = PenCaption.band(from: from, to: to, preview: route, world: store.world)
+        let command = Command.createRoute(stops: stops, planes: [plane])
+        if case let .route(route) = Engine.preview(command, on: state, world: store.world,
+                                                   maxStops: store.maxStops) {
+            penStretches = route.legs.map(\.bandStretches)
+            // The caption is for a line of two stops; a longer one waits for S1.6.
+            if stops.count == 2 {
+                penCaption = PenCaption.band(from: from, to: to, preview: route, world: store.world)
+            }
         }
-        planCard = PlanCard(from: from, to: to, plane: plane, in: state, world: store.world)
+        planCard = PlanCard(stops: stops, plane: plane, in: state, world: store.world, maxStops: store.maxStops)
     }
 
     /// The ring shows while a line is being drawn and while its card is up.
@@ -200,7 +215,8 @@ struct ContentView: View {
         guard let state = store.state,
               let selected = store.planning.drawableAirport(in: state, workshopUp: workshop != nil)
         else { return nil }
-        return DrawRequest(selected: selected, candidates: candidates, tip: store.planning.destination)
+        return DrawRequest(selected: selected, candidates: candidates, tip: store.planning.destination,
+                           via: store.planning.via, maxStops: store.maxStops)
     }
 
     private func openRoute() {
@@ -226,15 +242,22 @@ struct ContentView: View {
            let place = store.world.airport(request.tip ?? request.selected)?.place {
             scene.handle = place.unitVector
         }
-        let to = target.flatMap(store.world.airport)?.place
-        if let end = to ?? motion.penPlace {
-            scene.pen = GreatCircle.arc(from: from, to: end)
+        let places = lineStops.compactMap { store.world.airport($0)?.place }
+        // The pen goes through every stop, and on to the finger while it holds no snap.
+        var pen: [Vector3] = []
+        for (a, b) in zip(places, places.dropFirst()) { pen += GreatCircle.arc(from: a, to: b) }
+        if let drawing = motion.drawing, drawing.snap == nil, let end = motion.penPlace {
+            pen += GreatCircle.arc(from: places.last ?? from, to: end)
         }
-        if let to {
+        scene.pen = pen
+        // The stops pinned while drawing, or those of the card's line, are ringed full.
+        let stops = motion.drawing?.pinned ?? Array(store.planning.via)
+        scene.pinned = stops.compactMap { store.world.airport($0)?.place.unitVector }
+        if places.count >= 2, let to = places.last {
             // Only while drawing: with the card up, the ring to grab is the one at the end.
             if motion.drawing != nil { scene.snap = to.unitVector }
-            scene.broken = penStretches.map {
-                GreatCircle.part(from: from, to: to, fromKm: $0.fromKm, toKm: $0.toKm)
+            scene.broken = zip(zip(places, places.dropFirst()), penStretches).flatMap { ends, stretches in
+                stretches.map { GreatCircle.part(from: ends.0, to: ends.1, fromKm: $0.fromKm, toKm: $0.toKm) }
             }
             if let caption = penCaption {
                 let place = LatLon(latDeg: caption.lat, lonDeg: caption.lon)

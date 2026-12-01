@@ -136,9 +136,26 @@ struct RouteCardView: View {
         }
     }
 
-    /// Two columns, one for each direction; at the largest text sizes, one under the other.
+    /// Two columns, one for each direction; at the largest text sizes, one under the other. A line of
+    /// three stops or more has a row for each direction instead, named by both its ends.
     @ViewBuilder private var table: some View {
-        if typeSize.isAccessibilitySize {
+        if card.rows.count > 2 && !typeSize.isAccessibilitySize {
+            Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 4) {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    Text("Spare range").font(.footnote.bold()).accessibilityHidden(true)
+                    Text("Flight time").font(.footnote.bold()).accessibilityHidden(true)
+                }
+                ForEach(card.rows, id: \.columnTitle) { row in
+                    GridRow {
+                        Text(row.columnTitle).font(.footnote).gridColumnAlignment(.leading)
+                            .accessibilityHidden(true)
+                        cell(row.spare, spoken: spokenSpare(row))
+                        cell(row.time, spoken: spokenTime(row))
+                    }
+                }
+            }
+        } else if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(card.rows, id: \.columnTitle) { row in
                     VStack(alignment: .leading) {
@@ -180,7 +197,10 @@ struct RouteCardView: View {
 
     /// "to Bermuda": the column's title as it reads mid-sentence.
     private func direction(_ row: PlanCard.Row) -> String {
-        row.columnTitle.prefix(1).lowercased() + row.columnTitle.dropFirst()
+        // A leg of a line names both its ends: "New York → Gander".
+        let ends = row.columnTitle.components(separatedBy: " → ")
+        if ends.count == 2 { return "from \(ends[0]) to \(ends[1])" }
+        return row.columnTitle.prefix(1).lowercased() + row.columnTitle.dropFirst()
     }
 
     private func spokenSpare(_ row: PlanCard.Row) -> String {

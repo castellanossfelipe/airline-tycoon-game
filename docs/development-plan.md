@@ -318,6 +318,8 @@ Items 3, 4 and 7 are the three 2 h tasks of S0.2 (6 h, breaker 8 h). (Decided 27
 
 **Later (from the 28 Nov 2026 globe and airport work):** a bearing dial that sets names on the range ring at their bearing, as a one-hour experiment for crowded European hubs; pinching past zoom 10 as a second way into the selected airport; a chalked departures board on the airport card that becomes a split-flap board in 1956 *(verify the date of the first Solari boards)*; OpenStreetMap terminal and apron shapes for the seven starts' airports; a one-thumb zoom out, if zooming out with two fingers (pinch or two-finger tap) feels missing in play (the one-finger slide zoom failed the S0.5 phone test, 28 Nov 2026). **From S0.6 (28 Nov 2026):** at S1.6, when every airport has a dot, look at how Wake, Bermuda and the others read at wide zoom, and whether an island's outline still helps; at S3.1, decide how Tarawa's Hawkins Field on Betio (9 km from the nearest 10m coast) meets the 5 km airport check, without adding an exception; if G0 needs it, a coarse grid so culling doesn't check all 7,658 chunks each frame; measure the fixed cost per frame with no coast in view.
 
+**Later (30 Nov 2026):** a launch screen. Static first: a storyboard image in the first-impressions look (printed globe, light on it), about an hour, built beside the app icon in S6.2. Animated only if measured cold start is over 1 s; it must never delay the player (Principle 4) and must stay quieter than the first-arrival dive. Decide the look in a cool-down after S4.5.
+
 ## 8. Working without the paid Apple membership
 
 Decided 26 Nov 2026. Felipe builds with a free Apple Account (Xcode's Personal Team) for as long as the plan allows. Limits checked 26 Nov 2026:

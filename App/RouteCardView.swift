@@ -106,6 +106,14 @@ struct RouteCardView: View {
                     .accessibilityHidden(true)
             }
             buttons
+            if card.verdict == .fails {
+                Text("Tap another airport, or drag the end of the line, to try somewhere else.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding([.horizontal, .bottom], 12)

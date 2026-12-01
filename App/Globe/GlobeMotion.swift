@@ -26,6 +26,8 @@ struct LastZoom: Equatable {
 struct DrawRequest {
     var selected: AirportID
     var candidates: [PickCandidate<AirportID>]
+    /// The far end of the line on the route card; nil while no card is up.
+    var tip: AirportID?
 }
 
 /// A line lifted on an airport, and the others the finger may have meant.
@@ -117,10 +119,15 @@ final class GlobeMotion {
                    in viewport: GlobeViewport) {
         // A drag is only recognised once the fingers have gone further than a tap's do.
         movedGlobe = true
-        // One finger that landed on the selected airport draws; anything else turns the globe.
+        // One finger that landed on the end of the card's line or on the selected airport draws; anything
+        // else turns the globe. Where the two overlap, the end wins.
         let line: RouteDrawing<AirportID>? = if fingers == 1, !hadTwoFingers, let landed, let draw {
-            RouteDrawing(touch: landed, selected: draw.selected, among: draw.candidates, camera: camera,
-                         viewport: viewport, startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt)
+            draw.tip.flatMap {
+                RouteDrawing(grabbing: landed, tip: $0, from: draw.selected, among: draw.candidates,
+                             camera: camera, viewport: viewport,
+                             radiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt)
+            } ?? RouteDrawing(touch: landed, selected: draw.selected, among: draw.candidates, camera: camera,
+                              viewport: viewport, startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt)
         } else {
             nil
         }

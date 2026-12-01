@@ -21,3 +21,12 @@ private func endBar(tip: ScreenPoint, direction: ScreenPoint, card: ScreenRect? 
     let bar = try #require(endBar(tip: point(195, 422), direction: point(1, 0)))
     #expect(abs(bar.x - 239) < 1e-9 && abs(bar.y - 422) < 1e-9)
 }
+
+@Test(arguments: [(6, 6), (3, 3), (2, 2)])
+func theEndBarIsNotOfferedAtMaxStops(stopCount: Int, maxStops: Int) {
+    #expect(endBar(tip: point(195, 422), direction: point(1, 0), stopCount: stopCount, maxStops: maxStops) == nil)
+}
+
+@Test func theEndBarIsOfferedOneStopBelowMaxStops() {
+    #expect(endBar(tip: point(195, 422), direction: point(1, 0), stopCount: 5, maxStops: 6) != nil)
+}

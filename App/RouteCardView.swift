@@ -170,15 +170,20 @@ struct RouteCardView: View {
             .accessibilityLabel(spoken)
     }
 
+    /// "to Bermuda": the column's title as it reads mid-sentence.
+    private func direction(_ row: PlanCard.Row) -> String {
+        row.columnTitle.prefix(1).lowercased() + row.columnTitle.dropFirst()
+    }
+
     private func spokenSpare(_ row: PlanCard.Row) -> String {
         let value = row.spare == "—" ? "none"
             : row.spare.replacingOccurrences(of: "−", with: "minus ")
                 .replacingOccurrences(of: " km", with: " kilometres")
-        return "Spare range \(row.columnTitle.lowercased(with: nil)) \(value)"
+        return "Spare range \(direction(row)) \(value)"
     }
 
     private func spokenTime(_ row: PlanCard.Row) -> String {
-        "Flight time \(row.columnTitle.lowercased(with: nil)) \(row.time)"
+        "Flight time \(direction(row)) \(row.time)"
     }
 
     private var buttons: some View {

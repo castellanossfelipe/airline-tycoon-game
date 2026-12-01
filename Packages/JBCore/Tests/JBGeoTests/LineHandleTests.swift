@@ -95,3 +95,29 @@ private let lineEndBar: ScreenPoint? = point(250, 544)
 func targetsPickStopThenEndBarThenLegNearestFirst(stops: [ScreenPoint?], touch: ScreenPoint, expected: Drawing.Target) {
     #expect(Drawing.target(at: touch, stops: stops, endBar: lineEndBar, legs: []) == expected)
 }
+
+private let lineLegs: [[ScreenPoint?]] = [[point(50, 300), point(250, 300)], [point(250, 300), point(250, 500)]]
+
+/// A leg is taken within 22 pt of the line, and only 44 pt or more from both its stops.
+@Test(arguments: [
+    (point(150, 310), Drawing.Target.leg(0)),
+    (point(150, 318), Drawing.Target.leg(0)),
+    (point(150, 325), nil),
+    (point(96, 300), Drawing.Target.leg(0)),
+    (point(90, 300), nil),
+    (point(206, 300), Drawing.Target.leg(0)),
+    (point(210, 300), nil),
+    (point(240, 400), Drawing.Target.leg(1)),
+])
+func aLegIsGrabbedOnlyAwayFromItsStops(touch: ScreenPoint, expected: Drawing.Target?) {
+    #expect(Drawing.target(at: touch, stops: lineStops, endBar: lineEndBar, legs: lineLegs) == expected)
+}
+
+/// Where two legs cross, the nearer one wins.
+@Test func theNearestLegWinsWhereTwoLegsCross() {
+    let stops: [ScreenPoint?] = [point(0, 300), point(300, 300), point(150, 0), point(150, 600)]
+    let legs: [[ScreenPoint?]] = [[point(0, 300), point(300, 300)], [point(300, 300), point(150, 0)],
+                                  [point(150, 0), point(150, 600)]]
+    #expect(Drawing.target(at: point(152, 306), stops: stops, endBar: nil, legs: legs) == .leg(2))
+    #expect(Drawing.target(at: point(158, 301), stops: stops, endBar: nil, legs: legs) == .leg(0))
+}

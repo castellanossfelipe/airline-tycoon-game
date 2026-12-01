@@ -170,6 +170,15 @@ final class GlobeMotion {
     func dragEnded(time: Double, reduceMotion: Bool, in viewport: GlobeViewport) -> LiftedPlan? {
         if let line = drawing {
             let alsoHere = line.alternatives(at: line.finger, among: candidates, camera: camera, viewport: viewport)
+            #if DEBUG
+            let snap = line.snap?.code ?? "none"
+            let others = alsoHere.map(\.code).joined(separator: " ")
+            let zoom = String(format: "%.1f", camera.zoom)
+            Self.log.notice("""
+                lift: snap \(snap, privacy: .public), also here [\(others, privacy: .public)], \
+                zoom \(zoom, privacy: .public)
+                """)
+            #endif
             stopDrawing()
             return line.lift().map { LiftedPlan(plan: $0, alsoHere: alsoHere) }
         }

@@ -140,6 +140,13 @@ extension RouteDrawing {
     /// view always gives the same line. Nil entries are on the far side of the globe.
     public static func legLine(from: LatLon, to: LatLon, camera: GlobeCamera,
                                viewport: GlobeViewport) -> [ScreenPoint?] {
-        []
+        (0...legSamples).map { index in
+            let place = switch index {
+            case 0: from
+            case legSamples: to
+            default: GreatCircle.place(from: from, to: to, fraction: Double(index) / Double(legSamples))
+            }
+            return camera.screenPoint(of: place, in: viewport)
+        }
     }
 }

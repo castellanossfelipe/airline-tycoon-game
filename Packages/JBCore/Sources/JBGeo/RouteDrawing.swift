@@ -300,8 +300,15 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     /// start nor the snap.
     public func alternatives(at point: ScreenPoint, among candidates: [PickCandidate<ID>], camera: GlobeCamera,
                              viewport: GlobeViewport, limit: Int = 3) -> [ID] {
+        // The chips re-aim the end of the line: no other edit offers them.
+        switch edit {
+        case .insert: return []
+        case .move(let index) where index != base.count - 1: return []
+        case .move, .extend, nil: break
+        }
         let near = others(near: point, among: candidates, camera: camera, viewport: viewport)
-        return Array(near.map(\.id).filter { $0 != snap && !pinned.contains($0) }.prefix(max(0, limit)))
+        return Array(near.map(\.id).filter { $0 != snap && !pinned.contains($0) && !base.contains($0) }
+            .prefix(max(0, limit)))
     }
 
     /// The airports other than the start within the snap radius, nearest first. One of weight zero

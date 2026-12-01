@@ -42,6 +42,14 @@ public enum GreatCircle {
         return [a] + middle + [b]
     }
 
+    /// The points of the path between two distances along it from `start`.
+    public static func part(from start: LatLon, to end: LatLon, fromKm: Double, toKm: Double) -> [Vector3] {
+        let length = distanceKm(from: start, to: end)
+        guard length > zeroLengthKm else { return [] }
+        return arc(from: place(from: start, to: end, fraction: fromKm / length),
+                   to: place(from: start, to: end, fraction: toKm / length))
+    }
+
     /// Systems Detail 2.1.
     public static func distanceKm(from start: LatLon, to end: LatLon) -> Double {
         start.unitVector.angle(to: end.unitVector) * Earth.radiusKm

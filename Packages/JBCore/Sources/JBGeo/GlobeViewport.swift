@@ -45,6 +45,11 @@ extension GlobeCamera {
         return LatLon(centre.eastVector * x + centre.northVector * y + centre.unitVector * depth)
     }
 
+    /// The place at a screen point, or at the nearest point of the rim for one off the globe.
+    public func nearestPlace(to point: ScreenPoint, in viewport: GlobeViewport) -> LatLon? {
+        place(at: viewport.clampedToRim(point, radius: viewport.globeRadius * zoom), in: viewport)
+    }
+
     /// Where a place is on the screen, or nil on the far side.
     public func screenPoint(of place: LatLon, in viewport: GlobeViewport) -> ScreenPoint? {
         let radius = viewport.globeRadius * zoom

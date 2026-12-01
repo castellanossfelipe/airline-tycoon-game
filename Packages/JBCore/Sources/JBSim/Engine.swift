@@ -28,6 +28,9 @@ public enum CommandError: Error, Equatable, Sendable {
     case notAvailable
     case unknownDesign
     case insufficientCash
+    /// These stops are flown already, in this order or the reverse.
+    case routeExists
+    case cannotFly(RouteProblem)
 }
 
 public enum Engine {
@@ -37,8 +40,10 @@ public enum Engine {
         var state = state
         switch command {
         case let .createRoute(stops, planes):
-            if let error = refusal(ofStops: stops, world: world) ?? refusal(ofPlanes: planes, state: state) {
-                return .failure(error)
+            switch checkedRoute(stops: stops, planes: planes, state: state, world: world) {
+            case let .failure(error): return .failure(error)
+            case let .success(route):
+                if let reason = route.reason { return .failure(.cannotFly(reason)) }
             }
             // Nothing removes a route yet, so the count names the next one.
             let id = RouteID("route-\(state.routes.count + 1)")
@@ -74,7 +79,6 @@ public enum Engine {
         }
     }
 
-    /// Systems Detail 5.1: a route has 2 to 6 stops and can't visit the same city twice.
     /// Moves the world forward. The same code for live play and time away (Systems Detail 1.3).
     /// Nothing changes the rate in S0.4, so there are no breakpoints yet.
     public static func advance(_ state: GameState, by dt: FlightHours) -> GameState {
@@ -111,7 +115,8 @@ public enum Engine {
         return nil
     }
 
-    private static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
+    /// Systems Detail 5.1: a route has 2 to 6 stops and can't visit the same city twice.
+    static func refusal(ofStops stops: [AirportID], world: World) -> CommandError? {
         guard stops.count >= 2 else { return .tooFewStops }
         guard stops.count <= 6 else { return .tooManyStops }
         var seen: Set<AirportID> = []
@@ -122,7 +127,7 @@ public enum Engine {
         return nil
     }
 
-    private static func refusal(ofPlanes planes: [PlaneID], state: GameState) -> CommandError? {
+    static func refusal(ofPlanes planes: [PlaneID], state: GameState) -> CommandError? {
         var busy = Set(state.routes.values.flatMap(\.planes))
         for plane in planes {
             guard state.fleet[plane] != nil else { return .unknownPlane(plane) }

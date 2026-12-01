@@ -29,6 +29,15 @@ public struct WindGrid: Codable, Equatable, Sendable {
         self.cells = cells
     }
 
+    /// No wind anywhere.
+    public static let calm = WindGrid()
+
+    private init() {
+        columns = 1
+        rows = 1
+        cells = [Wind(eastKmh: 0, northKmh: 0)]
+    }
+
     /// The wind of the cell holding the place, with no blending; calm for no place at all.
     public func wind(at place: LatLon) -> Wind {
         guard place.latDeg.isFinite, place.lonDeg.isFinite else { return Wind(eastKmh: 0, northKmh: 0) }

@@ -354,3 +354,30 @@ func aCityOnTheLineIsNeverASnapExceptANeighbourOfAMovedStop(target: RouteDrawing
     let drawing = try edited(["start", "a", "b", "c"], target, to: [finger], maxStops: 8)
     #expect(drawing.snap == snap)
 }
+
+// A touch on the start with the card up draws a fresh leg, but one stray touch never wipes a line.
+
+private func fresh(keeping old: [String], to fingers: [ScreenPoint]) throws -> RouteDrawing<String> {
+    let among = try lineAirports()
+    var drawing = try #require(RouteDrawing(touch: at(-150), selected: "start", among: among, camera: camera,
+                                            viewport: viewport, keeping: old))
+    for finger in fingers { drawing = drawing.steer(to: finger, among: among, camera: camera, viewport: viewport) }
+    return drawing
+}
+
+@Test(arguments: [at(0, 300), at(-150)])
+func aFreshDrawFromTheStartLiftedOnNothingKeepsTheOldLine(finger: ScreenPoint) throws {
+    let drawing = try fresh(keeping: ["start", "a", "b", "c"], to: [at(150, 70), finger])
+    #expect(drawing.lift()?.stops == ["start", "a", "b", "c"])
+    #expect(drawing.changesLine == false)
+}
+
+@Test func aFreshDrawFromTheStartLiftedOnACityReplacesTheLine() throws {
+    let drawing = try fresh(keeping: ["start", "a", "b", "c"], to: [at(150, 70)])
+    #expect(drawing.lift()?.stops == ["start", "d"])
+    #expect(drawing.changesLine)
+}
+
+@Test func aFreshDrawWithNoLineLiftedOnNothingCancels() throws {
+    #expect(try fresh(keeping: [], to: [at(0, 300)]).lift() == nil)
+}

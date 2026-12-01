@@ -67,6 +67,9 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
     public let maxStops: Int
     /// The new stop the pen would take but for `maxStops`.
     public private(set) var refused: ID?
+    /// The line on the card when a fresh leg is drawn from its start. Lifting on nothing gives it back
+    /// rather than cancelling: one stray touch never wipes out a line.
+    private var keeping: [ID] = []
     /// The line as it was when a handle was taken, for an edit (S1.5d). Empty for a line drawn afresh.
     private var base: [ID] = []
     private var edit: Edit?
@@ -89,15 +92,15 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
 
     /// Nil if the touch is to turn the globe: it did not begin on the selected airport.
     public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
-                 camera: GlobeCamera, viewport: GlobeViewport, maxStops: Int = 6) {
+                 camera: GlobeCamera, viewport: GlobeViewport, maxStops: Int = 6, keeping line: [ID] = []) {
         self.init(touch: touch, selected: selected, among: candidates, camera: camera, viewport: viewport,
-                  startRadiusPt: Self.startRadiusPt, maxStops: maxStops)
+                  startRadiusPt: Self.startRadiusPt, maxStops: maxStops, keeping: line)
     }
 
     /// The same, with the selected airport live within `startRadiusPt` of it.
     public init?(touch: ScreenPoint, selected: ID?, among candidates: [PickCandidate<ID>],
                  camera: GlobeCamera, viewport: GlobeViewport, startRadiusPt: Double,
-                 maxStops: Int = 6) {
+                 maxStops: Int = 6, keeping line: [ID] = []) {
         guard let selected, let place = candidates.first(where: { $0.id == selected })?.place,
               let point = camera.screenPoint(of: place, in: viewport),
               hypot(point.x - touch.x, point.y - touch.y) <= startRadiusPt
@@ -105,6 +108,7 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         start = selected
         finger = touch
         self.maxStops = maxStops
+        keeping = line
     }
 
     /// A line already drawn from `start` to `tip`, taken up again by its far end: it starts holding

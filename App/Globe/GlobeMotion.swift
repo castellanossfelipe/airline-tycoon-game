@@ -1,5 +1,6 @@
 import Foundation
 import JBGeo
+import JBWorld
 import Observation
 
 /// What last zoomed the globe, for the frame-stats overlay.
@@ -21,6 +22,22 @@ struct LastZoom: Equatable {
     }
 }
 
+/// Where a drag may draw a route from, and what it can snap to.
+struct DrawRequest {
+    var selected: AirportID
+    var candidates: [PickCandidate<AirportID>]
+}
+
+/// A route just opened, on its way from pen to ink.
+struct Settling: Equatable {
+    var from: AirportID
+    var to: AirportID
+    /// 0 is pen, 1 is ink.
+    var progress = 0.0
+    /// [tune]
+    static let seconds = 0.4
+}
+
 /// What the touches do to the camera (Systems Detail 16.1, items 4 to 8). The math is JBGeo's;
 /// this keeps track of one gesture at a time and of the movement after it.
 @Observable
@@ -29,9 +46,19 @@ final class GlobeMotion {
     private(set) var coast: GlobeCoast?
     private(set) var zooming: GlobeZoomAnimation?
     private(set) var lastZoom: LastZoom?
+    /// The route being drawn; nil while no finger draws one.
+    private(set) var drawing: RouteDrawing<AirportID>?
+    /// The place under the drawing finger, where the pen ends with no snap.
+    private(set) var penPlace: LatLon?
+    /// The drawing finger is near the rim or the screen edge.
+    private(set) var edgeTurning = false
+    private(set) var settling: Settling?
 
-    /// Whether the camera moves with no finger on it, so frames have to run.
-    var isMoving: Bool { coast != nil || zooming != nil }
+    /// Whether the camera moves by itself.
+    var isMoving: Bool { coast != nil || zooming != nil || edgeTurning }
+
+    /// Whether frames have to run.
+    var needsFrames: Bool { isMoving || settling != nil }
 
     /// Whether the touches on the glass have so far neither turned nor pinched the globe.
     var mayBeTap: Bool { !movedGlobe && !hadTwoFingers && !stoppedMovement }
@@ -45,6 +72,7 @@ final class GlobeMotion {
     @ObservationIgnored private var stoppedMovement = false
     @ObservationIgnored private var grabbed: (point: ScreenPoint, fingers: Int)?
     @ObservationIgnored private var samples: [CameraSample] = []
+    @ObservationIgnored private var candidates: [PickCandidate<AirportID>] = []
     @ObservationIgnored private var lastFrame = Date.distantPast
 
     init(camera: GlobeCamera) {
@@ -68,17 +96,30 @@ final class GlobeMotion {
         movedGlobe = false
         grabbed = nil
         samples = []
+        stopDrawing()
     }
 
     func secondFingerLanded() {
         hadTwoFingers = true
+        // A second finger gives up the line.
+        stopDrawing()
     }
 
     /// The drag is recognised, a little way from where the finger landed. `stillTime` is the last
     /// moment the finger was still there.
-    func dragBegan(at point: ScreenPoint, fingers: Int, stillTime: Double, time: Double, in viewport: GlobeViewport) {
+    func dragBegan(at point: ScreenPoint, fingers: Int, stillTime: Double, time: Double, draw: DrawRequest?,
+                   in viewport: GlobeViewport) {
         // A drag is only recognised once the fingers have gone further than a tap's do.
         movedGlobe = true
+        // One finger that landed on the selected airport draws; anything else turns the globe.
+        if fingers == 1, !hadTwoFingers, let landed, let draw,
+           let line = RouteDrawing(touch: landed, selected: draw.selected, among: draw.candidates,
+                                   camera: camera, viewport: viewport) {
+            drawing = line
+            candidates = draw.candidates
+            movePen(to: point, in: viewport)
+            return
+        }
         samples = [CameraSample(timeSeconds: stillTime, centre: camera.centre)]
         // One finger takes hold of what it landed on. Two take hold where they are now.
         if fingers == 1, !hadTwoFingers, let landed {
@@ -90,7 +131,14 @@ final class GlobeMotion {
     }
 
     func dragMoved(to point: ScreenPoint, fingers: Int, time: Double, in viewport: GlobeViewport) {
-        if fingers > 1 { hadTwoFingers = true }
+        if fingers > 1 {
+            hadTwoFingers = true
+            stopDrawing()
+        }
+        if drawing != nil {
+            movePen(to: point, in: viewport)
+            return
+        }
         // A finger landing or lifting moves the midpoint; take hold again without turning.
         if let grabbed, grabbed.fingers == fingers {
             camera.grab(from: grabbed.point, to: point, in: viewport)
@@ -99,11 +147,30 @@ final class GlobeMotion {
         record(time)
     }
 
-    func dragEnded(time: Double, reduceMotion: Bool, in viewport: GlobeViewport) {
+    /// The plan, if a line was lifted on an airport.
+    func dragEnded(time: Double, reduceMotion: Bool,
+                   in viewport: GlobeViewport) -> RouteDrawing<AirportID>.Plan? {
+        if let line = drawing {
+            stopDrawing()
+            return line.lift()
+        }
         grabbed = nil
         record(time)
-        guard !reduceMotion, !hadTwoFingers else { return }
+        guard !reduceMotion, !hadTwoFingers else { return nil }
         coast = GlobeCoast(samples: samples, zoom: camera.zoom, viewport: viewport)
+        lastFrame = .now
+        return nil
+    }
+
+    /// The system took the touches away: no line and no coast.
+    func dragCancelled() {
+        stopDrawing()
+        grabbed = nil
+    }
+
+    /// Starts the pen turning to ink.
+    func settle(from: AirportID, to: AirportID) {
+        settling = Settling(from: from, to: to)
         lastFrame = .now
     }
 
@@ -132,7 +199,7 @@ final class GlobeMotion {
         zoom(by: 0.5, about: midpoint, reduceMotion: reduceMotion, in: viewport)
     }
 
-    /// Moves the coast or the zoom on to the frame at `date`.
+    /// Moves the coast, the zoom, the edge turn or the ink on to the frame at `date`.
     func frame(at date: Date, in viewport: GlobeViewport) {
         let seconds = max(0, date.timeIntervalSince(lastFrame))
         lastFrame = max(date, lastFrame)
@@ -144,6 +211,32 @@ final class GlobeMotion {
             animation.advance(&camera, by: seconds, in: viewport)
             zooming = animation.isFinished ? nil : animation
         }
+        if edgeTurning, let line = drawing {
+            EdgeTurn.turn(&camera, finger: line.finger, in: viewport, seconds: seconds)
+            // The globe has turned under the finger, so the snap is checked again.
+            movePen(to: line.finger, in: viewport)
+        }
+        if var ink = settling {
+            ink.progress += seconds / Settling.seconds
+            settling = ink.progress >= 1 ? nil : ink
+        }
+    }
+
+    private func movePen(to finger: ScreenPoint, in viewport: GlobeViewport) {
+        guard var line = drawing else { return }
+        _ = line.move(to: finger, among: candidates, camera: camera, viewport: viewport)
+        drawing = line
+        penPlace = camera.nearestPlace(to: finger, in: viewport)
+        let turning = EdgeTurn.degreesPerSecond(finger: finger, zoom: camera.zoom, viewport: viewport) > 0
+        if turning, !edgeTurning { lastFrame = .now }
+        edgeTurning = turning
+    }
+
+    private func stopDrawing() {
+        drawing = nil
+        penPlace = nil
+        edgeTurning = false
+        candidates = []
     }
 
     private func zoom(by factor: Double, about point: ScreenPoint, reduceMotion: Bool, in viewport: GlobeViewport) {

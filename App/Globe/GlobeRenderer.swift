@@ -35,6 +35,15 @@ struct GlobeScene: Equatable, Sendable {
     var shapedRings: [[Vector3]] = []
     var dots: [Dot] = []
     var planes: [Vector3] = []
+    /// The line being planned.
+    var pen: [Vector3] = []
+    /// The parts of it the band breaks.
+    var broken: [[Vector3]] = []
+    /// A ring round the airport the pen holds on to.
+    var snap: Vector3?
+    /// A route just opened, drawn as ink this far over its pen line.
+    var settling: [Vector3] = []
+    var inked = 1.0
     var labels: [Label] = []
 }
 

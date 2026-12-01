@@ -1,4 +1,5 @@
 import Foundation
+import JBGeo
 import JBSave
 import JBSim
 import JBWorld
@@ -11,7 +12,9 @@ final class GameStore {
     /// Nil until loaded, and for good if the save cannot be loaded; then nothing is written.
     private var session: GameSession?
     var state: GameState? { session?.state }
-    private(set) var selected: AirportID?
+    /// The selected airport, the planning plane and the route card's destination.
+    private(set) var planning = Planning()
+    var selected: AirportID? { planning.selected }
     private(set) var loadProblem: String?
     private(set) var saveProblem: String?
     /// Routes opened since launch, so that each one can be felt.
@@ -23,9 +26,9 @@ final class GameStore {
     @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
 
-    init(airports: [Airport], planes: PlaneCatalog, file: any SaveStore = FileSaveStore()) {
+    init(airports: [Airport], planes: PlaneCatalog, wind: WindGrid, file: any SaveStore = FileSaveStore()) {
         self.airports = airports
-        world = World(airports: airports, planes: planes)
+        world = World(airports: airports, planes: planes, wind: wind)
         self.file = file
     }
 
@@ -45,18 +48,40 @@ final class GameStore {
         save()
     }
 
-    /// A tap on the globe, on `picked` or on no airport.
+    /// A tap on the globe, on `picked` or on no airport. It selects; it never opens a route.
     func tap(_ picked: AirportID?) {
-        catchUp()
-        guard let current = state else { return }
-        let tap = RouteTap(on: picked, selected: selected, state: current)
-        selected = tap.selected
-        if let command = tap.command { perform(command) }
+        guard state != nil else { return }
+        planning.tap(picked)
     }
 
-    /// Forgets the airport selected on the globe, so that no later tap finishes a route from it.
+    /// Forgets the airport selected on the globe.
     func clearSelection() {
-        selected = nil
+        planning.tap(nil)
+    }
+
+    /// A line drawn and lifted on an airport: its route card comes up.
+    func plan(_ drawn: RouteDrawing<AirportID>.Plan) {
+        catchUp()
+        planning.finish(drawn)
+    }
+
+    func changePlane() {
+        if let state { planning.changePlane(in: state) }
+    }
+
+    func dismissRouteCard() {
+        planning.dismissCard()
+    }
+
+    /// Opens the route on the card. True if it opened, and then nothing stays selected.
+    @discardableResult
+    func openRoute() -> Bool {
+        guard let state, let destination = planning.destination,
+              let command = planning.command(to: destination, in: state),
+              case .success = perform(command)
+        else { return false }
+        planning = Planning()
+        return true
     }
 
     /// A player's command: saved if it was accepted. Nil if there is no game.

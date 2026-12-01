@@ -1,4 +1,5 @@
 import JBGeo
+import JBWorld
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
@@ -136,6 +137,9 @@ struct GlobeDrag: UIGestureRecognizerRepresentable {
     let motion: GlobeMotion
     let viewport: GlobeViewport
     let reduceMotion: Bool
+    /// What a drag could draw from, asked as each drag begins.
+    let drawRequest: () -> DrawRequest?
+    let onPlan: (RouteDrawing<AirportID>.Plan) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures {
         SimultaneousGestures()
@@ -153,12 +157,18 @@ struct GlobeDrag: UIGestureRecognizerRepresentable {
         switch recognizer.state {
         case .began:
             motion.dragBegan(at: midpoint, fingers: recognizer.numberOfTouches,
-                             stillTime: recognizer.stillTime, time: recognizer.eventTime, in: viewport)
+                             stillTime: recognizer.stillTime, time: recognizer.eventTime, draw: drawRequest(),
+                             in: viewport)
         case .changed:
             motion.dragMoved(to: midpoint, fingers: recognizer.numberOfTouches,
                              time: recognizer.eventTime, in: viewport)
         case .ended:
-            motion.dragEnded(time: recognizer.eventTime, reduceMotion: reduceMotion, in: viewport)
+            if let plan = motion.dragEnded(time: recognizer.eventTime, reduceMotion: reduceMotion,
+                                           in: viewport) {
+                onPlan(plan)
+            }
+        case .cancelled, .failed:
+            motion.dragCancelled()
         default:
             break
         }

@@ -16,15 +16,24 @@ struct ContentView: View {
     @State private var workshop: Workshop?
     /// How much of the screen the workshop takes; the globe has the rest. [tune]
     private let workshopShare = 0.62
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Worked out when the line, the plane or the routes change, and not every frame.
+    @State private var penStretches: [BandStretch] = []
+    @State private var routeCard: RouteCard?
+    @State private var planningRingKm: [Double] = []
 
     var body: some View {
         GeometryReader { screen in
             let cardHeight = screen.size.height * workshopShare
-            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder) { touch, viewport in
-                let picked = GlobePick.pick(at: touch, among: candidates, camera: motion.camera, viewport: viewport)
-                // In the workshop a tap only moves the ring: it never opens a route.
-                if workshop != nil { workshop?.tap(picked) } else { store.tap(picked) }
-            }
+            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder,
+                      onTap: { touch, viewport in
+                          let picked = GlobePick.pick(at: touch, among: candidates, camera: motion.camera,
+                                                      viewport: viewport)
+                          // In the workshop a tap only moves the ring.
+                          if workshop != nil { workshop?.tap(picked) } else { store.tap(picked) }
+                      },
+                      drawRequest: drawRequest,
+                      onPlan: { store.plan($0) })
             .padding(.bottom, workshop == nil ? 0 : cardHeight)
             .overlay(alignment: .bottom) {
                 if let current = workshop {
@@ -33,6 +42,9 @@ struct ContentView: View {
                                        set: { if workshop != nil { workshop = $0 } })
                     WorkshopCard(store: store, workshop: open) { workshop = nil }
                         .frame(height: cardHeight)
+                } else if let card = routeCard, store.planning.destination != nil, motion.drawing == nil {
+                    RouteCardView(card: card, open: openRoute, changePlane: store.changePlane,
+                                  dismiss: store.dismissRouteCard)
                 } else {
                     GameCard(store: store, openWorkshop: openWorkshop)
                 }
@@ -44,6 +56,12 @@ struct ContentView: View {
         .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
+        // Each change of snap while a line is being drawn.
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.drawing?.snap) { _, _ in
+            motion.drawing != nil
+        }
+        .onChange(of: penKey, initial: true) { updatePen() }
+        .onChange(of: ringKey, initial: true) { updatePlanningRing() }
         // While the app is in front, once a second.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -86,9 +104,91 @@ struct ContentView: View {
         motion.show(GlobeCamera(centre: place, zoom: workshop.ringZoom(in: store.world)))
     }
 
+    /// What the pen's red stretches and the route card depend on.
+    private struct PenKey: Equatable {
+        var from: AirportID?
+        var to: AirportID?
+        var plane: PlaneID?
+        var routes: Int
+        var idle: Int
+    }
+
+    private var penKey: PenKey {
+        PenKey(from: store.selected, to: target,
+               plane: store.state.flatMap { store.planning.plane(in: $0) },
+               routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0)
+    }
+
+    /// Where the line ends: the snap while drawing, or else the route card's destination.
+    private var target: AirportID? {
+        if let drawing = motion.drawing { drawing.snap } else { store.planning.destination }
+    }
+
+    private func updatePen() {
+        penStretches = []
+        routeCard = nil
+        guard let state = store.state, let from = store.selected, let to = target,
+              let plane = store.planning.plane(in: state),
+              let command = store.planning.command(to: to, in: state)
+        else { return }
+        if case let .route(route) = Engine.preview(command, on: state, world: store.world) {
+            penStretches = route.legs.first?.bandStretches ?? []
+        }
+        routeCard = RouteCard(from: from, to: to, plane: plane, in: state, world: store.world)
+    }
+
+    /// The ring shows while a line is being drawn and while its card is up.
+    private struct RingKey: Equatable {
+        var from: AirportID?
+        var plane: PlaneID?
+    }
+
+    private var ringKey: RingKey {
+        guard motion.drawing != nil || store.planning.destination != nil else { return RingKey() }
+        return RingKey(from: store.selected, plane: store.state.flatMap { store.planning.plane(in: $0) })
+    }
+
+    private func updatePlanningRing() {
+        guard ringKey.from != nil, let state = store.state else {
+            planningRingKm = []
+            return
+        }
+        planningRingKm = store.planning.ringKm(in: state, world: store.world)
+    }
+
+    private func drawRequest() -> DrawRequest? {
+        guard let state = store.state,
+              let selected = store.planning.drawableAirport(in: state, workshopUp: workshop != nil)
+        else { return nil }
+        return DrawRequest(selected: selected, candidates: candidates)
+    }
+
+    private func openRoute() {
+        guard let from = store.selected, let to = store.planning.destination, store.openRoute() else { return }
+        if !reduceMotion { motion.settle(from: from, to: to) }
+    }
+
     private var candidates: [PickCandidate<AirportID>] {
         store.airports.map {
             PickCandidate(id: $0.id, place: $0.place, weight: store.state?.pickWeight(of: $0.id) ?? 1)
+        }
+    }
+
+    /// The pen, its red stretches, the snap ring and the planning plane's range.
+    private func addPlanning(to scene: inout GlobeScene) {
+        guard workshop == nil, let from = store.selected.flatMap(store.world.airport)?.place else { return }
+        if !planningRingKm.isEmpty {
+            scene.shapedRings.append(RangeRing.points(around: from, distancesKm: planningRingKm))
+        }
+        let to = target.flatMap(store.world.airport)?.place
+        if let end = to ?? motion.penPlace {
+            scene.pen = GreatCircle.arc(from: from, to: end)
+        }
+        if let to {
+            scene.snap = to.unitVector
+            scene.broken = penStretches.map {
+                GreatCircle.part(from: from, to: to, fromKm: $0.fromKm, toKm: $0.toKm)
+            }
         }
     }
 
@@ -104,7 +204,12 @@ struct ContentView: View {
         }
         for route in routes {
             let places = route.stops.compactMap { store.world.airport($0)?.place }
-            scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
+            if let ink = motion.settling, route.stops == [ink.from, ink.to], places.count == 2 {
+                scene.settling = GreatCircle.arc(from: places[0], to: places[1])
+                scene.inked = ink.progress
+            } else {
+                scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
+            }
             if let state = store.state, let cruise = state.cruiseKmh(of: route, in: store.world),
                let place = Engine.planePosition(on: route, at: state.simTime, cruiseKmh: cruise,
                                                 world: store.world) {
@@ -114,11 +219,12 @@ struct ContentView: View {
         if let workshop, let centre = workshop.airport.flatMap(store.world.airport)?.place {
             scene.shapedRings = [RangeRing.points(around: centre, distancesKm: workshop.ringKm)]
         }
+        addPlanning(to: &scene)
         return scene
     }
 }
 
-/// Cash, and what a tap will do next.
+/// Cash, and what can be done next.
 private struct GameCard: View {
     let store: GameStore
     let openWorkshop: () -> Void
@@ -151,16 +257,16 @@ private struct GameCard: View {
 
     private func hint(for state: GameState) -> String {
         if let selected = store.selected, let airport = store.world.airport(selected) {
-            // A route cannot be removed yet, so say what the next tap does before it does it.
-            let plane = state.idlePlanes.isEmpty ? "no plane is free, so none will fly it" : "your plane will fly it"
-            return "From \(airport.city): a second airport opens a route; \(plane)"
+            return store.planning.message(in: state)
+                ?? "From \(airport.city): drag from it to another airport to plan a route"
         }
-        if state.routes.isEmpty { return "Tap two airports to open a route" }
+        if state.routes.isEmpty { return "Tap an airport, then drag from it to plan a route" }
         let flying = state.routes.values.filter { !$0.planes.isEmpty }.count
         return "\(state.routes.count) route\(state.routes.count == 1 ? "" : "s"), \(flying) flown"
     }
 }
 
 #Preview {
-    ContentView(store: GameStore(airports: Airports.bundled, planes: Planes.bundled))
+    ContentView(store: GameStore(airports: Airports.bundled, planes: Planes.bundled,
+                                 wind: Winds.bundled ?? .calm))
 }

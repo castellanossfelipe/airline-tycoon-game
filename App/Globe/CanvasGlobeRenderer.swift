@@ -82,6 +82,11 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         context.stroke(path(scene.shapedRings), with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
                        with: .color(theme.arc), lineWidth: theme.arcWidth)
+        context.stroke(path([scene.pen, scene.settling]), with: .color(theme.coast.opacity(theme.penOpacity)),
+                       lineWidth: theme.arcWidth)
+        context.stroke(path(scene.broken), with: .color(theme.arc), lineWidth: theme.arcWidth * 2)
+        context.stroke(path([scene.settling]), with: .color(theme.arc.opacity(scene.inked)),
+                       lineWidth: theme.arcWidth)
 
         /// A filled circle at each of those places that is on the near side.
         func spots(_ places: [Vector3], radius: CGFloat, color: Color) {
@@ -103,6 +108,14 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         spots(dots(.yours), radius: 4, color: theme.arc)
         spots(dots(.selected), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
+        if let snap = scene.snap {
+            let projected = axes.project(snap)
+            if projected.depth >= 0 {
+                let point = onScreen(projected)
+                context.stroke(Path(ellipseIn: CGRect(x: point.x - 12, y: point.y - 12, width: 24, height: 24)),
+                               with: .color(theme.ring), lineWidth: theme.ringWidth)
+            }
+        }
 
         // Labels: those on the near side and on the screen. No collision layout; that is S1.6.
         var labelsDrawn = 0

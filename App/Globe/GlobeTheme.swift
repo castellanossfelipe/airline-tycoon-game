@@ -13,6 +13,8 @@ struct GlobeTheme: Equatable {
     var coastWidth: CGFloat = 1
     var ringWidth: CGFloat = 1.5
     var arcWidth: CGFloat = 2
+    /// The pen is the coast's colour, this faint.
+    var penOpacity = 0.4
 
     static let greyBox = GlobeTheme(
         name: "Grey box",

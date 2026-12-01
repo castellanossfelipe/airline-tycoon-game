@@ -21,7 +21,7 @@ SOURCE = f"ourairports_airports_{COMMIT[:7]}.csv"
 CURATED = ROOT / "data/airports_era3.csv"
 OUTPUT = ROOT / "App/Resources/World/airports.json"
 
-REQUIRED = ["id", "city", "name", "tags"]
+REQUIRED = ["id", "city", "name", "tags", "base_runway_m", "hot"]
 TAGS = set("SHXGIBRW")
 # A heliport, seaplane base or oil platform is the wrong record, unless the row allows its type.
 AIRPORT_TYPES = {"large_airport", "medium_airport", "small_airport", "closed"}
@@ -39,6 +39,8 @@ def airport(row, records):
     tags = row["tags"].split()
     if unknown := set(tags) - TAGS:
         raise ValueError(f"{row['id']}: unknown tags {sorted(unknown)}")
+    if row["hot"] not in {"true", "false"}:
+        raise ValueError(f"{row['id']}: hot is {row['hot']!r}, not true or false")
     ident = row["ourairports"] or row["id"]
     record = records.get(ident)
     if record is None:
@@ -51,7 +53,8 @@ def airport(row, records):
             raise ValueError(f"{row['id']}: OurAirports {ident} has no {field}")
     return {"id": row["id"], "city": row["city"], "name": row["name"], "tags": tags,
             "latDeg": float(record["latitude_deg"]), "lonDeg": float(record["longitude_deg"]),
-            "elevationFt": int(record["elevation_ft"])}
+            "elevationFt": int(record["elevation_ft"]),
+            "baseRunwayM": int(row["base_runway_m"]), "hot": row["hot"] == "true"}
 
 
 def build(curated, source, output):

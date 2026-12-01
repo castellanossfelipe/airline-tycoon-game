@@ -19,6 +19,7 @@ import JBWorld
 private var complete: [String: Any] { [
     "id": "AAAA", "city": "Town", "name": "Field", "tags": ["H", "G"],
     "latDeg": 10.5, "lonDeg": -20.25, "elevationFt": -11,
+    "baseRunwayM": 2000, "hot": false,
 ] }
 
 @Test(arguments: ["id", "city", "name", "tags", "latDeg", "lonDeg", "elevationFt"])
@@ -43,4 +44,23 @@ func nullRequiredFieldIsNamedInTheError(field: String) throws {
     second[field] = NSNull()
     let data = try JSONSerialization.data(withJSONObject: [complete, second])
     #expect(throws: AirportsFileError.missingField(field, entry: 1)) { try AirportsFile.decode(data) }
+}
+
+@Test func everyBuiltAirportHasThePlaceholderRunwayAndIsNotHot() throws {
+    let airports = try AirportsFile.decode(builtWorldFile("airports.json"))
+    #expect(airports.count == 60)
+    let others = airports.filter { $0.baseRunwayM != 2_000 || $0.hot }.map(\.id.code)
+    #expect(others.isEmpty)
+}
+
+@Test(arguments: ["baseRunwayM", "hot"])
+func anEntryWithoutItsRunwayDataIsRefusedAndTheFieldNamed(field: String) throws {
+    var absent = complete
+    absent[field] = nil
+    var null = complete
+    null[field] = NSNull()
+    for second in [absent, null] {
+        let data = try JSONSerialization.data(withJSONObject: [complete, second])
+        #expect(throws: AirportsFileError.missingField(field, entry: 1)) { try AirportsFile.decode(data) }
+    }
 }

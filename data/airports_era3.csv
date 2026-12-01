@@ -1,61 +1,61 @@
-id,city,name,tags,ourairports,allow_type,note
-KLGA,New York,LaGuardia,S G,,,Idlewild from 1 Jul 1948
-KPHL,Philadelphia,Philadelphia,H,,,
-KBOS,Boston,Boston,H G,,,
-KDCA,Washington,Washington National,H G,,,
-CYUL,Montreal,Dorval,H G,,,
-CYYZ,Toronto,Malton,H G,,,
-KCLE,Cleveland,Cleveland,G,,,
-TXKF,Bermuda,Kindley Field,X I,,,Flying boats until 1948 then landplanes
-KMDW,Chicago,Midway,G,,,
-EHAM,Amsterdam,Schiphol,S G,,,
-EBBR,Brussels,Brussels,H G,,,
-EDDF,Frankfurt,Frankfurt,H G,,,
-EGLL,London,Heathrow,H G,,,Heathrow civil from 31 May 1946
-EDDH,Hamburg,Hamburg,H G,,,
-LFPB,Paris,Le Bourget,H G,,,Orly main field later (verify)
-EDDI,Berlin,Tempelhof,H G,DE-0456,,
-EKCH,Copenhagen,Kastrup,H G,,,
-EGPK,Prestwick,Prestwick,X,,,
-BIRK,Reykjavik,Reykjavik,S,,,
-BIKF,Keflavik,Keflavik,X B,,,
-BIVM,Vestmannaeyjar,Vestmannaeyjar,H,,,Opened 13 Nov 1946
-BIIS,Isafjordur,Isafjordur,H W,,,Water only in Era 3
-BIAR,Akureyri,Akureyri,H,,,New airport 5 Dec 1954
-BIEG,Egilsstadir,Egilsstadir,H,,,
-BGBW,Narsarsuaq,Narsarsuaq,X B,,heliport,OurAirports types the real field as a heliport; coordinates checked
-BGSF,Sondre Stromfjord,Sondre Stromfjord,X B,,,
-CYQX,Gander,Gander,X,,,
-CYYR,Goose Bay,Goose Bay,X,,,
-EINN,Shannon,Shannon,X,,,
-CYFB,Frobisher Bay,Frobisher Bay,X R,,,Refuel only
-LPAZ,Santa Maria,Santa Maria,X,,,
-LPPT,Lisbon,Lisbon,G,,,
-LEMD,Madrid,Barajas,G,,,
-LIRA,Rome,Ciampino,G,,,
-CYHZ,Halifax,Halifax,G,,,
-KDTW,Detroit,Detroit,G,,,
-KSTL,St. Louis,Lambert,G,,,
-KATL,Atlanta,Atlanta,G,,,
-KMIA,Miami,Miami,G,,,
-CYWG,Winnipeg,Winnipeg,X G,,,
-KHOU,Houston,Houston,G,,,
-KMSP,Minneapolis,Minneapolis,G,,,
-MYNN,Nassau,Nassau,G,,,"1946 field was Oakes Field; position is the later field, fixed at S3.1"
-MUHA,Havana,Rancho Boyeros,G,,,
-TJSJ,San Juan,San Juan,X G,,,"1946 field was Isla Grande; position is the later field, fixed at S3.1"
-EIDW,Dublin,Dublin,G,,,
-ENFB,Oslo,Fornebu,G,NO-0099,,
-ESSB,Stockholm,Bromma,G,,,
-EFHK,Helsinki,Helsinki,G,,,
-LSZH,Zurich,Zurich,G,,,
-LOWW,Vienna,Vienna,G,,,
-LIML,Milan,Linate,G,,,
-LKPR,Prague,Prague,G,,,
-EPWA,Warsaw,Warsaw,G,,,
-GMMN,Casablanca,Casablanca,G,,,"1946 field was Anfa; position is the later field, fixed at S3.1"
-GCLP,Las Palmas,Gando,X,,,
-MKJP,Kingston,Kingston,G,,,
-TTPP,Port of Spain,Piarco,G,,,
-DAAG,Algiers,Maison Blanche,G,,,
-SVMI,Caracas,Maiquetia,G,,,
+id,city,name,tags,ourairports,allow_type,base_runway_m,hot,note
+KLGA,New York,LaGuardia,S G,,,2000,false,Idlewild from 1 Jul 1948
+KPHL,Philadelphia,Philadelphia,H,,,2000,false,
+KBOS,Boston,Boston,H G,,,2000,false,
+KDCA,Washington,Washington National,H G,,,2000,false,
+CYUL,Montreal,Dorval,H G,,,2000,false,
+CYYZ,Toronto,Malton,H G,,,2000,false,
+KCLE,Cleveland,Cleveland,G,,,2000,false,
+TXKF,Bermuda,Kindley Field,X I,,,2000,false,Flying boats until 1948 then landplanes
+KMDW,Chicago,Midway,G,,,2000,false,
+EHAM,Amsterdam,Schiphol,S G,,,2000,false,
+EBBR,Brussels,Brussels,H G,,,2000,false,
+EDDF,Frankfurt,Frankfurt,H G,,,2000,false,
+EGLL,London,Heathrow,H G,,,2000,false,Heathrow civil from 31 May 1946
+EDDH,Hamburg,Hamburg,H G,,,2000,false,
+LFPB,Paris,Le Bourget,H G,,,2000,false,Orly main field later (verify)
+EDDI,Berlin,Tempelhof,H G,DE-0456,,2000,false,
+EKCH,Copenhagen,Kastrup,H G,,,2000,false,
+EGPK,Prestwick,Prestwick,X,,,2000,false,
+BIRK,Reykjavik,Reykjavik,S,,,2000,false,
+BIKF,Keflavik,Keflavik,X B,,,2000,false,
+BIVM,Vestmannaeyjar,Vestmannaeyjar,H,,,2000,false,Opened 13 Nov 1946
+BIIS,Isafjordur,Isafjordur,H W,,,2000,false,Water only in Era 3
+BIAR,Akureyri,Akureyri,H,,,2000,false,New airport 5 Dec 1954
+BIEG,Egilsstadir,Egilsstadir,H,,,2000,false,
+BGBW,Narsarsuaq,Narsarsuaq,X B,,heliport,2000,false,OurAirports types the real field as a heliport; coordinates checked
+BGSF,Sondre Stromfjord,Sondre Stromfjord,X B,,,2000,false,
+CYQX,Gander,Gander,X,,,2000,false,
+CYYR,Goose Bay,Goose Bay,X,,,2000,false,
+EINN,Shannon,Shannon,X,,,2000,false,
+CYFB,Frobisher Bay,Frobisher Bay,X R,,,2000,false,Refuel only
+LPAZ,Santa Maria,Santa Maria,X,,,2000,false,
+LPPT,Lisbon,Lisbon,G,,,2000,false,
+LEMD,Madrid,Barajas,G,,,2000,false,
+LIRA,Rome,Ciampino,G,,,2000,false,
+CYHZ,Halifax,Halifax,G,,,2000,false,
+KDTW,Detroit,Detroit,G,,,2000,false,
+KSTL,St. Louis,Lambert,G,,,2000,false,
+KATL,Atlanta,Atlanta,G,,,2000,false,
+KMIA,Miami,Miami,G,,,2000,false,
+CYWG,Winnipeg,Winnipeg,X G,,,2000,false,
+KHOU,Houston,Houston,G,,,2000,false,
+KMSP,Minneapolis,Minneapolis,G,,,2000,false,
+MYNN,Nassau,Nassau,G,,,2000,false,"1946 field was Oakes Field; position is the later field, fixed at S3.1"
+MUHA,Havana,Rancho Boyeros,G,,,2000,false,
+TJSJ,San Juan,San Juan,X G,,,2000,false,"1946 field was Isla Grande; position is the later field, fixed at S3.1"
+EIDW,Dublin,Dublin,G,,,2000,false,
+ENFB,Oslo,Fornebu,G,NO-0099,,2000,false,
+ESSB,Stockholm,Bromma,G,,,2000,false,
+EFHK,Helsinki,Helsinki,G,,,2000,false,
+LSZH,Zurich,Zurich,G,,,2000,false,
+LOWW,Vienna,Vienna,G,,,2000,false,
+LIML,Milan,Linate,G,,,2000,false,
+LKPR,Prague,Prague,G,,,2000,false,
+EPWA,Warsaw,Warsaw,G,,,2000,false,
+GMMN,Casablanca,Casablanca,G,,,2000,false,"1946 field was Anfa; position is the later field, fixed at S3.1"
+GCLP,Las Palmas,Gando,X,,,2000,false,
+MKJP,Kingston,Kingston,G,,,2000,false,
+TTPP,Port of Spain,Piarco,G,,,2000,false,
+DAAG,Algiers,Maison Blanche,G,,,2000,false,
+SVMI,Caracas,Maiquetia,G,,,2000,false,

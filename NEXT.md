@@ -1,4 +1,4 @@
-S1.3c workshop v0 is built on `s1.3c-workshop` (PR #42, #40), waiting for the phone check and Felipe's merge; after the merge, #41 (show the game as Span), then S1.4.
+S1.4 rules (#44) are on `s1.4-rules` (PR #45, CI green), waiting for the phone check and Felipe's merge; then S1.5, starting with its test list.
 
 ## Later
 
@@ -48,3 +48,9 @@ S1.3c workshop v0 is built on `s1.3c-workshop` (PR #42, #40), waiting for the ph
 - S1.3c: a new game has $100,000 and the cheapest plane is $120,000 (placeholders).
 - S1.3c: `RouteID` still sorts as text (route-10 before route-2); only the drawing order uses it.
 - `BuyPlaneTests.swift:33` has a `try` with nothing to throw (a compiler warning).
+- S1.4: every airport has `base_runway_m` 2000 and `hot` false (placeholders); S3.1 brings dated runways and the hot flag.
+- S1.4: the band counts every airport as an open landplane field; dates, flying-boat years and closures arrive at S3.1.
+- S1.4: a band stretch's minutes = (farthest sample's distance to its nearest field − band) ÷ cruise × 60, one figure for the leg; Systems Detail 4.3 does not define it. Check before S1.5 draws it.
+- S1.4: the worst margin skips directions with an unusable runway (they have none); S1.5's card must name the airport instead.
+- S1.4: `Engine.apply` still opens routes the plane cannot fly; S1.5 wires in `RouteRules.check`. It needs 2 or more stops, no repeats; it does not cap them at 6.
+- S1.4: the band is a plain scan, about 2 ms for a 10,000 km leg over 60 airports (release, on the Mac).

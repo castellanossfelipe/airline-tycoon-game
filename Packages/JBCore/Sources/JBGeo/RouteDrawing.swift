@@ -289,6 +289,10 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         .sorted { $0.distance < $1.distance }
     }
 
+    /// Whether lifting now changes the line it was taken from. False for a spring back, a refusal and a
+    /// cancel; true for a line drawn afresh that reaches a city.
+    public var changesLine: Bool { false }
+
     /// Nil if the finger was lifted with no snap and nothing pinned, which cancels.
     public func lift() -> Plan? {
         if let edit { return liftEdit(edit) }

@@ -270,3 +270,18 @@ func aLegDroppedOnACityPutsItBetweenTheLegsStops(line: [String], leg: Int, finge
                                                  expected: [String]) throws {
     #expect(try edited(line, .leg(leg), to: [finger]).lift()?.stops == expected)
 }
+
+@Test func aLegDragAtMaxStopsChangesNothing() throws {
+    let drawing = try edited(["start", "a", "b"], .leg(1), to: [at(150)], maxStops: 3)
+    #expect(drawing.refused == "c")
+    #expect(drawing.snap == nil)
+    #expect(drawing.lift()?.stops == ["start", "a", "b"])
+    #expect(drawing.changesLine == false)
+}
+
+@Test func aLegDragBelowMaxStopsRefusesNothing() throws {
+    let drawing = try edited(["start", "a", "b"], .leg(1), to: [at(150)], maxStops: 4)
+    #expect(drawing.refused == nil)
+    #expect(drawing.lift()?.stops == ["start", "a", "c", "b"])
+    #expect(drawing.changesLine)
+}

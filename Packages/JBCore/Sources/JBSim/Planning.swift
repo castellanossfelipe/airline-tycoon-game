@@ -26,7 +26,7 @@ public struct Planning: Equatable, Sendable {
     /// destination changes nothing. It never opens a route.
     public mutating func tap(_ picked: AirportID?) {
         if destination != nil, let picked {
-            if picked != selected { destination = picked }
+            if picked != selected, !via.contains(picked) { destination = picked }
             return
         }
         selected = picked

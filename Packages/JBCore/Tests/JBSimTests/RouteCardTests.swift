@@ -117,12 +117,12 @@ private func lineCard(types: [String] = ["skymaster"], stops: [AirportID]? = nil
     #expect(!card.canOpen)
 }
 
-/// The Dakota reaches 1,500 km, +44.3854 km/h of wind in 270 km/h of cruise: 1,746.6 km out of New
-/// York, 17.5 km short of Gander, and further short on every later direction. The card names that
-/// first one, rounded up, though Shannon back to Gander is the worst by far.
-@Test func theConsequenceNamesTheFirstFailureOnly() throws {
+/// The Dakota reaches 1,500 km and falls short on several directions of this line. The card names
+/// one, the worst, as for any route: Shannon back to Gander, 3,178.9 km against 1,500 x (270 -
+/// 43.3374) / 270 = 1,259.2 km of reach, 1,919.7 km short, rounded up.
+@Test func theConsequenceNamesTheWorstFailureOnly() throws {
     let card = try lineCard(types: ["dakota"])
-    #expect(card.consequence == "Out of range from New York to Gander by 18 km")
+    #expect(card.consequence == "Out of range from Shannon to Gander by 1,920 km")
     #expect(!card.canOpen)
 }
 

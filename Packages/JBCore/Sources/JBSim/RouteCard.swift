@@ -21,22 +21,25 @@ public struct RouteCard: Equatable, Sendable {
 
     /// The card for a line of two to `maxStops` stops.
     public init?(stops: [AirportID], plane: PlaneID, in state: GameState, world: World, maxStops: Int = 6) {
-        guard let from = stops.first, let to = stops.last, let start = world.airport(from),
-              let end = world.airport(to),
+        guard let from = stops.first, let to = stops.last, world.airport(from) != nil, world.airport(to) != nil,
               let spec = state.fleet[plane]?.spec, let type = world.planes.type(spec.type)
         else { return nil }
-        title = "\(start.city) → \(end.city)"
+        title = stops.map { world.airport($0)?.city ?? $0.code }.joined(separator: " → ")
         canChangePlane = state.idlePlanes.count > 1
         self.spec = spec
         engines = type.engines
-        switch Engine.preview(.createRoute(stops: stops, planes: [plane]), on: state, world: world) {
+        switch Engine.preview(.createRoute(stops: stops, planes: [plane]), on: state, world: world, maxStops: maxStops) {
         case let .route(route):
             lines = route.legs.flatMap { [Self.line($0.out), Self.line($0.back)] }
             consequence = Self.consequence(route.reason, world: world)
             canOpen = route.works
         case let .refused(error):
             lines = []
-            consequence = error == .routeExists ? "You already fly this route" : "That can't be done"
+            switch error {
+            case .routeExists: consequence = "You already fly this route"
+            case .tooManyStops: consequence = "A line holds \(maxStops) stops"
+            default: consequence = "That can't be done"
+            }
             canOpen = false
         case .notPreviewed:
             return nil

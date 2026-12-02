@@ -32,17 +32,24 @@ public enum Charting {
     public static func compute(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
         let fields = world.allAirports
-        let flyers: [(stats: DesignStats, engines: Int)] = specs.compactMap { spec in
+        let strongest = wind.strongestKmh
+        // `farthestKm` is the longest leg that can still be just beyond: the range stretched by the
+        // strongest wind, less the margin (item 9). Past it the full check cannot say yes.
+        let flyers: [(stats: DesignStats, engines: Int, farthestKm: Double)] = specs.compactMap { spec in
             guard let stats = DesignRules.stats(of: spec, in: world.planes),
                   let type = world.planes.type(spec.type) else { return nil }
-            return (stats, type.engines)
+            let longest = stats.rangeKm * (stats.cruiseKmh + strongest) / stats.cruiseKmh
+            return (stats, type.engines, longest / (1 + justBeyondMargin))
         }
+        let longestFarthestKm = flyers.map(\.farthestKm).max() ?? 0
         let starts = reached.compactMap(world.airport)
         var result = ChartingResult(charted: reached)
         for target in fields where !reached.contains(target.id) {
             var best: Gap?
             search: for start in starts {
-                for flyer in flyers {
+                let distanceKm = GreatCircle.distanceKm(from: start.place, to: target.place)
+                guard distanceKm <= longestFarthestKm else { continue }
+                for flyer in flyers where distanceKm <= flyer.farthestKm {
                     let leg = LegRules.check(from: start, to: target, stats: flyer.stats, wind: wind)
                     guard let margin = leg.margin, margin >= justBeyondMargin else { continue }
                     let gap: Gap

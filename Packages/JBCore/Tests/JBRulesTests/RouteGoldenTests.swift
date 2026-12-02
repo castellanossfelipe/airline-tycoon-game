@@ -85,10 +85,10 @@ private func fixture(_ file: String, _ leg: String) throws -> FixtureLeg {
 
 private func skymasterReachKm(tailwindKmh: Double) -> Double { 3_400 * (360 + tailwindKmh) / 360 }
 
-@Test func newYorkGanderShannonDrawnInOneDragGivesTheHandWorkedLegs() throws {
+@Test func newYorkGanderShannonByTheEndBarGivesTheHandWorkedLegs() throws {
     let world = try World(airports: AirportsFile.decode(builtFile("airports.json")),
                           planes: PlanesFile.decode(builtFile("planes_era3.json")))
-    // The drag: touch New York, pause on Gander, lift on Shannon, on a globe turned to the Atlantic.
+    // The drags: New York to Gander, then the end bar to Shannon, on a globe turned to the Atlantic.
     let viewport = GlobeViewport(width: 390, height: 844, globeRadius: 187)
     let camera = GlobeCamera(centre: LatLon(latDeg: 50, lonDeg: -40))
     let ids = ["KLGA", "CYQX", "EINN"].map { AirportID($0) }
@@ -102,11 +102,11 @@ private func skymasterReachKm(tailwindKmh: Double) -> Double { 3_400 * (360 + ta
         return try #require(camera.screenPoint(of: candidate.place, in: viewport))
     }
     let newYork = try screen("KLGA"), gander = try screen("CYQX"), shannon = try screen("EINN")
-    var drawing = try #require(RouteDrawing(touch: newYork, selected: "KLGA", among: among,
-                                            camera: camera, viewport: viewport))
-    drawing.pinsOnPause = true  // The #50 dwell golden runs under `-lineGesture dwell` (S1.5d).
-    drawing = drawing.steer(to: gander, among: among, camera: camera, viewport: viewport)
-    #expect(drawing.hold(for: RouteDrawing<String>.dwellSeconds) == .pinned("CYQX"))
+    var first = try #require(RouteDrawing(touch: newYork, selected: "KLGA", among: among,
+                                          camera: camera, viewport: viewport))
+    first = first.steer(to: gander, among: among, camera: camera, viewport: viewport)
+    let twoStops = try #require(first.lift()).stops
+    var drawing = try #require(RouteDrawing(editing: twoStops, target: .endBar, touch: gander))
     drawing = drawing.steer(to: shannon, among: among, camera: camera, viewport: viewport)
     let stops = try #require(drawing.lift()).stops.map { AirportID($0) }
     #expect(stops == ids)

@@ -107,5 +107,4 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 
 ## G1 hallway test (after S1.5d)
 
-- After the hallway test, one stop list in `RouteDrawing` (delete `pinned` or `base`).
-- With the losing gesture deleted, `init(grabbing:)` goes too: the shell now takes the tip through `init(editing:target:)`. Its tests (`grabbingTheTipOfALongLineSteersOnlyTheLastStop`, `pausingDuringATipGrabPinsNothing`, `liftingATipGrabOnAnAirportAlreadyOnTheRouteChangesNothing`, the `RouteTipTests` ones) say a tip dropped on its neighbour changes nothing, which 16.3 item 5 replaced: it takes the tip out. Ask before removing or changing any, by name.
+- Hallway test: do new players find the handles (research/line-gestures.md).

@@ -33,8 +33,6 @@ struct DrawRequest {
     /// Where the route card covers the screen.
     var card: ScreenRect?
     var maxStops = 6
-    /// A pause pins a stop: only behind `-lineGesture dwell`.
-    var pausePins = false
 }
 
 /// A line lifted on an airport, and the others the finger may have meant.
@@ -70,9 +68,6 @@ final class GlobeMotion {
     /// The drawing finger is near the rim or the screen edge.
     private(set) var edgeTurning = false
     private(set) var settling: Settling?
-    /// Stops pinned and stops refused since launch, so that each one can be felt.
-    private(set) var pinCount = 0
-    private(set) var refusalCount = 0
 
     /// Whether the camera moves by itself.
     var isMoving: Bool { coast != nil || zooming != nil || edgeTurning }
@@ -94,8 +89,6 @@ final class GlobeMotion {
     @ObservationIgnored private var samples: [CameraSample] = []
     @ObservationIgnored private var candidates: [PickCandidate<AirportID>] = []
     @ObservationIgnored private var lastFrame = Date.distantPast
-    /// Since when the finger has held the snap it holds now.
-    @ObservationIgnored private var holdingSince = Date.now
 
     init(camera: GlobeCamera) {
         self.camera = camera
@@ -143,7 +136,6 @@ final class GlobeMotion {
         if let line, let draw {
             drawing = line
             candidates = draw.candidates
-            holdingSince = .now
             movePen(to: point, in: viewport)
             return
         }
@@ -173,7 +165,6 @@ final class GlobeMotion {
                                     viewport: viewport,
                                     startRadiusPt: RouteDrawing<AirportID>.thumbStartRadiusPt,
                                     maxStops: draw.maxStops, keeping: draw.line)
-        line?.pinsOnPause = draw.pausePins
         return line
     }
 
@@ -263,16 +254,6 @@ final class GlobeMotion {
             // The globe has turned under the finger, so the snap is checked again.
             movePen(to: line.finger, in: viewport)
         }
-        if let line = drawing {
-            // Only behind `-lineGesture dwell`: a pause on one snap pins it as a stop.
-            var held = line
-            let result = held.hold(for: max(0, date.timeIntervalSince(holdingSince)))
-            switch result {
-            case .none: break
-            case .pinned: pinCount += 1; drawing = held
-            case .refused: refusalCount += 1; drawing = held
-            }
-        }
         if var ink = settling {
             ink.progress += seconds / Settling.seconds
             settling = ink.progress >= 1 ? nil : ink
@@ -282,7 +263,6 @@ final class GlobeMotion {
     private func movePen(to finger: ScreenPoint, in viewport: GlobeViewport) {
         guard let line = drawing else { return }
         let steered = line.steer(to: finger, among: candidates, camera: camera, viewport: viewport)
-        if steered.snap != line.snap || steered.pinned != line.pinned { holdingSince = .now }
         drawing = steered
         penPlace = camera.nearestPlace(to: finger, in: viewport)
         let turning = EdgeTurn.degreesPerSecond(finger: finger, zoom: camera.zoom, viewport: viewport) > 0

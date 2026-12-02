@@ -115,6 +115,10 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 
 **Later (30 Nov 2026):** a launch screen. Static first: a storyboard image in the first-impressions look (printed globe, light on it), about an hour, built beside the app icon in S6.2. Animated only if measured cold start is over 1 s; it must never delay the player (Principle 4) and must stay quieter than the first-arrival dive. Decide the look in a cool-down after S4.5.
 
+## S2.7 Export and import
+
+- Import save keeps the current save as a backup; make it a permanent copy (a before-import name), not a rotating one.
+
 ## S2.8 Edit a route's stops
 
 - Extend a line after lifting (a pause on the tip pins a stop, inside the edit-stops card). In S1.5c a tip grab only re-aims the last stop and never pins.

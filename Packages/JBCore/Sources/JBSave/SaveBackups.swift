@@ -15,17 +15,27 @@ public enum SaveBackups {
 
     public static func backupName(_ number: Int) -> String { "save.backup-\(number).json" }
 
+    /// The permanent copy made when a write changes `schemaVersion`, named for the version replaced.
+    public static func beforeName(_ version: Int) -> String { "save.before-v\(version).json" }
+
+    /// Whether a file name is a permanent migration copy, which is never rotated or removed.
+    public static func isMigrationBackup(_ name: String) -> Bool { name.hasPrefix("save.before-v") }
+
     /// What to do before a write replaces `save.json`.
     ///
-    /// The old file is copied to backup 1, and older backups move up one place, the one past the
-    /// third being dropped. That happens at the first write after launch, and at any write that
-    /// changes `schemaVersion`; not at every write, or all three copies would be seconds old.
-    /// `replacedVersion` is the version of the file being replaced, nil if there is none.
+    /// A write that changes `schemaVersion` first copies the old file to `save.before-v<old>.json`,
+    /// unless that copy exists; it is never rotated, overwritten or removed. Then, at the first
+    /// write after launch only, the old file is copied to backup 1 and older backups move up one
+    /// place, the one past the third being dropped; not at every write, or all three copies would
+    /// be seconds old. `replacedVersion` is the version of the file being replaced, nil if none.
     public static func plan(existing: Set<String>, firstWriteSinceLaunch: Bool, replacedVersion: Int?,
                             newVersion: Int) -> [BackupStep] {
         guard existing.contains(saveName), let replacedVersion else { return [] }
-        guard firstWriteSinceLaunch || replacedVersion != newVersion else { return [] }
         var steps: [BackupStep] = []
+        if replacedVersion != newVersion, !existing.contains(beforeName(replacedVersion)) {
+            steps.append(.copy(from: saveName, to: beforeName(replacedVersion)))
+        }
+        guard firstWriteSinceLaunch else { return steps }
         // From the oldest, so that nothing is written over a copy still to be moved.
         for number in stride(from: kept, through: 1, by: -1) {
             let name = backupName(number)

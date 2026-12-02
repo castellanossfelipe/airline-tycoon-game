@@ -26,3 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift --version
       - run: swift test --package-path Packages/JBCore
+      # The charting speed budget (Systems Detail 4.5 item 9, 20 ms) is only asserted in release
+      # builds. Each timing test takes the best of five runs. The budget is never loosened here: if
+      # this step fails, read the numbers it prints.
+      - name: Charting speed (release)
+        run: swift test -c release --package-path Packages/JBCore --filter Across3000AirportsTakesUnder20Ms

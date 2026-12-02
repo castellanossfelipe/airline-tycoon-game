@@ -68,3 +68,37 @@ private func builtWorld() throws -> (World, WindGrid) {
     let to = try #require(world.airport(gander))
     #expect(abs(GreatCircle.distanceKm(from: from.place, to: to.place) - leg.distanceKm) <= 0.5)
 }
+
+private func charting(_ leg: GoldenLeg, spec: PlaneSpec) throws -> (ChartingResult, World) {
+    let (world, wind) = try builtWorld()
+    return (Charting.compute(reached: [AirportID(leg.from)], specs: [spec], world: world, wind: wind), world)
+}
+
+@Test func newYorkStockDakotaLeavesBermudaJustBeyondForTheBand() throws {
+    let leg = try golden(plane: "dakota", to: "TXKF")
+    #expect(leg.status == "justBeyond")
+    let (result, world) = try charting(leg, spec: .startingDakota)
+    let bermuda = AirportID(leg.to)
+    #expect(!result.charted.contains(bermuda))
+    #expect(result.justBeyond[bermuda] == .band)
+    #expect(leg.gapKm == 0)
+    let from = try #require(world.airport(AirportID(leg.from)))
+    let to = try #require(world.airport(bermuda))
+    #expect(abs(GreatCircle.distanceKm(from: from.place, to: to.place) - leg.distanceKm) <= 0.5)
+}
+
+@Test func newYorkStockDakotaLeavesShannonUncharted() throws {
+    let leg = try golden(plane: "dakota", to: "EINN")
+    #expect(leg.status == "uncharted")
+    let (result, _) = try charting(leg, spec: .startingDakota)
+    #expect(!result.charted.contains(AirportID(leg.to)))
+    #expect(result.justBeyond[AirportID(leg.to)] == nil)
+}
+
+@Test func stockSkymasterDesignChartsGander() throws {
+    let leg = try golden(plane: "skymaster", to: "CYQX")
+    #expect(leg.status == "charted")
+    let (result, _) = try charting(leg, spec: PlaneSpec(type: PlaneTypeID("skymaster")))
+    #expect(result.charted.contains(AirportID(leg.to)))
+    #expect(result.justBeyond[AirportID(leg.to)] == nil)
+}

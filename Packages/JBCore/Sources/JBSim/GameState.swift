@@ -57,11 +57,18 @@ public struct GameState: Codable, Equatable, Sendable {
     /// How many designs and planes have ever been numbered, so an id is never used twice.
     public var designCount: Int
     public var planeCount: Int
+    /// Where the airline has been: the start, every stop of every route. Only grows (4.5 item 1).
+    public var reached: Set<AirportID>
+    /// What the map shows: reached cities and everything the reach set flies to from them. Only grows.
+    public var charted: Set<AirportID>
 
-    public static func newGame() -> GameState {
+    /// The start city the game begins in until there is a start picker (4.5 item 8).
+    public static let defaultStart = AirportID("KLGA")
+
+    public static func newGame(start: AirportID = defaultStart) -> GameState {
         let plane = Plane(id: PlaneID("plane-1"), name: "", spec: .startingDakota)
         return GameState(schemaVersion: currentSchemaVersion, simTime: FlightHours(0),
                          cash: Placeholders.startCash, routes: [:], designs: [:], fleet: [plane.id: plane],
-                         designCount: 0, planeCount: 1)
+                         designCount: 0, planeCount: 1, reached: [start], charted: [start])
     }
 }

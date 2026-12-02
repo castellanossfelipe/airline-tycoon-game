@@ -50,11 +50,10 @@ public struct DiversionFields: Sendable {
         let radiusDeg = radiusKm / Earth.radiusKm * 180 / .pi + Self.windowSlackDeg
         let rows = Self.row(place.latDeg - radiusDeg)...Self.row(place.latDeg + radiusDeg)
         // A circle that holds a pole reaches every longitude; elsewhere it spans this much of it.
+        // (When the circle holds a pole, the ratio is 1 or more, and so is not below 1.)
         var lonSpanDeg = 180.0
-        if abs(place.latDeg) + radiusDeg < 90 {
-            let ratio = sin(radiusDeg * .pi / 180) / cos(place.latDeg * .pi / 180)
-            if ratio < 1 { lonSpanDeg = min(180, asin(ratio) * 180 / .pi + Self.windowSlackDeg) }
-        }
+        let ratio = sin(radiusDeg * .pi / 180) / cos(place.latDeg * .pi / 180)
+        if ratio < 1 { lonSpanDeg = min(180, asin(ratio) * 180 / .pi + Self.windowSlackDeg) }
         let first = Int(((place.lonDeg - lonSpanDeg + 180) / Self.cellDeg).rounded(.down))
         let last = Int(((place.lonDeg + lonSpanDeg + 180) / Self.cellDeg).rounded(.down))
         return (rows, first, min(last - first + 1, Self.columns))

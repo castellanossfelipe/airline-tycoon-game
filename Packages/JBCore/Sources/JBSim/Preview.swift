@@ -50,8 +50,15 @@ public struct RoutePreview: Equatable, Sendable {
     public var works: Bool { reason == nil }
 }
 
+/// What saving a design would come to.
+public struct DesignPreview: Equatable, Sendable {
+    /// The cities saving it would chart, nearest first (4.5 item 7).
+    public var wouldChart: [AirportID]
+}
+
 public enum Preview: Equatable, Sendable {
     case route(RoutePreview)
+    case design(DesignPreview)
     /// Refused for something other than what the plane can fly.
     case refused(CommandError)
     case notPreviewed
@@ -61,6 +68,12 @@ extension Engine {
     /// "Show the consequence before the commitment": what a command would do, without doing it.
     public static func preview(_ command: Command, on state: GameState, world: World, maxStops: Int = 6,
                                alsoReached: Set<AirportID> = []) -> Preview {
+        if case var .saveDesign(design) = command {
+            design.name = Names.trimmed(design.name)
+            if let error = refusal(ofDesign: design, state: state, world: world) { return .refused(error) }
+            return .design(DesignPreview(wouldChart: wouldChart(command, on: state, world: world,
+                                                                alsoReached: alsoReached)))
+        }
         guard case let .createRoute(stops, planes) = command else { return .notPreviewed }
         switch checkedRoute(stops: stops, planes: planes, state: state, world: world, maxStops: maxStops) {
         case var .success(route):

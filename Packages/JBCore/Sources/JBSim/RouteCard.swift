@@ -32,7 +32,7 @@ public struct RouteCard: Equatable, Sendable {
             lines = []
             consequence = error == .routeExists ? "You already fly this route" : "That can't be done"
             canOpen = false
-        case .notPreviewed:
+        case .notPreviewed, .design:
             return nil
         }
     }

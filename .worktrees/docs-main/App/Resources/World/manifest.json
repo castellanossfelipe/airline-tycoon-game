@@ -1,0 +1,28 @@
+{
+  "files": {
+    "airports.json": {
+      "version": 1,
+      "sha256": "9641cfdb5a7c2b6b65730baff2dda93ead5240e549136f3ec70731670ae59cab"
+    },
+    "coastlines.json": {
+      "version": 1,
+      "sha256": "f4b4b3c586ad21ab066eaf3fef88cf696d1dd3d73757fa5ad63383a5a9ab230c"
+    },
+    "landmask.bin": {
+      "version": 1,
+      "sha256": "83472d144154b1bc882409cfc1c5c55538077527b4aa3f50c2427306ce990e1d"
+    },
+    "oceans.bin": {
+      "version": 1,
+      "sha256": "a7d2cb59361bd00f99daab603694dc389de3a806bf7f39a75199504809945291"
+    },
+    "planes_era3.json": {
+      "version": 1,
+      "sha256": "4a90f0edf3363e640b295c00599f6dcda4e572cfe599f002284d2d185a2e3748"
+    },
+    "wind.bin": {
+      "version": 1,
+      "sha256": "d90079fce7e058ff7d3c00b8847457629b66f09efe57cc4935ca32175d075e8a"
+    }
+  }
+}

@@ -175,7 +175,7 @@ public enum Engine {
         return state
     }
 
-    private static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
+    static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
         guard Names.length.contains(design.name.count) else { return .badName }
         let name = design.name.lowercased()
         // An older save may hold a name with spaces round it.

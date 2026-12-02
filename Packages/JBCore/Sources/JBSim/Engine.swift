@@ -1,3 +1,4 @@
+import JBGeo
 import JBRules
 import JBWorld
 
@@ -12,6 +13,8 @@ public enum Event: Codable, Equatable, Sendable {
     case routeCreated(RouteID)
     case designSaved(DesignID)
     case planeBought(PlaneID)
+    /// Cities newly on the map, nearest first (4.5 item 6).
+    case charted([AirportID])
 }
 
 /// Why a command was refused, for the UI to show.
@@ -38,7 +41,20 @@ public enum Engine {
     public static func apply(_ command: Command, to state: GameState, world: World, maxStops: Int = 6)
         -> Result<(GameState, [Event]), CommandError> {
         applyCommand(command, to: state, world: world, maxStops: maxStops).map { grown, events in
-            (charting(grown, world: world), events)
+            let charted = charting(grown, world: world)
+            let added = charted.charted.subtracting(state.charted)
+            guard !added.isEmpty else { return (charted, events) }
+            // Nearest first from the airport acted on: a route's first stop; otherwise the cities
+            // the airline has reached.
+            var origins = Set<AirportID>(grown.reached)
+            if case let .createRoute(stops, _) = command, let first = stops.first { origins = [first] }
+            let places = origins.compactMap { world.airport($0)?.place }
+            func nearestKm(_ id: AirportID) -> Double {
+                guard let place = world.airport(id)?.place else { return .infinity }
+                return places.map { GreatCircle.distanceKm(from: $0, to: place) }.min() ?? .infinity
+            }
+            let ordered = added.sorted { (nearestKm($0), $0.code) < (nearestKm($1), $1.code) }
+            return (charted, events + [.charted(ordered)])
         }
     }
 

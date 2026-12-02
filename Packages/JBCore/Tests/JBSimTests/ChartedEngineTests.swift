@@ -1,3 +1,4 @@
+import JBGeo
 import JBRules
 import JBSim
 import JBWorld
@@ -40,5 +41,25 @@ struct ChartedEngineTests {
             .createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) }, planes: [PlaneID("plane-1")]),
             to: start, world: world).get()
         #expect(charted(after).contains("EINN"))
+    }
+
+    @Test func chartedEventListsNewCitiesNearestFirst() throws {
+        let world = try builtWorld()
+        let start = GameState.newGame()
+        let (after, events) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: start,
+                                               world: world).get()
+        #expect(events.count == 2)
+        guard case let .charted(cities)? = events.last else {
+            Issue.record("no charted event: \(events)")
+            return
+        }
+        // Exactly what was added, nearest to the city the airline stands in first.
+        #expect(Set(cities) == after.charted.subtracting(start.charted))
+        let new = try #require(world.airport(AirportID("KLGA")))
+        let distances = try cities.map { id in
+            GreatCircle.distanceKm(from: new.place, to: try #require(world.airport(id)).place)
+        }
+        #expect(cities.count > 3)
+        #expect(distances == distances.sorted())
     }
 }

@@ -14,6 +14,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.6a: when an edit or pause command for routes exists (S2.8), add `editingOrPausingARouteNeverUnchartsACity`: `reached` and `charted` must not shrink (4.5 items 1 and 3). The never-shrinks golden covers the existing commands.
 - S1.6a: `GreatCircle.sampleCount` rounds up at exact multiples of 25 km (`(d / 25).rounded(.up)`), so a leg of exactly 25 km, 50 km and so on depends on floating-point rounding. Decide whether the edge needs a rule.
 - S1.6a: add a date input to `Charting` once dated runways exist (S3.1), so a runway that changes with the calendar charts at the right time.
+- Charting speed: twins-only stress is at 40 ms [tune]; profile the band check on Linux if a real game gets near it.
 
 ## S1.6 Legible globe
 

@@ -362,3 +362,79 @@ func justBeyondEdgeHoldsAtExactlyMinusTwentyFivePercentWithAHairEitherSide(margi
     }
     #expect(abs(gap - 50) <= 0.5)
 }
+
+// MARK: - The fast band check at the edges (twin speeds, the pole, the date line, the exact edge)
+
+private func bandAnswers(from: Airport, to: Airport, among fields: [Airport], cruise: Double)
+    -> (full: Bool, fast: Bool) {
+    (BandRules.check(from: from, to: to, cruiseKmh: cruise, engines: 2,
+                     diversionFields: fields).stretches.isEmpty,
+     BandRules.holds(from: from, to: to, cruiseKmh: cruise, engines: 2, fields: DiversionFields(fields)))
+}
+
+@Test(arguments: [270.0, 330, 400])
+func fastBandCheckAgreesAtRealTwinSpeeds(cruise: Double) throws {
+    let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
+    let fields = syntheticWorld(planes: planes, count: 400).allAirports
+    var held = 0
+    var broken = 0
+    for start in fields.prefix(6) {
+        // Legs of 300 to 3,000 km, over a world thin enough that the band can go either way.
+        let targets = fields.filter {
+            (300...3_000).contains(GreatCircle.distanceKm(from: start.place, to: $0.place))
+        }.prefix(20)
+        for target in targets {
+            let answers = bandAnswers(from: start, to: target, among: fields, cruise: cruise)
+            #expect(answers.fast == answers.full, "\(start.id.code) to \(target.id.code) at \(cruise)")
+            if answers.full { held += 1 } else { broken += 1 }
+        }
+    }
+    // The world is thin enough that the slower twins break the band on some legs; the test must not
+    // pass by only ever meeting one answer. At 400 km/h this world holds every leg.
+    #expect(held > 0 && (cruise > 330 || broken > 0), "held \(held), broken \(broken)")
+}
+
+@Test func aFieldExactlyDueNorthAtTheBandRadiusIsWithinIt() {
+    // For many latitudes, including the edges of the 2-degree cells: the radius is the field's own
+    // distance, so the field is exactly on the circle, and rounding must not lose it.
+    let origin = LatLon(latDeg: 0, lonDeg: 0)
+    // The latitudes on a cell edge (every even degree) and 400 others.
+    let latitudes = (1...44).map { Double($0) * 2 } + (0..<400).map { Double($0) * 0.0123 }
+    for lat in latitudes {
+        let there = field("NORT", lat: lat, lon: 0)
+        let radius = GreatCircle.distanceKm(from: origin, to: there.place)
+        #expect(DiversionFields([there]).anyWithin(radius, of: origin), "latitude \(lat)")
+    }
+}
+
+@Test func fastBandCheckAgreesNearThePole() {
+    // A leg from 80 N over the pole to the other side: 2,200 km, passing within 0.1 degree of it.
+    let from = field("POL1", lat: 80, lon: 0)
+    let to = field("POL2", lat: 80, lon: 180)
+    let beside = field("POL3", lat: 89.9, lon: -120)
+    let ring = (0..<12).map { field("R\(String(format: "%03d", $0))", lat: 86, lon: Double($0) * 30 - 180) }
+    for cruise in [270.0, 330, 400] {
+        for fields in [[from, to], [from, to, beside], [from, to, beside] + ring] {
+            let answers = bandAnswers(from: from, to: to, among: fields, cruise: cruise)
+            #expect(answers.fast == answers.full, "\(fields.count) fields at \(cruise)")
+        }
+    }
+    // Both answers are possible there: the bare pair breaks the band, the ring and a field at the pole hold it.
+    #expect(!bandAnswers(from: from, to: to, among: [from, to], cruise: 270).full)
+    #expect(bandAnswers(from: from, to: to, among: [from, to, beside] + ring, cruise: 400).full)
+}
+
+@Test func fastBandCheckAgreesAcrossTheDateLine() {
+    let from = field("EAST", lat: 10, lon: 172)
+    let to = field("WEST", lat: 10, lon: -172)
+    // Fields either side of 180 degrees, as a stepping stone each way.
+    let stones = [field("STO1", lat: 10, lon: 179), field("STO2", lat: 10, lon: -179)]
+    for cruise in [270.0, 330, 400] {
+        for fields in [[from, to], [from, to] + stones] {
+            let answers = bandAnswers(from: from, to: to, among: fields, cruise: cruise)
+            #expect(answers.fast == answers.full, "\(fields.count) fields at \(cruise)")
+        }
+    }
+    #expect(!bandAnswers(from: from, to: to, among: [from, to], cruise: 270).full)
+    #expect(bandAnswers(from: from, to: to, among: [from, to] + stones, cruise: 400).full)
+}

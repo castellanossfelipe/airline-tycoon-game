@@ -2,8 +2,18 @@ import JBGeo
 import JBWorld
 
 /// What the airline's reach shows on the map (Systems Detail 4.5).
+/// How far a just-beyond city lies past the airline's reach.
+public enum Gap: Equatable, Sendable {
+    /// Short of range by this many km.
+    case km(Double)
+    /// In range, blocked only by the 60-minute band.
+    case band
+}
+
 public struct ChartingResult: Equatable, Sendable {
     public var charted: Set<AirportID>
+    /// Never stored: recomputed from the reached cities and the reach set.
+    public var justBeyond: [AirportID: Gap] = [:]
 }
 
 public enum Charting {

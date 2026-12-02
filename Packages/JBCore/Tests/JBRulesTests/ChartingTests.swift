@@ -22,6 +22,8 @@ private struct GoldenLeg: Decodable {
     var from: String
     var to: String
     var status: String
+    var distanceKm: Double
+    var gapKm: Double
 }
 
 private func golden(plane: String, to: String) throws -> GoldenLeg {
@@ -46,4 +48,23 @@ private func builtWorld() throws -> (World, WindGrid) {
     let result = Charting.compute(
         reached: [AirportID(leg.from)], specs: [.startingDakota], world: world, wind: wind)
     #expect(result.charted.contains(AirportID(leg.to)))
+}
+
+@Test func newYorkStockDakotaLeavesGanderJustBeyond() throws {
+    let leg = try golden(plane: "dakota", to: "CYQX")
+    #expect(leg.status == "justBeyond")
+    let (world, wind) = try builtWorld()
+    let result = Charting.compute(
+        reached: [AirportID(leg.from)], specs: [.startingDakota], world: world, wind: wind)
+    let gander = AirportID(leg.to)
+    #expect(!result.charted.contains(gander))
+    guard case .km(let gapKm)? = result.justBeyond[gander] else {
+        Issue.record("Gander is not just beyond by km: \(String(describing: result.justBeyond[gander]))")
+        return
+    }
+    // The fixture's numbers, with a small tolerance, so a wind or leg change shows here.
+    #expect(abs(gapKm - leg.gapKm) <= 0.5)
+    let from = try #require(world.airport(AirportID(leg.from)))
+    let to = try #require(world.airport(gander))
+    #expect(abs(GreatCircle.distanceKm(from: from.place, to: to.place) - leg.distanceKm) <= 0.5)
 }

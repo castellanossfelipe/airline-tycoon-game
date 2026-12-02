@@ -13,7 +13,12 @@ public enum Gap: Equatable, Sendable {
 public struct ChartingResult: Equatable, Sendable {
     public var charted: Set<AirportID>
     /// Never stored: recomputed from the reached cities and the reach set.
-    public var justBeyond: [AirportID: Gap] = [:]
+    public var justBeyond: [AirportID: Gap]
+
+    public init(charted: Set<AirportID>, justBeyond: [AirportID: Gap] = [:]) {
+        self.charted = charted
+        self.justBeyond = justBeyond
+    }
 }
 
 public enum Charting {

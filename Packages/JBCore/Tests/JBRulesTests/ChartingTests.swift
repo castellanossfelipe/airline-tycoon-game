@@ -175,3 +175,87 @@ func justBeyondEdgeIsMinusTwentyFivePercent(margin: Double, isJustBeyond: Bool) 
     #expect(held.charted.contains(target.id))
     #expect(held.justBeyond[target.id] == nil)
 }
+
+// MARK: - The distance filter (4.5 item 9)
+
+/// Every leg checked in full, with no filter: the slow way the fast one must agree with.
+private func everyLegChecked(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
+                             wind: WindGrid) throws -> ChartingResult {
+    let fields = world.allAirports
+    var result = ChartingResult(charted: reached)
+    for target in fields where !reached.contains(target.id) {
+        var best: Gap?
+        var charted = false
+        for start in reached.compactMap(world.airport) {
+            for spec in specs {
+                let stats = try #require(DesignRules.stats(of: spec, in: world.planes))
+                let engines = try #require(world.planes.type(spec.type)).engines
+                let leg = LegRules.check(from: start, to: target, stats: stats, wind: wind)
+                guard let margin = leg.margin else { continue }
+                if margin >= 0 {
+                    let band = BandRules.check(from: start, to: target, cruiseKmh: stats.cruiseKmh,
+                                               engines: engines, diversionFields: fields)
+                    if band.stretches.isEmpty { charted = true } else { best = .band }
+                } else if margin >= -0.25, best != .band {
+                    let gap = leg.gapKm ?? 0
+                    if case .km(let was)? = best { best = .km(min(was, gap)) } else { best = .km(gap) }
+                }
+            }
+        }
+        if charted { result.charted.insert(target.id) } else if let best { result.justBeyond[target.id] = best }
+    }
+    return result
+}
+
+@Test func distanceFilterDoesNotChangeTheResult() throws {
+    let (world, wind) = try builtWorld()
+    let specs = [PlaneSpec.startingDakota, skymaster, skymasterExtraTanks,
+                 PlaneSpec(type: PlaneTypeID("skymaster"), wings: PartID("long-span"))]
+    for reached in [["KLGA"], ["KLGA", "CYQX"], ["EINN", "KMIA", "YSSY"]] {
+        let ids = Set(reached.map { AirportID($0) })
+        let filtered = Charting.compute(reached: ids, specs: specs, world: world, wind: wind)
+        let full = try everyLegChecked(reached: ids, specs: specs, world: world, wind: wind)
+        #expect(filtered == full, "reached \(reached)")
+        #expect(filtered.charted.count > ids.count)
+    }
+}
+
+// MARK: - Speed
+
+/// 3,000 airports spread over the globe by a fixed recipe, no randomness.
+private func syntheticWorld(planes: PlaneCatalog) -> World {
+    let airports = (0..<3_000).map { index -> Airport in
+        let lat = asin(2 * ((Double(index) * 0.6180339887).truncatingRemainder(dividingBy: 1)) - 1) * 180 / .pi
+        let lon = (Double(index) * 137.50776405).truncatingRemainder(dividingBy: 360) - 180
+        return field(String(format: "S%04d", index), lat: lat, lon: lon)
+    }
+    return World(airports: airports, planes: planes)
+}
+
+@Test func chartingTenSpecsAcross3000AirportsTakesUnder20Ms() throws {
+    let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
+    let world = syntheticWorld(planes: planes)
+    let wind = try WindFile.decode(builtFile("wind.bin"))
+    let reached = Set(world.allAirports.prefix(30).map(\.id))
+    var specs: [PlaneSpec] = []
+    for type in ["dakota", "skymaster"] {
+        for tanks in ["standard", "extra", "ferry"] {
+            specs.append(PlaneSpec(type: PlaneTypeID(type), tanks: PartID(tanks)))
+        }
+    }
+    specs.append(PlaneSpec(type: PlaneTypeID("liner")))
+    specs.append(PlaneSpec(type: PlaneTypeID("dakota"), wings: PartID("long-span")))
+    specs.append(PlaneSpec(type: PlaneTypeID("skymaster"), wings: PartID("long-span")))
+    specs.append(PlaneSpec(type: PlaneTypeID("skymaster"), engines: PartID("economy")))
+    #expect(specs.count == 10)
+    let clock = ContinuousClock()
+    var result = ChartingResult(charted: [])
+    let elapsed = clock.measure {
+        result = Charting.compute(reached: reached, specs: specs, world: world, wind: wind)
+    }
+    #expect(result.charted.count >= reached.count)
+    print("charting 30 x 10 x 3000: \(elapsed)")
+    #if !DEBUG
+    #expect(elapsed < .milliseconds(20))
+    #endif
+}

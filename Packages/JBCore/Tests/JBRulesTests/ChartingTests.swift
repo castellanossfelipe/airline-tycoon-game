@@ -102,3 +102,76 @@ private func charting(_ leg: GoldenLeg, spec: PlaneSpec) throws -> (ChartingResu
     #expect(result.charted.contains(AirportID(leg.to)))
     #expect(result.justBeyond[AirportID(leg.to)] == nil)
 }
+
+// MARK: - Made-up worlds on the equator, calm wind, stock catalog
+
+private let kmPerDegree = 6_371 * Double.pi / 180
+private let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))  // 3,400 km, four engines
+private let skymasterExtraTanks = PlaneSpec(type: PlaneTypeID("skymaster"), tanks: PartID("extra"))  // 3,808 km
+
+/// A field on the equator `km` east of the origin.
+private func equator(_ code: String, km: Double, runwayM: Double = 2_000) -> Airport {
+    field(code, lat: 0, lon: km / kmPerDegree, runwayM: runwayM)
+}
+
+private func chart(reached: [Airport], others: [Airport], specs: [PlaneSpec]) throws -> ChartingResult {
+    let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
+    let world = World(airports: reached + others, planes: planes)
+    return Charting.compute(reached: Set(reached.map(\.id)), specs: specs, world: world,
+                            wind: try uniformWind())
+}
+
+@Test func justBeyondGapIsTheSmallestOverReachedCitiesAndSpecs() throws {
+    // Target 3,900 km from A and 4,100 km from B. A standard Skymaster is 500 and 700 km short,
+    // one with extra tanks 92 and 292 km short.
+    let target = equator("TTTT", km: 3_900)
+    let result = try chart(reached: [equator("AAAA", km: 0), equator("BBBB", km: -200)],
+                           others: [target], specs: [skymaster, skymasterExtraTanks])
+    guard case .km(let gap)? = result.justBeyond[target.id] else {
+        Issue.record("not just beyond by km: \(String(describing: result.justBeyond[target.id]))")
+        return
+    }
+    #expect(abs(gap - 92) <= 0.5)
+}
+
+@Test(arguments: [(-0.24, true), (-0.25, true), (-0.26, false)])
+func justBeyondEdgeIsMinusTwentyFivePercent(margin: Double, isJustBeyond: Bool) throws {
+    let target = equator("TTTT", km: 3_400 / (1 + margin))
+    let result = try chart(reached: [equator("AAAA", km: 0)], others: [target], specs: [skymaster])
+    #expect(!result.charted.contains(target.id))
+    #expect((result.justBeyond[target.id] != nil) == isJustBeyond)
+}
+
+@Test func runwayBlockedLegIsNotJustBeyond() throws {
+    let target = equator("TTTT", km: 3_600)  // 200 km out of range
+    // The control: with a long enough runway at the start the city is just beyond.
+    let open = try chart(reached: [equator("AAAA", km: 0)], others: [target], specs: [skymaster])
+    #expect(open.justBeyond[target.id] != nil)
+    // A Skymaster needs 1,600 m; 1,000 m is under 70% of that, so it cannot leave at all.
+    let short = try chart(reached: [equator("AAAA", km: 0, runwayM: 1_000)], others: [target],
+                          specs: [skymaster])
+    #expect(short.justBeyond[target.id] == nil)
+    #expect(!short.charted.contains(target.id))
+}
+
+@Test func chartedCityIsNeverJustBeyond() throws {
+    // 200 km beyond a standard Skymaster, inside one with extra tanks.
+    let target = equator("TTTT", km: 3_600)
+    let result = try chart(reached: [equator("AAAA", km: 0)], others: [target],
+                           specs: [skymaster, skymasterExtraTanks])
+    #expect(result.charted.contains(target.id))
+    #expect(result.justBeyond[target.id] == nil)
+}
+
+@Test func twinBandBreakOnlyIsJustBeyond() throws {
+    let dakota = PlaneSpec.startingDakota  // 1,500 km, twin: every point within 270 km of a field
+    let target = equator("TTTT", km: 1_000)
+    let alone = try chart(reached: [equator("AAAA", km: 0)], others: [target], specs: [dakota])
+    #expect(alone.justBeyond[target.id] == .band)
+    #expect(!alone.charted.contains(target.id))
+    // With fields along the way the band holds and the city is charted.
+    let stepping = [equator("MID1", km: 330), equator("MID2", km: 660)]
+    let held = try chart(reached: [equator("AAAA", km: 0)], others: [target] + stepping, specs: [dakota])
+    #expect(held.charted.contains(target.id))
+    #expect(held.justBeyond[target.id] == nil)
+}

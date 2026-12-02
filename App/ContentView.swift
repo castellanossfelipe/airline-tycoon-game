@@ -95,9 +95,6 @@ struct ContentView: View {
         }
         // One firmer tick when a lift changes the line [tune].
         .sensoryFeedback(.impact(weight: .heavy), trigger: lineChanges)
-        // A stop pinned by a pause (behind `-lineGesture dwell`), and one the limit refuses.
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.pinCount) { _, new in new > 0 }
-        .sensoryFeedback(.warning, trigger: motion.refusalCount) { _, new in new > 0 }
         // A card that says no, as it comes up.
         .sensoryFeedback(.warning, trigger: failingCard) { _, new in new != nil }
         .onChange(of: penKey, initial: true) { updatePen() }
@@ -248,7 +245,7 @@ struct ContentView: View {
             : ScreenRect(x: cardFrame.minX, y: cardFrame.minY, width: cardFrame.width, height: cardFrame.height)
         return DrawRequest(selected: selected, candidates: candidates, line: line,
                            places: places.count == line.count ? places : [], card: card,
-                           maxStops: store.maxStops, pausePins: store.pauseAddsStops)
+                           maxStops: store.maxStops)
     }
 
     private func openRoute() {

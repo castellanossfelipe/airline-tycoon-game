@@ -17,8 +17,13 @@ public struct ChartingResult: Equatable, Sendable {
 }
 
 public enum Charting {
+    /// [tune] Systems Detail 4.5 item 4: a leg short by up to this share of the distance is just beyond.
+    static let justBeyondMargin = -0.25
+
     /// An airport is charted when a spec flies the leg out of a reached city with margin 0 or more,
     /// the runway allows it and, for a twin, the band holds (4.5 item 3). Reached cities are charted.
+    /// Just beyond: not charted, with an outbound margin from -25% to 0 or blocked only by the band
+    /// (item 4); its gap is the smallest over reached cities and specs.
     public static func compute(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
         let fields = world.allAirports
@@ -27,19 +32,42 @@ public enum Charting {
                   let type = world.planes.type(spec.type) else { return nil }
             return (stats, type.engines)
         }
-        var charted = reached
-        for start in reached.compactMap(world.airport) {
-            for target in fields where !charted.contains(target.id) {
-                let reaches = flyers.contains { flyer in
+        let starts = reached.compactMap(world.airport)
+        var result = ChartingResult(charted: reached)
+        for target in fields where !reached.contains(target.id) {
+            var best: Gap?
+            search: for start in starts {
+                for flyer in flyers {
                     let leg = LegRules.check(from: start, to: target, stats: flyer.stats, wind: wind)
-                    guard leg.works else { return false }
-                    return BandRules.check(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,
-                                           engines: flyer.engines, diversionFields: fields)
-                        .stretches.isEmpty
+                    guard let margin = leg.margin, margin >= justBeyondMargin else { continue }
+                    let gap: Gap
+                    if margin >= 0 {
+                        let band = BandRules.check(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,
+                                                   engines: flyer.engines, diversionFields: fields)
+                        if band.stretches.isEmpty {
+                            result.charted.insert(target.id)
+                            best = nil
+                            break search
+                        }
+                        gap = .band
+                    } else {
+                        gap = .km(leg.gapKm ?? 0)
+                    }
+                    best = smaller(best, gap)
                 }
-                if reaches { charted.insert(target.id) }
             }
+            if let best { result.justBeyond[target.id] = best }
         }
-        return ChartingResult(charted: charted)
+        return result
+    }
+
+    /// The band counts as no distance at all, so it is smaller than any gap in km.
+    private static func smaller(_ current: Gap?, _ other: Gap) -> Gap {
+        switch (current, other) {
+        case (nil, _): return other
+        case (.band?, _): return .band
+        case (_, .band): return .band
+        case (.km(let a)?, .km(let b)): return .km(min(a, b))
+        }
     }
 }

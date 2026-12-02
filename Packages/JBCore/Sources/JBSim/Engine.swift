@@ -98,11 +98,15 @@ public enum Engine {
     /// command.
     public static func charting(_ state: GameState, world: World) -> GameState {
         var state = state
-        let result = Charting.compute(reached: state.reached, charted: state.charted, specs: reachSet(of: state),
-                                      world: world,
-                                      wind: world.wind)
-        state.charted.formUnion(result.charted)
+        state.charted.formUnion(chartingResult(of: state, world: world).charted)
         return state
+    }
+
+    /// What the airline's reach shows right now: the charted cities and, for the map's open rings,
+    /// the cities just beyond. Never stored (4.5 item 4).
+    public static func chartingResult(of state: GameState, world: World) -> ChartingResult {
+        Charting.compute(reached: state.reached, charted: state.charted, specs: reachSet(of: state),
+                         world: world, wind: world.wind)
     }
 
     private static func applyCommand(_ command: Command, to state: GameState, world: World, maxStops: Int)

@@ -27,6 +27,10 @@ struct WorkshopCard: View {
             if let line = workshop.runwayLine(in: world) {
                 Text(line).font(.footnote)
             }
+            #if DEBUG
+            // Phone check for S1.6a only: S1.6 draws the real thing, and removes this line.
+            if let line = chartingLine { Text(line).font(.caption2.monospacedDigit()) }
+            #endif
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -64,6 +68,20 @@ struct WorkshopCard: View {
             Button("Close", action: close).buttonStyle(.bordered)
         }
     }
+
+    #if DEBUG
+    /// `Charted 12 · Just beyond 3 · This design charts: Gander`
+    private var chartingLine: String? {
+        guard let state = store.state else { return nil }
+        let result = Engine.chartingResult(of: state, world: world)
+        let design = Command.saveDesign(Design(name: "Preview", spec: workshop.spec))
+        let cities = Engine.wouldChart(design, on: state, world: world).compactMap { world.airport($0)?.city }
+        let shown = cities.prefix(5).joined(separator: ", ")
+        let more = cities.count > 5 ? " +\(cities.count - 5)" : ""
+        return "Charted \(result.charted.count) · Just beyond \(result.justBeyond.count)"
+            + " · This design charts: \(cities.isEmpty ? "nothing new" : shown + more)"
+    }
+    #endif
 
     private var ringCaption: String {
         if let airport = workshop.airport.flatMap(world.airport) {

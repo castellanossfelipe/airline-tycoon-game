@@ -196,8 +196,9 @@ private func everyLegChecked(reached: Set<AirportID>, specs: [PlaneSpec], world:
                 if margin >= 0 {
                     let band = BandRules.check(from: start, to: target, cruiseKmh: stats.cruiseKmh,
                                                engines: engines, diversionFields: fields)
-                    if band.stretches.isEmpty { charted = true } else { best = .band }
-                } else if margin >= -0.25, best != .band {
+                    // The band shows only when no leg has a km gap.
+                    if band.stretches.isEmpty { charted = true } else if best == nil { best = .band }
+                } else if margin >= -0.25 {
                     let gap = leg.gapKm ?? 0
                     if case .km(let was)? = best { best = .km(min(was, gap)) } else { best = .km(gap) }
                 }
@@ -316,4 +317,18 @@ func justBeyondEdgeHoldsAtExactlyMinusTwentyFivePercentWithAHairEitherSide(margi
                                specs: [dakota], charted: [far.id])
     #expect(remembered.charted.contains(far.id))
     #expect(remembered.justBeyond[far.id] == nil)
+}
+
+@Test func kmGapBeatsBandInJustBeyond() throws {
+    // Design decision, 2 Dec 2026: a number is something the player can act on. From A the city is
+    // 50 km out of a Dakota's range; from B (700 km) it is in range but the band is broken. The km gap shows.
+    let dakota = PlaneSpec.startingDakota  // 1,500 km, twin: band of 270 km
+    let target = equator("TTTT", km: 1_550)
+    let result = try chart(reached: [equator("AAAA", km: 0), equator("BBBB", km: 850)], others: [target],
+                           specs: [dakota])
+    guard case .km(let gap)? = result.justBeyond[target.id] else {
+        Issue.record("not a km gap: \(String(describing: result.justBeyond[target.id]))")
+        return
+    }
+    #expect(abs(gap - 50) <= 0.5)
 }

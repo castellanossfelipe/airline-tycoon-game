@@ -82,12 +82,13 @@ public enum Charting {
         return result
     }
 
-    /// The band counts as no distance at all, so it is smaller than any gap in km.
+    /// A km gap beats the band, whichever city it comes from: a number is something the player can
+    /// act on (Opus, 2 Dec 2026). The band shows only when no leg has a km gap. The smallest km wins.
     private static func smaller(_ current: Gap?, _ other: Gap) -> Gap {
         switch (current, other) {
         case (nil, _): return other
-        case (.band?, _): return .band
-        case (_, .band): return .band
+        case (.band?, _): return other
+        case (_, .band): return current ?? other
         case (.km(let a)?, .km(let b)): return .km(min(a, b))
         }
     }

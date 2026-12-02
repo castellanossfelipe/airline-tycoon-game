@@ -1,0 +1,55 @@
+{
+ "source": "independent reference, pending S2.0 fixtures (tools/reference_charting.py)",
+ "legs": [
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "CYUL",
+   "status": "charted",
+   "gap": null,
+   "distanceKm": 521.68,
+   "effectiveRangeKm": 1504.95,
+   "gapKm": 0
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "CYQX",
+   "status": "justBeyond",
+   "gap": "km",
+   "distanceKm": 1764.11,
+   "effectiveRangeKm": 1746.59,
+   "gapKm": 17.52
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "TXKF",
+   "status": "justBeyond",
+   "gap": "band",
+   "distanceKm": 1243.25,
+   "effectiveRangeKm": 1651.12,
+   "gapKm": 0
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "EINN",
+   "status": "uncharted",
+   "gap": null,
+   "distanceKm": 4942.66,
+   "effectiveRangeKm": 1739.42,
+   "gapKm": 3203.24
+  },
+  {
+   "plane": "skymaster",
+   "from": "KLGA",
+   "to": "CYQX",
+   "status": "charted",
+   "gap": null,
+   "distanceKm": 1764.11,
+   "effectiveRangeKm": 3819.21,
+   "gapKm": 0
+  }
+ ]
+}

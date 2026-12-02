@@ -29,7 +29,9 @@ struct WorkshopCard: View {
             }
             #if DEBUG
             // Phone check for S1.6a only: S1.6 draws the real thing, and removes this line.
-            if let line = chartingLine { Text(line).font(.caption2.monospacedDigit()) }
+            if let line = chartingLine {
+                Text(line).font(.caption2.monospacedDigit()).fixedSize(horizontal: false, vertical: true)
+            }
             #endif
             Divider()
             ScrollView {
@@ -76,10 +78,9 @@ struct WorkshopCard: View {
         let result = Engine.chartingResult(of: state, world: world)
         let design = Command.saveDesign(Design(name: "Preview", spec: workshop.spec))
         let cities = Engine.wouldChart(design, on: state, world: world).compactMap { world.airport($0)?.city }
-        let shown = cities.prefix(5).joined(separator: ", ")
-        let more = cities.count > 5 ? " +\(cities.count - 5)" : ""
+        let shown = cities.joined(separator: ", ")
         return "Charted \(result.charted.count) · Just beyond \(result.justBeyond.count)"
-            + " · This design charts: \(cities.isEmpty ? "nothing new" : shown + more)"
+            + " · This design charts: \(cities.isEmpty ? "nothing new" : shown)"
     }
     #endif
 

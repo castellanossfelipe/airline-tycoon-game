@@ -7,9 +7,9 @@ public struct ChartingResult: Equatable, Sendable {
 }
 
 public enum Charting {
-    /// Stub: signature only, so the first test fails on its assertion. Logic comes test by test.
+    /// Reached cities are charted; the leg checks come test by test.
     public static func compute(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
-        ChartingResult(charted: [])
+        ChartingResult(charted: reached)
     }
 }

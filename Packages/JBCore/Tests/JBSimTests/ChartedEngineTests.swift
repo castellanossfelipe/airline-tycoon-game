@@ -217,4 +217,38 @@ struct ChartedEngineTests {
         #expect(route.wouldChart == listed)
         #expect(route.wouldChart.contains(AirportID("EINN")))
     }
+
+    @Test func previewCountsAlsoReachedAsReached() throws {
+        let world = try builtWorld()
+        let state = game(flying: ["skymaster"])
+        let gander = AirportID("CYQX")
+        // A route to Montreal: Shannon is out of reach of New York and of Montreal.
+        let plain = try routePreview(["KLGA", "CYUL"], on: state, world: world)
+        #expect(!plain.wouldChart.contains(AirportID("EINN")))
+        // With Gander counted as reached (the pen last snapped there), Shannon shows from it.
+        let drawn = try routePreview(["KLGA", "CYUL"], on: state, world: world, alsoReached: [gander])
+        #expect(drawn.wouldChart.contains(AirportID("EINN")))
+        // A line of one stop is refused as a route, yet still shows what its end would reach.
+        let line = Command.createRoute(stops: [AirportID("KLGA")], planes: [])
+        #expect(Engine.preview(line, on: state, world: world, alsoReached: [gander]) == .refused(.tooFewStops))
+        #expect(Engine.wouldChart(line, on: state, world: world, alsoReached: [gander])
+            .contains(AirportID("EINN")))
+        // It is only a preview: the state does not say Gander was reached.
+        #expect(state.reached == [AirportID("KLGA")])
+    }
+
+    @Test func previewNeverChangesState() throws {
+        let world = try builtWorld()
+        let state = game(flying: ["skymaster"])
+        let command = Command.createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) }, planes: [PlaneID("plane-1")])
+        var session = GameSession(state: state)
+        _ = Engine.preview(command, on: session.state, world: world, alsoReached: [AirportID("EINN")])
+        _ = Engine.wouldChart(.saveDesign(design("Sky", "skymaster")), on: session.state, world: world)
+        _ = Engine.wouldChart(command, on: session.state, world: world)
+        #expect(session.state == state)
+        // Applying afterwards still gives what the preview said, from the untouched state.
+        let events = try session.apply(command, world: world).get()
+        #expect(events.contains { if case .charted = $0 { true } else { false } })
+        #expect(session.state.reached == [AirportID("KLGA"), AirportID("CYQX")])
+    }
 }

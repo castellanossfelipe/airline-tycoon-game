@@ -43,7 +43,7 @@ public struct Plane: Codable, Equatable, Sendable {
 
 /// Only what has been built of the sketch in Software Design 4.
 public struct GameState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
 
     public var schemaVersion: Int
     public var simTime: FlightHours
@@ -81,8 +81,13 @@ public struct GameState: Codable, Equatable, Sendable {
         self.charted = charted
     }
 
-    // TRANSITIONAL (S1.6a, Engine group): a version 2 save has no sets, so they read as the start city (every old save began there).
-    // The Save group replaces this with the v2 -> v3 migration step and a strict v3 decode.
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, simTime, cash, routes, designs, fleet, wallClockSeconds, designCount, planeCount
+        case reached, charted
+    }
+
+    /// The sets are read from, and written as, arrays sorted by code: a `Set` has no stable order,
+    /// and the same state must give the same bytes (Software Design 7).
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
@@ -94,8 +99,23 @@ public struct GameState: Codable, Equatable, Sendable {
         wallClockSeconds = try c.decodeIfPresent(Double.self, forKey: .wallClockSeconds)
         designCount = try c.decode(Int.self, forKey: .designCount)
         planeCount = try c.decode(Int.self, forKey: .planeCount)
-        reached = try c.decodeIfPresent(Set<AirportID>.self, forKey: .reached) ?? [Self.defaultStart]
-        charted = try c.decodeIfPresent(Set<AirportID>.self, forKey: .charted) ?? [Self.defaultStart]
+        reached = Set(try c.decode([AirportID].self, forKey: .reached))
+        charted = Set(try c.decode([AirportID].self, forKey: .charted))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(schemaVersion, forKey: .schemaVersion)
+        try c.encode(simTime, forKey: .simTime)
+        try c.encode(cash, forKey: .cash)
+        try c.encode(routes, forKey: .routes)
+        try c.encode(designs, forKey: .designs)
+        try c.encode(fleet, forKey: .fleet)
+        try c.encodeIfPresent(wallClockSeconds, forKey: .wallClockSeconds)
+        try c.encode(designCount, forKey: .designCount)
+        try c.encode(planeCount, forKey: .planeCount)
+        try c.encode(reached.sorted { $0.code < $1.code }, forKey: .reached)
+        try c.encode(charted.sorted { $0.code < $1.code }, forKey: .charted)
     }
 
     public static func newGame(start: AirportID = defaultStart) -> GameState {

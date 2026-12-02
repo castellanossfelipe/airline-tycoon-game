@@ -25,6 +25,9 @@ private func versionTwoGame() -> GameState {
     state.designCount = 2
     state.planeCount = 2
     state.fleet[PlaneID("plane-2")] = Plane(id: PlaneID("plane-2"), name: "Shamrock", spec: oceanDak)
+    // Worked out from the fixture by `tools/reference_save_migration.py` (MigrationReachTests).
+    state.reached = Set(v2Reached.map { AirportID($0) })
+    state.charted = Set(v2Charted.map { AirportID($0) })
     state.routes = [
         RouteID("route-1"): Route(id: RouteID("route-1"), stops: [AirportID("KLGA"), AirportID("EGLL")],
                                   planes: [PlaneID("plane-1")], openedAt: FlightHours(2.5)),
@@ -35,7 +38,7 @@ private func versionTwoGame() -> GameState {
 }
 
 @Test func theVersionTwoGoldenSaveLoads() throws {
-    #expect(try SaveFile.decode(goldenSave("save_v2.json")) == versionTwoGame())
+    #expect(try SaveFile.decode(goldenSave("save_v2.json"), world: builtWorld()) == versionTwoGame())
 }
 
 @Test func aVersionTwoStateRoundTripsEqual() throws {
@@ -45,7 +48,7 @@ private func versionTwoGame() -> GameState {
 
 @Test func aNewGameIsVersionTwoWithOneStandardDakotaAndNoDesigns() {
     let state = GameState.newGame()
-    #expect(state.schemaVersion == 2)
+    #expect(state.schemaVersion == 3)
     #expect(state.fleet == [PlaneID("plane-1"): Plane(id: PlaneID("plane-1"), name: "", spec: .startingDakota)])
     #expect(state.designs.isEmpty)
     #expect(state.planeCount == 1)
@@ -55,12 +58,12 @@ private func versionTwoGame() -> GameState {
 @Test func aSaveNewerThanVersionTwoFailsClearlyAndTheFileIsNotModified() throws {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: file) }
-    let bytes = Data(#"{"schemaVersion": 3, "fleet": {}}"#.utf8)
+    let bytes = Data(#"{"schemaVersion": 4, "fleet": {}}"#.utf8)
     try bytes.write(to: file)
 
     let slot = SaveSlot(contents: try Data(contentsOf: file))
 
-    #expect(slot == .refused(.newerVersion(found: 3, supported: 2)))
+    #expect(slot == .refused(.newerVersion(found: 4, supported: 3)))
     #expect(!slot.mayWrite)
     #expect(try Data(contentsOf: file) == bytes)
 }

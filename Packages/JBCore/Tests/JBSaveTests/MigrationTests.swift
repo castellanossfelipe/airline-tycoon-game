@@ -23,7 +23,7 @@ private let migratedPlane = Plane(id: PlaneID("plane-1"), name: "", spec: .start
 /// The committed version 1 save, every field of the result written out here.
 @Test func theVersionOneFixtureMigratesToVersionTwoLosingNothing() throws {
     let state = try SaveFile.decode(goldenSave("save_v1.json"))
-    #expect(state.schemaVersion == 2)
+    #expect(state.schemaVersion == 3)
     #expect(state.cash == Money(100_625.5))
     #expect(state.simTime == FlightHours(15.25))
     #expect(state.wallClockSeconds == 1_800_000_000)

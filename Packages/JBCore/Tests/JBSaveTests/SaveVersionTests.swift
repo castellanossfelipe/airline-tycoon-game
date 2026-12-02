@@ -4,16 +4,16 @@ import JBSim
 import Testing
 
 /// A save from a later build, with a field this one has never heard of and one it needs gone.
-private let fromTheFuture = Data(#"{"schemaVersion": 3, "airline": "Later"}"#.utf8)
+private let fromTheFuture = Data(#"{"schemaVersion": 4, "airline": "Later"}"#.utf8)
 
 struct SaveVersionTests {
     @Test func aNewerSchemaVersionFailsWithAClearError() {
-        #expect(throws: SaveError.newerVersion(found: 3, supported: 2)) {
+        #expect(throws: SaveError.newerVersion(found: 4, supported: 3)) {
             try SaveFile.decode(fromTheFuture)
         }
-        let message = SaveError.newerVersion(found: 3, supported: 2).description
+        let message = SaveError.newerVersion(found: 4, supported: 3).description
         #expect(message.contains("newer"))
-        #expect(message.contains("3"))
+        #expect(message.contains("4"))
     }
 
     /// Even when this build could read every field it knows.
@@ -21,7 +21,7 @@ struct SaveVersionTests {
         var state = gameInProgress()
         state.schemaVersion = 7
         let data = try SaveFile.encode(state)
-        #expect(throws: SaveError.newerVersion(found: 7, supported: 2)) { try SaveFile.decode(data) }
+        #expect(throws: SaveError.newerVersion(found: 7, supported: 3)) { try SaveFile.decode(data) }
     }
 
     @Test(arguments: ["", "not a save", "{}", #"{"schemaVersion": 1}"#, #"{"schemaVersion": 0}"#])

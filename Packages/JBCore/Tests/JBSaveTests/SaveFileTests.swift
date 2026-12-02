@@ -24,6 +24,6 @@ struct SaveRoundTripTests {
         state.simTime = FlightHours(0.1 + 0.2)
         let loaded = try SaveFile.decode(SaveFile.encode(state))
         #expect(loaded == state)
-        #expect(loaded.schemaVersion == 2)
+        #expect(loaded.schemaVersion == 3)
     }
 }

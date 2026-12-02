@@ -249,3 +249,23 @@ private let eastPlaces = [LatLon(latDeg: 0, lonDeg: 10), LatLon(latDeg: 0, lonDe
         #expect(gap(point) < 3, "at \(step)%")
     }
 }
+
+/// A stop is taken within 30 pt of it, and not beyond (the tip, 100 pt from the start, as in S1.5b).
+@Test(arguments: [
+    (point(295, 442), Drawing.Target.stop(1)),
+    (point(325, 422), Drawing.Target.stop(1)),
+    (point(326, 422), nil),
+    (point(295, 453), nil),
+])
+func aStopIsGrabbedOnlyWithin30Points(touch: ScreenPoint, expected: Drawing.Target?) {
+    let stops: [ScreenPoint?] = [point(195, 422), point(295, 422)]
+    #expect(Drawing.target(at: touch, stops: stops, endBar: nil, legs: []) == expected)
+}
+
+/// The start is never a stop target, however near the touch is: a touch on it draws a new leg.
+@Test(arguments: [point(195, 422), point(205, 422), point(195, 442)])
+func theStartIsNeverAStopTarget(touch: ScreenPoint) {
+    let stops: [ScreenPoint?] = [point(195, 422), point(295, 422)]
+    #expect(Drawing.target(at: touch, stops: stops, endBar: nil, legs: []) != .stop(0))
+    #expect(Drawing.target(at: touch, stops: stops, endBar: nil, legs: []) == nil)
+}

@@ -2,7 +2,7 @@ import JBWorld
 
 /// A plane as built: its type and one option per slot (Systems Detail 3.3). It names them; the
 /// numbers stay in the catalog.
-public struct PlaneSpec: Codable, Equatable, Sendable {
+public struct PlaneSpec: Codable, Hashable, Sendable {
     public var type: PlaneTypeID
     public var wings: PartID
     public var engines: PartID

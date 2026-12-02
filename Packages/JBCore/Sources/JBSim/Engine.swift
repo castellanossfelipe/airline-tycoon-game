@@ -37,6 +37,27 @@ public enum Engine {
     /// Player actions. Fails with a reason; never half-applies.
     public static func apply(_ command: Command, to state: GameState, world: World, maxStops: Int = 6)
         -> Result<(GameState, [Event]), CommandError> {
+        applyCommand(command, to: state, world: world, maxStops: maxStops).map { grown, events in
+            (charting(grown, world: world), events)
+        }
+    }
+
+    /// Every spec the airline has: each saved design and each plane in the fleet (4.5 item 2).
+    static func reachSet(of state: GameState) -> [PlaneSpec] {
+        Array(Set(state.designs.values.map(\.spec) + state.fleet.values.map(\.spec)))
+    }
+
+    /// Grows `charted` to what the reached cities and the reach set can fly to. It only grows.
+    static func charting(_ state: GameState, world: World) -> GameState {
+        var state = state
+        let result = Charting.compute(reached: state.reached, specs: reachSet(of: state), world: world,
+                                      wind: world.wind)
+        state.charted.formUnion(result.charted)
+        return state
+    }
+
+    private static func applyCommand(_ command: Command, to state: GameState, world: World, maxStops: Int)
+        -> Result<(GameState, [Event]), CommandError> {
         var state = state
         switch command {
         case let .createRoute(stops, planes):

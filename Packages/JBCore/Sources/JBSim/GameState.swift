@@ -65,6 +65,39 @@ public struct GameState: Codable, Equatable, Sendable {
     /// The start city the game begins in until there is a start picker (4.5 item 8).
     public static let defaultStart = AirportID("KLGA")
 
+    public init(schemaVersion: Int, simTime: FlightHours, cash: Money, routes: [RouteID: Route],
+                designs: [DesignID: Design], fleet: [PlaneID: Plane], wallClockSeconds: Double? = nil,
+                designCount: Int, planeCount: Int, reached: Set<AirportID>, charted: Set<AirportID>) {
+        self.schemaVersion = schemaVersion
+        self.simTime = simTime
+        self.cash = cash
+        self.routes = routes
+        self.designs = designs
+        self.fleet = fleet
+        self.wallClockSeconds = wallClockSeconds
+        self.designCount = designCount
+        self.planeCount = planeCount
+        self.reached = reached
+        self.charted = charted
+    }
+
+    // TRANSITIONAL (S1.6a, Engine group): a version 2 save has no sets, so they read as the start city (every old save began there).
+    // The Save group replaces this with the v2 -> v3 migration step and a strict v3 decode.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        simTime = try c.decode(FlightHours.self, forKey: .simTime)
+        cash = try c.decode(Money.self, forKey: .cash)
+        routes = try c.decode([RouteID: Route].self, forKey: .routes)
+        designs = try c.decode([DesignID: Design].self, forKey: .designs)
+        fleet = try c.decode([PlaneID: Plane].self, forKey: .fleet)
+        wallClockSeconds = try c.decodeIfPresent(Double.self, forKey: .wallClockSeconds)
+        designCount = try c.decode(Int.self, forKey: .designCount)
+        planeCount = try c.decode(Int.self, forKey: .planeCount)
+        reached = try c.decodeIfPresent(Set<AirportID>.self, forKey: .reached) ?? [Self.defaultStart]
+        charted = try c.decodeIfPresent(Set<AirportID>.self, forKey: .charted) ?? [Self.defaultStart]
+    }
+
     public static func newGame(start: AirportID = defaultStart) -> GameState {
         let plane = Plane(id: PlaneID("plane-1"), name: "", spec: .startingDakota)
         return GameState(schemaVersion: currentSchemaVersion, simTime: FlightHours(0),

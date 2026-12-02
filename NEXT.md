@@ -1,4 +1,4 @@
-S1.5d (#52) is on branch `s1.5d-line-handles` with the three phone-check fixes (stale stops, the chip names the city under the finger, the attached end bar); `scripts/check.sh` is green; Opus reviews the PR before merge.
-Next: you rerun the phone checks (end bar stub, chip during a leg drag, no lit stops after Miami), then the hallway test; then S1.6a and S1.6.
+S1.5d (#52) is merged; its cleanup (the pause and the old tip grab dropped, one stop list in `RouteDrawing`) is on branch `s1.5d-cleanup`, `scripts/check.sh` green.
+Next: you rerun the phone checks for the handles, then the hallway test (do new players find the handles); then S1.6a and S1.6.
 
 Later: `docs/later.md`

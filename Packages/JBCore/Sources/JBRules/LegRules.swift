@@ -25,13 +25,21 @@ public struct LegResult: Equatable, Sendable {
 
 public enum LegRules {
     public static func check(from: Airport, to: Airport, stats: DesignStats, wind: WindGrid) -> LegResult {
+        check(from: from, to: to, stats: stats,
+              distanceKm: GreatCircle.distanceKm(from: from.place, to: to.place),
+              tailwindKmh: Tailwind.kmh(from: from.place, to: to.place, wind: wind))
+    }
+
+    /// The same check when the leg's distance and tailwind are already known: they depend on the two
+    /// airports only, so many designs can share them.
+    public static func check(from: Airport, to: Airport, stats: DesignStats, distanceKm: Double,
+                             tailwindKmh tailwind: Double) -> LegResult {
         let takeoff = RunwayFactor.at(from, for: stats)
-        let tailwind = Tailwind.kmh(from: from.place, to: to.place, wind: wind)
         // A headwind of the cruise speed or more gets nowhere.
         let groundSpeed = max(0, stats.cruiseKmh + tailwind)
         return LegResult(
             from: from.id, to: to.id,
-            distanceKm: GreatCircle.distanceKm(from: from.place, to: to.place),
+            distanceKm: distanceKm,
             takeoff: takeoff,
             effectiveRangeKm: stats.rangeKm * groundSpeed / stats.cruiseKmh * takeoff.rangeFactor)
     }

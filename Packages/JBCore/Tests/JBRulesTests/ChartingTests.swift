@@ -222,9 +222,9 @@ private func everyLegChecked(reached: Set<AirportID>, specs: [PlaneSpec], world:
 
 // MARK: - Speed
 
-/// 3,000 airports spread over the globe by a fixed recipe, no randomness.
-private func syntheticWorld(planes: PlaneCatalog) -> World {
-    let airports = (0..<3_000).map { index -> Airport in
+/// `count` airports spread over the globe by a fixed recipe, no randomness.
+private func syntheticWorld(planes: PlaneCatalog, count: Int = 3_000) -> World {
+    let airports = (0..<count).map { index -> Airport in
         let lat = asin(2 * ((Double(index) * 0.6180339887).truncatingRemainder(dividingBy: 1)) - 1) * 180 / .pi
         let lon = (Double(index) * 137.50776405).truncatingRemainder(dividingBy: 360) - 180
         return field(String(format: "S%04d", index), lat: lat, lon: lon)
@@ -258,4 +258,36 @@ private func syntheticWorld(planes: PlaneCatalog) -> World {
     #if !DEBUG
     #expect(elapsed < .milliseconds(20))
     #endif
+}
+
+// MARK: - The band, the fast way
+
+@Test func fastBandCheckAgreesWithTheFullBandCheck() throws {
+    let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
+    let world = syntheticWorld(planes: planes, count: 300)
+    let fields = world.allAirports
+    let index = DiversionFields(fields)
+    let starts = fields.prefix(3)
+    var held = 0
+    var broken = 0
+    for start in starts {
+        for target in fields.dropFirst(100).prefix(30) {
+            for cruise in [700.0, 1_000, 1_500] {
+                let full = BandRules.check(from: start, to: target, cruiseKmh: cruise, engines: 2,
+                                           diversionFields: fields).stretches.isEmpty
+                let fast = BandRules.holds(from: start, to: target, cruiseKmh: cruise, engines: 2,
+                                           fields: index)
+                #expect(fast == full, "\(start.id.code) to \(target.id.code) at \(cruise)")
+                if full { held += 1 } else { broken += 1 }
+            }
+        }
+    }
+    #expect(held > 10 && broken > 10, "the cases must include both answers (\(held), \(broken))")
+}
+
+@Test func fourEnginesIgnoreTheBandInTheFastCheckToo() throws {
+    let a = field("AAAA", lat: 0, lon: 0)
+    let b = field("BBBB", lat: 0, lon: 60)
+    #expect(BandRules.holds(from: a, to: b, cruiseKmh: 270, engines: 4, fields: DiversionFields([a, b])))
+    #expect(!BandRules.holds(from: a, to: b, cruiseKmh: 270, engines: 2, fields: DiversionFields([a, b])))
 }

@@ -31,7 +31,7 @@ public enum Charting {
     /// (item 4); its gap is the smallest over reached cities and specs.
     public static func compute(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
-        let fields = world.allAirports
+        let diversion = DiversionFields(world.allAirports)
         let strongest = wind.strongestKmh
         // `farthestKm` is the longest leg that can still be just beyond: the range stretched by the
         // strongest wind, less the margin (item 9). Past it the full check cannot say yes.
@@ -40,23 +40,25 @@ public enum Charting {
                   let type = world.planes.type(spec.type) else { return nil }
             let longest = stats.rangeKm * (stats.cruiseKmh + strongest) / stats.cruiseKmh
             return (stats, type.engines, longest / (1 + justBeyondMargin))
-        }
+        }.sorted { $0.engines > $1.engines }  // no band to check for four engines: try them first
         let longestFarthestKm = flyers.map(\.farthestKm).max() ?? 0
         let starts = reached.compactMap(world.airport)
         var result = ChartingResult(charted: reached)
-        for target in fields where !reached.contains(target.id) {
+        for target in world.allAirports where !reached.contains(target.id) {
             var best: Gap?
             search: for start in starts {
                 let distanceKm = GreatCircle.distanceKm(from: start.place, to: target.place)
                 guard distanceKm <= longestFarthestKm else { continue }
+                // The wind along the leg is the same for every design, so it is found once.
+                let tailwindKmh = Tailwind.kmh(from: start.place, to: target.place, wind: wind)
                 for flyer in flyers where distanceKm <= flyer.farthestKm {
-                    let leg = LegRules.check(from: start, to: target, stats: flyer.stats, wind: wind)
+                    let leg = LegRules.check(from: start, to: target, stats: flyer.stats,
+                                             distanceKm: distanceKm, tailwindKmh: tailwindKmh)
                     guard let margin = leg.margin, margin >= justBeyondMargin else { continue }
                     let gap: Gap
                     if margin >= 0 {
-                        let band = BandRules.check(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,
-                                                   engines: flyer.engines, diversionFields: fields)
-                        if band.stretches.isEmpty {
+                        if BandRules.holds(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,
+                                           engines: flyer.engines, fields: diversion) {
                             result.charted.insert(target.id)
                             best = nil
                             break search

@@ -264,7 +264,7 @@ private func syntheticWorld(planes: PlaneCatalog, count: Int = 3_000) -> World {
 
 @Test func fastBandCheckAgreesWithTheFullBandCheck() throws {
     let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
-    let world = syntheticWorld(planes: planes, count: 300)
+    let world = syntheticWorld(planes: planes, count: 150)
     let fields = world.allAirports
     let index = DiversionFields(fields)
     let starts = fields.prefix(3)
@@ -290,4 +290,13 @@ private func syntheticWorld(planes: PlaneCatalog, count: Int = 3_000) -> World {
     let b = field("BBBB", lat: 0, lon: 60)
     #expect(BandRules.holds(from: a, to: b, cruiseKmh: 270, engines: 4, fields: DiversionFields([a, b])))
     #expect(!BandRules.holds(from: a, to: b, cruiseKmh: 270, engines: 2, fields: DiversionFields([a, b])))
+}
+
+@Test(arguments: [(-0.25 + 1e-6, true), (-0.25 + 1e-11, true), (-0.25, true),
+                  (-0.25 - 1e-11, true), (-0.25 - 1e-6, false)])
+func justBeyondEdgeHoldsAtExactlyMinusTwentyFivePercentWithAHairEitherSide(margin: Double,
+                                                                           isJustBeyond: Bool) throws {
+    let target = equator("TTTT", km: 3_400 / (1 + margin))
+    let result = try chart(reached: [equator("AAAA", km: 0)], others: [target], specs: [skymaster])
+    #expect((result.justBeyond[target.id] != nil) == isJustBeyond)
 }

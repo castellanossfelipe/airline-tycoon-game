@@ -24,6 +24,10 @@ public struct ChartingResult: Equatable, Sendable {
 public enum Charting {
     /// [tune] Systems Detail 4.5 item 4: a leg short by up to this share of the distance is just beyond.
     static let justBeyondMargin = -0.25
+    /// The margin is a quotient of floating-point numbers, so a leg exactly 25% short can come out a
+    /// hair under -0.25 on one platform and a hair over on another. Comparing within this fixed
+    /// tolerance makes exactly -25% just beyond everywhere.
+    static let marginTolerance = 1e-9
 
     /// An airport is charted when a spec flies the leg out of a reached city with margin 0 or more,
     /// the runway allows it and, for a twin, the band holds (4.5 item 3). Reached cities are charted.
@@ -39,7 +43,7 @@ public enum Charting {
             guard let stats = DesignRules.stats(of: spec, in: world.planes),
                   let type = world.planes.type(spec.type) else { return nil }
             let longest = stats.rangeKm * (stats.cruiseKmh + strongest) / stats.cruiseKmh
-            return (stats, type.engines, longest / (1 + justBeyondMargin))
+            return (stats, type.engines, longest / (1 + justBeyondMargin - marginTolerance))
         }.sorted { $0.engines > $1.engines }  // no band to check for four engines: try them first
         let longestFarthestKm = flyers.map(\.farthestKm).max() ?? 0
         let starts = reached.compactMap(world.airport)
@@ -54,7 +58,7 @@ public enum Charting {
                 for flyer in flyers where distanceKm <= flyer.farthestKm {
                     let leg = LegRules.check(from: start, to: target, stats: flyer.stats,
                                              distanceKm: distanceKm, tailwindKmh: tailwindKmh)
-                    guard let margin = leg.margin, margin >= justBeyondMargin else { continue }
+                    guard let margin = leg.margin, margin >= justBeyondMargin - marginTolerance else { continue }
                     let gap: Gap
                     if margin >= 0 {
                         if BandRules.holds(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,

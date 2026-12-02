@@ -32,8 +32,9 @@ public enum Charting {
     /// An airport is charted when a spec flies the leg out of a reached city with margin 0 or more,
     /// the runway allows it and, for a twin, the band holds (4.5 item 3). Reached cities are charted.
     /// Just beyond: not charted, with an outbound margin from -25% to 0 or blocked only by the band
-    /// (item 4); its gap is the smallest over reached cities and specs.
-    public static func compute(reached: Set<AirportID>, specs: [PlaneSpec], world: World,
+    /// (item 4); its gap is the smallest over reached cities and specs. `charted` is what the map
+    /// already shows: it is kept, and those cities are not checked again.
+    public static func compute(reached: Set<AirportID>, charted: Set<AirportID> = [], specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
         let diversion = DiversionFields(world.allAirports)
         let strongest = wind.strongestKmh
@@ -47,8 +48,10 @@ public enum Charting {
         }.sorted { $0.engines > $1.engines }  // no band to check for four engines: try them first
         let longestFarthestKm = flyers.map(\.farthestKm).max() ?? 0
         let starts = reached.compactMap(world.airport)
-        var result = ChartingResult(charted: reached)
-        for target in world.allAirports where !reached.contains(target.id) {
+        // A city charted before stays charted whatever the reach set is now, and is never just
+        // beyond (4.5 item 3: charting is permanent). It also needs no leg check.
+        var result = ChartingResult(charted: reached.union(charted))
+        for target in world.allAirports where !result.charted.contains(target.id) {
             var best: Gap?
             search: for start in starts {
                 let distanceKm = GreatCircle.distanceKm(from: start.place, to: target.place)

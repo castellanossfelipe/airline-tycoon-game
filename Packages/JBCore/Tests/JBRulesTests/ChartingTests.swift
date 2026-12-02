@@ -114,10 +114,11 @@ private func equator(_ code: String, km: Double, runwayM: Double = 2_000) -> Air
     field(code, lat: 0, lon: km / kmPerDegree, runwayM: runwayM)
 }
 
-private func chart(reached: [Airport], others: [Airport], specs: [PlaneSpec]) throws -> ChartingResult {
+private func chart(reached: [Airport], others: [Airport], specs: [PlaneSpec],
+                   charted: Set<AirportID> = []) throws -> ChartingResult {
     let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
     let world = World(airports: reached + others, planes: planes)
-    return Charting.compute(reached: Set(reached.map(\.id)), specs: specs, world: world,
+    return Charting.compute(reached: Set(reached.map(\.id)), charted: charted, specs: specs, world: world,
                             wind: try uniformWind())
 }
 
@@ -299,4 +300,20 @@ func justBeyondEdgeHoldsAtExactlyMinusTwentyFivePercentWithAHairEitherSide(margi
     let target = equator("TTTT", km: 3_400 / (1 + margin))
     let result = try chart(reached: [equator("AAAA", km: 0)], others: [target], specs: [skymaster])
     #expect((result.justBeyond[target.id] != nil) == isJustBeyond)
+}
+
+@Test func soldPlaneLeavesChartedCityOutOfJustBeyond() throws {
+    // A Skymaster charted this city, then was sold: the Dakota alone would call it just beyond.
+    let far = equator("FARR", km: 1_600)  // 100 km past a Dakota's 1,500 km
+    let reached = [equator("AAAA", km: 0), equator("MID1", km: 400), equator("MID2", km: 800),
+                   equator("MID3", km: 1_200)]
+    let dakota = PlaneSpec.startingDakota
+    // The control: without the memory of it, the city is just beyond.
+    let forgotten = try chart(reached: [equator("AAAA", km: 0)], others: [far] + reached.dropFirst(),
+                              specs: [dakota])
+    #expect(forgotten.justBeyond[far.id] != nil)
+    let remembered = try chart(reached: [equator("AAAA", km: 0)], others: [far] + reached.dropFirst(),
+                               specs: [dakota], charted: [far.id])
+    #expect(remembered.charted.contains(far.id))
+    #expect(remembered.justBeyond[far.id] == nil)
 }

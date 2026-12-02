@@ -66,7 +66,8 @@ public enum Engine {
     /// Grows `charted` to what the reached cities and the reach set can fly to. It only grows.
     static func charting(_ state: GameState, world: World) -> GameState {
         var state = state
-        let result = Charting.compute(reached: state.reached, specs: reachSet(of: state), world: world,
+        let result = Charting.compute(reached: state.reached, charted: state.charted, specs: reachSet(of: state),
+                                      world: world,
                                       wind: world.wind)
         state.charted.formUnion(result.charted)
         return state

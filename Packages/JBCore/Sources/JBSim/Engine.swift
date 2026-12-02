@@ -63,8 +63,10 @@ public enum Engine {
         Array(Set(state.designs.values.map(\.spec) + state.fleet.values.map(\.spec)))
     }
 
-    /// Grows `charted` to what the reached cities and the reach set can fly to. It only grows.
-    static func charting(_ state: GameState, world: World) -> GameState {
+    /// Grows `charted` to what the reached cities and the reach set can fly to: a union, never a
+    /// removal. The shell calls it after a new game and after a load; `apply` calls it after each
+    /// command.
+    public static func charting(_ state: GameState, world: World) -> GameState {
         var state = state
         let result = Charting.compute(reached: state.reached, charted: state.charted, specs: reachSet(of: state),
                                       world: world,

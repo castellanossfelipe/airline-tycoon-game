@@ -62,4 +62,130 @@ struct ChartedEngineTests {
         #expect(cities.count > 3)
         #expect(distances == distances.sorted())
     }
+
+    @Test func chartingAGameAddsWhatItsReachFliesToAndNeverRemoves() throws {
+        let world = try builtWorld()
+        // A new game charts only its start city until the shell asks (`Engine.charting`): the
+        // starting Dakota then charts Montreal (Systems Detail 17).
+        var state = GameState.newGame()
+        #expect(charted(state) == ["KLGA"])
+        // A city charted by something no longer in the fleet stays.
+        state.charted.insert(AirportID("EGLL"))
+        let after = Engine.charting(state, world: world)
+        #expect(charted(after).contains("CYUL"))
+        #expect(charted(after).contains("EGLL"))
+        #expect(after.charted.isSuperset(of: state.charted))
+        #expect(after.reached == state.reached)
+        // Charting twice changes nothing more.
+        #expect(Engine.charting(after, world: world) == after)
+    }
+
+    @Test func buyingPlaneChartsNothingNewWhenItsDesignIsSaved() throws {
+        let world = try builtWorld()
+        let (saved, _) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
+                                          world: world).get()
+        var rich = saved
+        rich.cash = Money(10_000_000)
+        let (bought, events) = try Engine.apply(.buyPlane(DesignID("design-1"), name: "Sky One"), to: rich,
+                                                world: world).get()
+        #expect(bought.charted == saved.charted)
+        #expect(events == [.planeBought(PlaneID("plane-2"))])
+    }
+
+    @Test func buyingPlaneChartsWhatItsDesignAddsToAnOlderReach() throws {
+        // A design saved when the reach was smaller is bought into a larger one: nothing was new.
+        // The reverse: a state whose charted set lags behind its designs is caught up by a buy.
+        let world = try builtWorld()
+        var state = GameState.newGame()
+        state.designs[DesignID("design-1")] = Design(name: "Sky", spec: PlaneSpec(type: PlaneTypeID("skymaster")))
+        state.designCount = 1
+        state.cash = Money(10_000_000)
+        let (after, events) = try Engine.apply(.buyPlane(DesignID("design-1"), name: ""), to: state,
+                                               world: world).get()
+        #expect(charted(after).contains("CYQX"))
+        #expect(events.count == 2)
+    }
+
+    @Test func commandThatChartsNothingEmitsNoEvent() throws {
+        let world = try builtWorld()
+        let (one, _) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
+                                        world: world).get()
+        // A second design with the same reach adds no city.
+        let (two, events) = try Engine.apply(.saveDesign(design("Sky Two", "skymaster")), to: one,
+                                             world: world).get()
+        #expect(two.charted == one.charted)
+        #expect(events == [.designSaved(DesignID("design-2"))])
+    }
+
+    @Test func refusedCommandChangesNoSetsAndEmitsNoEvent() throws {
+        let world = try builtWorld()
+        let (before, _) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
+                                           world: world).get()
+        // Each refusal would chart (a design that reaches far; a route to a far city) if it applied.
+        let refused: [Command] = [
+            .saveDesign(design("Sky", "skymaster")),  // the name is taken
+            .saveDesign(design("Seven", "seven-seas")),  // not available yet
+            .createRoute(stops: [AirportID("KLGA"), AirportID("NOPE")], planes: [PlaneID("plane-1")]),
+            .buyPlane(DesignID("design-9"), name: ""),
+        ]
+        for command in refused {
+            switch Engine.apply(command, to: before, world: world) {
+            case .success: Issue.record("accepted: \(command)")
+            case .failure: break
+            }
+        }
+    }
+
+    // MARK: Golden: the sets never shrink, and time does not chart (4.5 item 6, no calendar until M3)
+
+    /// A year of play: save, buy, open a route, then a year of flight hours at a time.
+    @Test func chartedSetNeverShrinksAcrossSaveBuyOpenAndAYearOfAdvance() throws {
+        let world = try builtWorld()
+        var state = GameState.newGame()
+        state.cash = Money(50_000_000)
+        var seen = state.charted
+        func step(_ next: GameState, _ what: String) {
+            #expect(next.charted.isSuperset(of: seen), "\(what) un-charted \(seen.subtracting(next.charted))")
+            #expect(next.reached.isSuperset(of: state.reached), "\(what) un-reached a city")
+            seen = next.charted
+            state = next
+        }
+        step(try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: state, world: world).get().0, "save")
+        step(try Engine.apply(.buyPlane(DesignID("design-1"), name: "Sky One"), to: state, world: world).get().0, "buy")
+        step(try Engine.apply(.createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) },
+                                           planes: [PlaneID("plane-2")]), to: state, world: world).get().0, "open")
+        step(try Engine.apply(.saveDesign(design("Ocean Dak", tanks: "extra")), to: state, world: world).get().0, "save again")
+        for _ in 0..<12 {
+            step(Engine.advance(state, by: FlightHours(8_760 / 12)), "advance")
+        }
+        step(Engine.charting(state, world: world), "chart again")
+        #expect(charted(state).contains("EINN"))  // Shannon, from Gander with the Skymaster
+    }
+
+    @Test func advancingTenHoursEqualsTenOneHourSteps() throws {
+        let world = try builtWorld()
+        let (start, _) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
+                                          world: world).get()
+        var stepped = start
+        for _ in 0..<10 { stepped = Engine.advance(stepped, by: FlightHours(1)) }
+        let once = Engine.advance(start, by: FlightHours(10))
+        #expect(once.charted == stepped.charted)
+        #expect(once.reached == stepped.reached)
+        // And time alone charts nothing: no calendar until M3.
+        #expect(once.charted == start.charted)
+    }
+
+    @Test func watchedEqualsAway() throws {
+        let world = try builtWorld()
+        var start = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
+                                     world: world).get().0
+        start.wallClockSeconds = 1_000
+        // Ten minutes away (ten flight hours at 60 s each), against the same ten hours watched.
+        let away = Engine.catchUp(start, toWallSeconds: 1_600)
+        var watched = start
+        for _ in 0..<10 { watched = Engine.advance(watched, by: FlightHours(1)) }
+        #expect(away.charted == watched.charted)
+        #expect(away.reached == watched.reached)
+        #expect(away.simTime == watched.simTime)
+    }
 }

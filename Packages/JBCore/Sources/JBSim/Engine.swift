@@ -44,18 +44,48 @@ public enum Engine {
             let charted = charting(grown, world: world)
             let added = charted.charted.subtracting(state.charted)
             guard !added.isEmpty else { return (charted, events) }
-            // Nearest first from the airport acted on: a route's first stop; otherwise the cities
-            // the airline has reached.
-            var origins = Set<AirportID>(grown.reached)
-            if case let .createRoute(stops, _) = command, let first = stops.first { origins = [first] }
-            let places = origins.compactMap { world.airport($0)?.place }
-            func nearestKm(_ id: AirportID) -> Double {
-                guard let place = world.airport(id)?.place else { return .infinity }
-                return places.map { GreatCircle.distanceKm(from: $0, to: place) }.min() ?? .infinity
-            }
-            let ordered = added.sorted { (nearestKm($0), $0.code) < (nearestKm($1), $1.code) }
+            let ordered = nearestFirst(added, from: origins(of: command, reached: grown.reached), world: world)
             return (charted, events + [.charted(ordered)])
         }
+    }
+
+    /// The cities `command` would chart if it were applied, nearest first (4.5 item 7), without
+    /// applying it. `alsoReached` counts as reached too: the selected airport while planning, the
+    /// stops and the city the pen last snapped to while drawing. It does not check whether the
+    /// command would be refused, so a line of one stop can still show what its end would reach.
+    public static func wouldChart(_ command: Command, on state: GameState, world: World,
+                                  alsoReached: Set<AirportID> = []) -> [AirportID] {
+        var hypothetical = state
+        hypothetical.reached.formUnion(alsoReached)
+        switch command {
+        case let .createRoute(stops, _):
+            hypothetical.reached.formUnion(stops)
+        case let .saveDesign(design):
+            hypothetical.designs[DesignID("preview")] = design
+        case let .buyPlane(designID, _):
+            if let design = state.designs[designID] {
+                hypothetical.fleet[PlaneID("preview")] = Plane(id: PlaneID("preview"), name: "", spec: design.spec)
+            }
+        }
+        let added = charting(hypothetical, world: world).charted.subtracting(state.charted)
+        return nearestFirst(added, from: origins(of: command, reached: hypothetical.reached), world: world)
+    }
+
+    /// The airports the player acted on: a route's first stop; otherwise the cities reached.
+    private static func origins(of command: Command, reached: Set<AirportID>) -> Set<AirportID> {
+        if case let .createRoute(stops, _) = command, let first = stops.first { return [first] }
+        return reached
+    }
+
+    /// Nearest to any of the origins first; ties by code, so the same state gives the same list.
+    private static func nearestFirst(_ cities: Set<AirportID>, from origins: Set<AirportID>,
+                                     world: World) -> [AirportID] {
+        let places = origins.compactMap { world.airport($0)?.place }
+        func nearestKm(_ id: AirportID) -> Double {
+            guard let place = world.airport(id)?.place else { return .infinity }
+            return places.map { GreatCircle.distanceKm(from: $0, to: place) }.min() ?? .infinity
+        }
+        return cities.sorted { (nearestKm($0), $0.code) < (nearestKm($1), $1.code) }
     }
 
     /// Every spec the airline has: each saved design and each plane in the fleet (4.5 item 2).

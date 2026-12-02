@@ -188,4 +188,33 @@ struct ChartedEngineTests {
         #expect(away.reached == watched.reached)
         #expect(away.simTime == watched.simTime)
     }
+
+    // MARK: Preview (4.5 item 7)
+
+    private func routePreview(_ stops: [String], on state: GameState, world: World,
+                              alsoReached: Set<AirportID> = []) throws -> RoutePreview {
+        let command = Command.createRoute(stops: stops.map { AirportID($0) }, planes: [PlaneID("plane-1")])
+        let answer = Engine.preview(command, on: state, world: world, alsoReached: alsoReached)
+        guard case let .route(route) = answer else {
+            Issue.record("no route preview: \(answer)")
+            throw CancellationError()
+        }
+        return route
+    }
+
+    @Test func previewWouldChartListsWhatTheCommandWouldAdd() throws {
+        let world = try builtWorld()
+        let state = game(flying: ["skymaster"])
+        let route = try routePreview(["KLGA", "CYQX"], on: state, world: world)
+        // Exactly what `apply` then adds, in the order its event lists them.
+        let command = Command.createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) }, planes: [PlaneID("plane-1")])
+        let (applied, events) = try Engine.apply(command, to: state, world: world).get()
+        #expect(Set(route.wouldChart) == applied.charted.subtracting(state.charted))
+        guard case let .charted(listed)? = events.last else {
+            Issue.record("no charted event")
+            return
+        }
+        #expect(route.wouldChart == listed)
+        #expect(route.wouldChart.contains(AirportID("EINN")))
+    }
 }

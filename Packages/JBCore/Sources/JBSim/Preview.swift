@@ -44,6 +44,8 @@ public struct RoutePreview: Equatable, Sendable {
     public var worstBandMinutes: Double
     /// Why it cannot be flown; nil if it can.
     public var reason: RouteProblem?
+    /// The cities opening it would chart, nearest first (4.5 item 7).
+    public var wouldChart: [AirportID] = []
 
     public var works: Bool { reason == nil }
 }
@@ -57,11 +59,13 @@ public enum Preview: Equatable, Sendable {
 
 extension Engine {
     /// "Show the consequence before the commitment": what a command would do, without doing it.
-    public static func preview(_ command: Command, on state: GameState, world: World, maxStops: Int = 6)
-        -> Preview {
+    public static func preview(_ command: Command, on state: GameState, world: World, maxStops: Int = 6,
+                               alsoReached: Set<AirportID> = []) -> Preview {
         guard case let .createRoute(stops, planes) = command else { return .notPreviewed }
         switch checkedRoute(stops: stops, planes: planes, state: state, world: world, maxStops: maxStops) {
-        case let .success(route): return .route(route)
+        case var .success(route):
+            route.wouldChart = wouldChart(command, on: state, world: world, alsoReached: alsoReached)
+            return .route(route)
         case let .failure(error): return .refused(error)
         }
     }

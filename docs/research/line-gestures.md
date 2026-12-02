@@ -45,9 +45,13 @@ It also fits the puzzle. "Find a stepping stone" (Core loops) becomes a literal 
 - The tip and the end bar sit close together. Below about zoom 1.5 in crowded Europe they compete with nearby cities. They need 44 pt between them and a phone check.
 - Nothing here is tested on a globe yet, so a hallway test decides (below).
 
+## Outcome (1 Dec 2026)
+
+Handles were built in S1.5d (#54), with the pause behind a debug switch. On the phone, the handles felt natural and the pause did not, so **the pause is dropped** without a comparison. The hallway test below now asks only whether new players *find* the handles; the designer can't judge that, because he knows they're there.
+
 ## Test before G1
 
-This is a hallway test of about 30 minutes, with 3–5 people who haven't seen the app and one sentence of help: "Drag from New York to draw a route." The dwell build (#50) and the handle build are compared behind a debug launch argument, with half the testers starting on each.
+About 30 minutes, with 3–5 people who haven't seen the app and one sentence of help: "Drag from New York to draw a route." Handles only.
 
 Tasks:
 1. New York → Montreal.
@@ -55,6 +59,6 @@ Tasks:
 3. Make New York → Gander → Shannon.
 4. Take Gander out.
 
-Record: success on the first try without help, stops added by accident, time per task, and what they say.
+Record: success on the first try without help, how each person found "add a stop" (end bar, leg, or not at all), stops added by accident, time per task, and what they say.
 
-**Decision rule:** handles, unless the dwell build wins tasks 3–4 by 2 or more people. Delete the losing gesture.
+**Decision rule:** if most testers don't find a way to add a stop unaided, add the first session's hint to the card ("Drag the line to add a stop", Systems Detail 14 at 5:00) and test again with new people.

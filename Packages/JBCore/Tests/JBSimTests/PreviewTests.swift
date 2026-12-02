@@ -191,7 +191,7 @@ func previewSaysWorksExactlyWhenApplySucceeds(name: String, stops: [AirportID], 
         #expect(refusal == route.reason.map { CommandError.cannotFly($0) }, "\(name)")
     case let .refused(error):
         #expect(refusal == error, "\(name)")
-    case .notPreviewed:
+    case .notPreviewed, .design:
         Issue.record("\(name) was not previewed")
     }
     #expect((refusal == nil) == (name == "works"), "\(name)")
@@ -216,9 +216,30 @@ func theSameStopsInEitherOrderAreRefusedAsARouteThatExists(stops: [AirportID], p
 }
 
 @Test(arguments: [
-    Command.saveDesign(Design(name: "Dak", spec: .startingDakota)),
-    .buyPlane(DesignID("design-1"), name: ""),
+    Command.buyPlane(DesignID("design-1"), name: ""),
 ])
 func everyOtherCommandIsNotPreviewed(command: Command) throws {
     #expect(Engine.preview(command, on: .newGame(), world: try planeWorld()) == .notPreviewed)
+}
+
+@Test func savingADesignPreviewsWhatItWouldChart() throws {
+    let world = try builtWorld()
+    let command = Command.saveDesign(design("Sky", "skymaster"))
+    let state = GameState.newGame()
+    let answer = Engine.preview(command, on: state, world: world)
+    guard case let .design(preview) = answer else {
+        Issue.record("not a design preview: \(answer)")
+        return
+    }
+    let (applied, _) = try Engine.apply(command, to: state, world: world).get()
+    #expect(Set(preview.wouldChart) == applied.charted.subtracting(state.charted))
+    #expect(preview.wouldChart.contains(AirportID("CYQX")))
+    // `alsoReached` counts too: Shannon shows from Gander while Gander is selected.
+    let planning = Engine.preview(command, on: state, world: world, alsoReached: [AirportID("CYQX")])
+    guard case let .design(withGander) = planning else {
+        Issue.record("not a design preview: \(planning)")
+        return
+    }
+    #expect(withGander.wouldChart.contains(AirportID("EINN")))
+    #expect(!preview.wouldChart.contains(AirportID("EINN")))
 }

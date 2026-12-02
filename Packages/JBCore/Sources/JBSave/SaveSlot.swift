@@ -1,5 +1,6 @@
 import Foundation
 import JBSim
+import JBWorld
 
 /// What came of loading `save.json`, and so what the shell may do with the file.
 public enum SaveSlot: Equatable, Sendable {
@@ -11,13 +12,18 @@ public enum SaveSlot: Equatable, Sendable {
 
     /// `contents` is nil only when there is no file. A file that exists but cannot be read is
     /// `refused`, never nil.
-    public init(contents: Data?) {
+    /// With the world, a new game and every loaded save, whatever its version, are charted
+    /// (`Engine.charting`, a union), so the map opens showing everything the airline can reach.
+    public init(contents: Data?, world: World? = nil) {
+        func charted(_ state: GameState) -> GameState {
+            world.map { Engine.charting(state, world: $0) } ?? state
+        }
         guard let contents else {
-            self = .new(.newGame())
+            self = .new(charted(.newGame()))
             return
         }
         do {
-            self = .loaded(try SaveFile.decode(contents))
+            self = .loaded(charted(try SaveFile.decode(contents)))
         } catch {
             self = .refused(error as? SaveError ?? .unreadable(String(describing: error)))
         }

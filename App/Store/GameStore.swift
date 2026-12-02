@@ -113,7 +113,8 @@ final class GameStore {
     private func load() {
         let slot: SaveSlot
         do {
-            slot = SaveSlot(contents: try file.read())
+            // With the world, a new game and an old save open with everything they reach charted.
+            slot = SaveSlot(contents: try file.read(), world: world)
         } catch {
             slot = .refused(.unreadable(error.localizedDescription))
         }

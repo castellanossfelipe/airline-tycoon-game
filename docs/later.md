@@ -11,6 +11,18 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S0.4 deferred save backups (Software Design 7 keeps the last 3 versions): only `save.json` is kept.
 - S1.3: the v1 save is replaced by v2 at the first write, with no copy kept (save backups were deferred at S0.4). Add backups before the next format change.
 - S1.3: the v1 migration builds the current state directly and counts `planeCount` as the fleet's size. At version 3, make it a chain of steps.
+- S1.6a: when an edit or pause command for routes exists (S2.8), add `editingOrPausingARouteNeverUnchartsACity`: `reached` and `charted` must not shrink (4.5 items 1 and 3). The never-shrinks golden covers the existing commands.
+- S1.6a: `GreatCircle.sampleCount` rounds up at exact multiples of 25 km (`(d / 25).rounded(.up)`), so a leg of exactly 25 km, 50 km and so on depends on floating-point rounding. Decide whether the edge needs a rule.
+- S1.6a: add a date input to `Charting` once dated runways exist (S3.1), so a runway that changes with the calendar charts at the right time.
+- Charting speed: twins-only stress is at 40 ms [tune]; profile the band check on Linux if a real game gets near it.
+- S1.6a: back up `save.json` whenever it exists, even if its version can't be read (`SaveBackups.plan` now needs a readable version).
+- S1.6a: `FileSaveStore` sets `wroteSinceLaunch` even when the backup failed, so a failed first backup is not retried until the next launch.
+- S1.6a: `FileSaveStore` has no tests until `AppTests` exists (S1.9).
+- S1.6a: the DEBUG workshop line runs charting twice per redraw; fine until S1.6 removes it.
+
+## Next save bump
+
+- Freeze copies of `Route`, `Design` and `Plane` inside `Migrations`: `VersionOne` and `VersionTwo` decode with the current types and will break when those change.
 
 ## S1.6 Legible globe
 
@@ -76,6 +88,8 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.4: the band counts every airport as an open landplane field; dates, flying-boat years and closures arrive at S3.1.
 - S1.4: the band is a plain scan, about 2 ms for a 10,000 km leg over 60 airports (release, on the Mac).
 - S1.5: Sydney (`YSSY`, Mascot) came early for the far-side route; check its name and tags against the Airports doc. The airports are 61, no longer only the North Atlantic list.
+- S1.6a: chart at calendar breakpoints in `advance`, and make `advance` return events (4.5 item 6: a type or part arrives, a dated runway changes). There is no calendar until M3, so `advance` charts nothing; the 10-hour vs ten 1-hour test is the guard.
+- S1.6a: charter destinations and city options. Item 1's charter rule (a flown charter destination is reached) and item 6's option rule (a city option that changes range or runway charts) wait for them; neither is built.
 
 ## S4.6 Planning without the drag
 

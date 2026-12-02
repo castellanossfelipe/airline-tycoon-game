@@ -49,7 +49,7 @@ public struct WindGrid: Codable, Equatable, Sendable {
     }
 
     /// The speed of the strongest wind anywhere: no tailwind can be more.
-    var strongestKmh: Double {
+    public var strongestKmh: Double {
         cells.map { hypot($0.eastKmh, $0.northKmh) }.max() ?? 0
     }
 

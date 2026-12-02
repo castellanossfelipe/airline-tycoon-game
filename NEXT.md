@@ -1,4 +1,4 @@
-S1.5d (#52) and its cleanup (#56) are done; `scripts/check.sh` green.
-Next: start S1.6a (issue #58): write its test list and wait for OK. The phone checks for the handles and the hallway test are still open (see `docs/later.md`).
+S1.6a (#58) is built on branch `s1.6a-reach` (draft PR); `scripts/check.sh` green. Open: the Opus review (Charting, v2 → v3 migration, backup rotation, charting in `Engine.apply`), the Linux timing number in CI, and your phone check (install over the old save).
+Next: S1.6, first task the new stress scene (Development Plan).
 
 Later: `docs/later.md`

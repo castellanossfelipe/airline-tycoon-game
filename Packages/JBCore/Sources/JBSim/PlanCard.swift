@@ -123,7 +123,7 @@ public struct PlanCard: Codable, Equatable, Sendable {
             }
             failure = .alreadyFlying
             chipVerdict = "Already flying"
-        case .refused, .notPreviewed:
+        case .refused, .notPreviewed, .design:
             return nil
         }
         title = cities.map(\.city).joined(separator: " → ")
@@ -224,7 +224,7 @@ extension PlanCard {
             return "\(city) · In reach · \(Self.spare(smallest)) spare"
         case .refused(.routeExists):
             return "\(city) · Already flying"
-        case .refused, .notPreviewed:
+        case .refused, .notPreviewed, .design:
             return nil
         }
     }

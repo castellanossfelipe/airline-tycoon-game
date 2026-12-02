@@ -1,3 +1,4 @@
+import JBGeo
 import JBRules
 import JBWorld
 
@@ -12,6 +13,8 @@ public enum Event: Codable, Equatable, Sendable {
     case routeCreated(RouteID)
     case designSaved(DesignID)
     case planeBought(PlaneID)
+    /// Cities newly on the map, nearest first (4.5 item 6).
+    case charted([AirportID])
 }
 
 /// Why a command was refused, for the UI to show.
@@ -37,6 +40,77 @@ public enum Engine {
     /// Player actions. Fails with a reason; never half-applies.
     public static func apply(_ command: Command, to state: GameState, world: World, maxStops: Int = 6)
         -> Result<(GameState, [Event]), CommandError> {
+        applyCommand(command, to: state, world: world, maxStops: maxStops).map { grown, events in
+            let charted = charting(grown, world: world)
+            let added = charted.charted.subtracting(state.charted)
+            guard !added.isEmpty else { return (charted, events) }
+            let ordered = nearestFirst(added, from: origins(of: command, reached: grown.reached), world: world)
+            return (charted, events + [.charted(ordered)])
+        }
+    }
+
+    /// The cities `command` would chart if it were applied, nearest first (4.5 item 7), without
+    /// applying it. `alsoReached` counts as reached too: the selected airport while planning, the
+    /// stops and the city the pen last snapped to while drawing. It does not check whether the
+    /// command would be refused, so a line of one stop can still show what its end would reach.
+    public static func wouldChart(_ command: Command, on state: GameState, world: World,
+                                  alsoReached: Set<AirportID> = []) -> [AirportID] {
+        var hypothetical = state
+        hypothetical.reached.formUnion(alsoReached)
+        switch command {
+        case let .createRoute(stops, _):
+            hypothetical.reached.formUnion(stops)
+        case let .saveDesign(design):
+            hypothetical.designs[DesignID("preview")] = design
+        case let .buyPlane(designID, _):
+            if let design = state.designs[designID] {
+                hypothetical.fleet[PlaneID("preview")] = Plane(id: PlaneID("preview"), name: "", spec: design.spec)
+            }
+        }
+        let added = charting(hypothetical, world: world).charted.subtracting(state.charted)
+        return nearestFirst(added, from: origins(of: command, reached: hypothetical.reached), world: world)
+    }
+
+    /// The airports the player acted on: a route's first stop; otherwise the cities reached.
+    private static func origins(of command: Command, reached: Set<AirportID>) -> Set<AirportID> {
+        if case let .createRoute(stops, _) = command, let first = stops.first { return [first] }
+        return reached
+    }
+
+    /// Nearest to any of the origins first; ties by code, so the same state gives the same list.
+    private static func nearestFirst(_ cities: Set<AirportID>, from origins: Set<AirportID>,
+                                     world: World) -> [AirportID] {
+        let places = origins.compactMap { world.airport($0)?.place }
+        func nearestKm(_ id: AirportID) -> Double {
+            guard let place = world.airport(id)?.place else { return .infinity }
+            return places.map { GreatCircle.distanceKm(from: $0, to: place) }.min() ?? .infinity
+        }
+        return cities.sorted { (nearestKm($0), $0.code) < (nearestKm($1), $1.code) }
+    }
+
+    /// Every spec the airline has: each saved design and each plane in the fleet (4.5 item 2).
+    static func reachSet(of state: GameState) -> [PlaneSpec] {
+        Array(Set(state.designs.values.map(\.spec) + state.fleet.values.map(\.spec)))
+    }
+
+    /// Grows `charted` to what the reached cities and the reach set can fly to: a union, never a
+    /// removal. The shell calls it after a new game and after a load; `apply` calls it after each
+    /// command.
+    public static func charting(_ state: GameState, world: World) -> GameState {
+        var state = state
+        state.charted.formUnion(chartingResult(of: state, world: world).charted)
+        return state
+    }
+
+    /// What the airline's reach shows right now: the charted cities and, for the map's open rings,
+    /// the cities just beyond. Never stored (4.5 item 4).
+    public static func chartingResult(of state: GameState, world: World) -> ChartingResult {
+        Charting.compute(reached: state.reached, charted: state.charted, specs: reachSet(of: state),
+                         world: world, wind: world.wind)
+    }
+
+    private static func applyCommand(_ command: Command, to state: GameState, world: World, maxStops: Int)
+        -> Result<(GameState, [Event]), CommandError> {
         var state = state
         switch command {
         case let .createRoute(stops, planes):
@@ -48,6 +122,8 @@ public enum Engine {
             // Nothing removes a route yet, so the count names the next one.
             let id = RouteID("route-\(state.routes.count + 1)")
             state.routes[id] = Route(id: id, stops: stops, planes: planes, openedAt: state.simTime)
+            // Every stop is reached from now on, even if the route is later edited or paused (4.5 item 1).
+            state.reached.formUnion(stops)
             return .success((state, [.routeCreated(id)]))
 
         case var .saveDesign(design):
@@ -103,7 +179,7 @@ public enum Engine {
         return state
     }
 
-    private static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
+    static func refusal(ofDesign design: Design, state: GameState, world: World) -> CommandError? {
         guard Names.length.contains(design.name.count) else { return .badName }
         let name = design.name.lowercased()
         // An older save may hold a name with spaces round it.

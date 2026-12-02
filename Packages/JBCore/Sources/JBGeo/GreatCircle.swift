@@ -20,10 +20,8 @@ public enum GreatCircle {
 
     /// The places a leg is sampled at: sample i of n at fraction (i + 0.5) / n.
     public static func samples(from start: LatLon, to end: LatLon) -> [LatLon] {
-        let count = sampleCount(distanceKm: distanceKm(from: start, to: end))
-        return (0..<count).map { i in
-            place(from: start, to: end, fraction: (Double(i) + 0.5) / Double(count))
-        }
+        let sampler = LegSampler(from: start, to: end)
+        return (0..<sampler.count).map(sampler.sample)
     }
 
     /// Evenly spaced points from `start` to `end`, both included.
@@ -72,5 +70,41 @@ public enum GreatCircle {
         let north = Vector3(x: 0, y: 0, z: 1)
         let axis = abs(a.z) < 0.9 ? north : Vector3(x: 1, y: 0, z: 0)
         return (axis - a * a.dot(axis)).normalized
+    }
+}
+
+/// The sample places of one leg, made one at a time. The leg's own numbers are worked out once, so
+/// a check that stops at the first sample it fails does not pay for the rest.
+public struct LegSampler: Sendable {
+    public let lengthKm: Double
+    /// How many places the leg is sampled at (Systems Detail 2.1).
+    public let count: Int
+    private let start: LatLon
+    private let origin: Vector3
+    private let heading: Vector3
+    private let angle: Double
+
+    public init(from start: LatLon, to end: LatLon) {
+        let a = start.unitVector
+        let b = end.unitVector
+        self.start = start
+        origin = a
+        angle = a.angle(to: b)
+        lengthKm = angle * Earth.radiusKm
+        heading = GreatCircle.direction(from: a, to: b)
+        count = GreatCircle.sampleCount(distanceKm: lengthKm)
+    }
+
+    /// Sample `index` of `count`, at fraction (index + 0.5) / count along the path.
+    public func sample(_ index: Int) -> LatLon {
+        let turned = angle * ((Double(index) + 0.5) / Double(count))
+        if turned == 0 { return start }
+        return LatLon(origin * cos(turned) + heading * sin(turned))
+    }
+
+    /// The same place as `sample(index)`, as the unit vector it is made from.
+    public func vector(_ index: Int) -> Vector3 {
+        let turned = angle * ((Double(index) + 0.5) / Double(count))
+        return origin * cos(turned) + heading * sin(turned)
     }
 }

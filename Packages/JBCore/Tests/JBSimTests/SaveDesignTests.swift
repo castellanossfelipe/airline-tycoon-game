@@ -11,7 +11,7 @@ struct SaveDesignTests {
         #expect(first == [.designSaved(DesignID("design-1"))])
         let (two, second) = try Engine.apply(.saveDesign(design("Hauler", "skymaster")),
                                              to: one, world: world).get()
-        #expect(second == [.designSaved(DesignID("design-2"))])
+        #expect(second.first == .designSaved(DesignID("design-2")))
         #expect(two.designs == [DesignID("design-1"): design("Ocean Dak", tanks: "extra"),
                                 DesignID("design-2"): design("Hauler", "skymaster")])
         #expect(two.designCount == 2)

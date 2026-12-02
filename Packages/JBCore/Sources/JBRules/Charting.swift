@@ -1,16 +1,17 @@
+import Foundation
 import JBGeo
 import JBWorld
 
 /// What the airline's reach shows on the map (Systems Detail 4.5).
 /// How far a just-beyond city lies past the airline's reach.
-public enum Gap: Equatable, Sendable {
+public enum Gap: Codable, Equatable, Sendable {
     /// Short of range by this many km.
     case km(Double)
     /// In range, blocked only by the 60-minute band.
     case band
 }
 
-public struct ChartingResult: Equatable, Sendable {
+public struct ChartingResult: Codable, Equatable, Sendable {
     public var charted: Set<AirportID>
     /// Never stored: recomputed from the reached cities and the reach set.
     public var justBeyond: [AirportID: Gap]
@@ -47,32 +48,74 @@ public enum Charting {
             return (stats, type.engines, longest / (1 + justBeyondMargin - marginTolerance))
         }.sorted { $0.engines > $1.engines }  // no band to check for four engines: try them first
         let longestFarthestKm = flyers.map(\.farthestKm).max() ?? 0
+        // For each reached city: its place as a vector, and what each design takes off with there.
+        // (Kept in plain arrays: the loop below runs 90,000 times and must not copy airports.)
         let starts = reached.compactMap(world.airport)
+        let startVectors = starts.map { $0.place.unitVector }
+        let startTakeoffs = starts.map { start in flyers.map { RunwayFactor.at(start, for: $0.stats) } }
+        // Past this angle no design can reach; as a dot product it needs no trigonometry to test.
+        let cosFarthest = cos(min(longestFarthestKm / Earth.radiusKm, .pi))
         // A city charted before stays charted whatever the reach set is now, and is never just
         // beyond (4.5 item 3: charting is permanent). It also needs no leg check.
         var result = ChartingResult(charted: reached.union(charted))
         for target in world.allAirports where !result.charted.contains(target.id) {
             var best: Gap?
-            search: for start in starts {
+            let there = target.place.unitVector
+            search: for startIndex in starts.indices {
+                let here = startVectors[startIndex]
+                // The slack keeps a city right on the edge for the exact check below.
+                let dot = here.x * there.x + here.y * there.y + here.z * there.z
+                guard dot >= cosFarthest - 1e-9 else { continue }
+                let start = starts[startIndex]
+                let takeoffs = startTakeoffs[startIndex]
                 let distanceKm = GreatCircle.distanceKm(from: start.place, to: target.place)
                 guard distanceKm <= longestFarthestKm else { continue }
-                // The wind along the leg is the same for every design, so it is found once.
-                let tailwindKmh = Tailwind.kmh(from: start.place, to: target.place, wind: wind)
-                for flyer in flyers where distanceKm <= flyer.farthestKm {
-                    let leg = LegRules.check(from: start, to: target, stats: flyer.stats,
-                                             distanceKm: distanceKm, tailwindKmh: tailwindKmh)
-                    guard let margin = leg.margin, margin >= justBeyondMargin - marginTolerance else { continue }
+                // The wind along the leg is the same for every design and costs the most to find, so
+                // it is found only if some design's answer depends on it.
+                var tailwind: Double?
+                // The band depends on the leg and the cruise speed only, so a leg is checked once per
+                // speed, not once per design.
+                var bandHolds: [Double: Bool] = [:]
+                for (flyerIndex, flyer) in flyers.enumerated() where distanceKm <= flyer.farthestKm {
+                    // No tailwind is stronger than the strongest wind of the grid, so a leg is in
+                    // reach with the worst of it, or out of the just-beyond band even with the best.
+                    let takeoff = takeoffs[flyerIndex]
+                    func marginWith(_ windKmh: Double) -> Double {
+                        LegRules.effectiveRangeKm(stats: flyer.stats, takeoff: takeoff, tailwindKmh: windKmh)
+                            / distanceKm - 1
+                    }
+                    guard takeoff != .unusable, marginWith(strongest) >= justBeyondMargin - marginTolerance else {
+                        continue
+                    }
+                    let margin: Double
+                    var gapKm = 0.0
+                    if marginWith(-strongest) >= 0 {
+                        margin = 0
+                    } else {
+                        if tailwind == nil {
+                            tailwind = Tailwind.kmh(from: start.place, to: target.place, wind: wind)
+                        }
+                        let leg = LegRules.check(from: start, to: target, stats: flyer.stats,
+                                                 distanceKm: distanceKm, tailwindKmh: tailwind ?? 0)
+                        guard let real = leg.margin, real >= justBeyondMargin - marginTolerance else { continue }
+                        margin = real
+                        gapKm = leg.gapKm ?? 0
+                    }
                     let gap: Gap
                     if margin >= 0 {
-                        if BandRules.holds(from: start, to: target, cruiseKmh: flyer.stats.cruiseKmh,
-                                           engines: flyer.engines, fields: diversion) {
+                        let cruise = flyer.stats.cruiseKmh
+                        let holds = bandHolds[cruise] ?? BandRules.holds(
+                            from: start, to: target, cruiseKmh: cruise, engines: flyer.engines,
+                            fields: diversion)
+                        bandHolds[cruise] = holds
+                        if holds {
                             result.charted.insert(target.id)
                             best = nil
                             break search
                         }
                         gap = .band
                     } else {
-                        gap = .km(leg.gapKm ?? 0)
+                        gap = .km(gapKm)
                     }
                     best = smaller(best, gap)
                 }

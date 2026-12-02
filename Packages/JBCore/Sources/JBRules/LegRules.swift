@@ -35,12 +35,17 @@ public enum LegRules {
     public static func check(from: Airport, to: Airport, stats: DesignStats, distanceKm: Double,
                              tailwindKmh tailwind: Double) -> LegResult {
         let takeoff = RunwayFactor.at(from, for: stats)
-        // A headwind of the cruise speed or more gets nowhere.
-        let groundSpeed = max(0, stats.cruiseKmh + tailwind)
         return LegResult(
             from: from.id, to: to.id,
             distanceKm: distanceKm,
             takeoff: takeoff,
-            effectiveRangeKm: stats.rangeKm * groundSpeed / stats.cruiseKmh * takeoff.rangeFactor)
+            effectiveRangeKm: effectiveRangeKm(stats: stats, takeoff: takeoff, tailwindKmh: tailwind))
+    }
+
+    /// Still-air range with the wind and the take-off applied (4.1, 4.2); 0 where it cannot take off.
+    /// A headwind of the cruise speed or more gets nowhere.
+    public static func effectiveRangeKm(stats: DesignStats, takeoff: RunwayFactor,
+                                        tailwindKmh: Double) -> Double {
+        stats.rangeKm * max(0, stats.cruiseKmh + tailwindKmh) / stats.cruiseKmh * takeoff.rangeFactor
     }
 }

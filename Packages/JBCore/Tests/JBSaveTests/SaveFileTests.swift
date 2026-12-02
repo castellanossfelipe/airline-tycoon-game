@@ -17,7 +17,7 @@ func gameInProgress() -> GameState {
 }
 
 struct SaveRoundTripTests {
-    @Test func encodeThenDecodeGivesAnEqualStateAtSchemaVersionTwo() throws {
+    @Test func encodeThenDecodeGivesAnEqualStateAtSchemaVersionThree() throws {
         var state = gameInProgress()
         // Numbers with no short decimal form must survive too.
         state.cash = Money(100_000 + 1.0 / 3)

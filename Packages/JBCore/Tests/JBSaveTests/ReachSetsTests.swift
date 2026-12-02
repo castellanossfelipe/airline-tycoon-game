@@ -41,3 +41,20 @@ private func state(inserting order: [String]) -> GameState {
     #expect(loaded.reached == before.reached)
     #expect(loaded.charted == before.charted)
 }
+
+@Test(arguments: ["reached", "charted"])
+func aV3SaveMissingASetIsRefused(key: String) throws {
+    let data = try SaveFile.encode(state(inserting: codes))
+    var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    json[key] = nil
+    let damaged = try JSONSerialization.data(withJSONObject: json)
+    #expect {
+        try SaveFile.decode(damaged)
+    } throws: { error in
+        if case SaveError.unreadable = error { true } else { false }
+    }
+    // The slot keeps the file as it is, and never offers to write over it.
+    let slot = SaveSlot(contents: damaged)
+    #expect(slot.state == nil)
+    #expect(!slot.mayWrite)
+}

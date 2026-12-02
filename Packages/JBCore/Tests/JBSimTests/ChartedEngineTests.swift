@@ -117,7 +117,7 @@ struct ChartedEngineTests {
         #expect(events == [.designSaved(DesignID("design-2"))])
     }
 
-    @Test func refusedCommandChangesNoSetsAndEmitsNoEvent() throws {
+    @Test func refusedCommandIsAFailureThatCarriesNeitherStateNorEvents() throws {
         let world = try builtWorld()
         let (before, _) = try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: GameState.newGame(),
                                            world: world).get()

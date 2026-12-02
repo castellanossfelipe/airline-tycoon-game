@@ -38,7 +38,7 @@ private func versionTwoGame() -> GameState {
 }
 
 @Test func theVersionTwoGoldenSaveLoads() throws {
-    #expect(try SaveFile.decode(goldenSave("save_v2.json"), world: builtWorld()) == versionTwoGame())
+    #expect(try SaveSlot(contents: goldenSave("save_v2.json"), world: builtWorld()).state == versionTwoGame())
 }
 
 @Test func aVersionTwoStateRoundTripsEqual() throws {
@@ -46,7 +46,7 @@ private func versionTwoGame() -> GameState {
     #expect(try SaveFile.decode(SaveFile.encode(before)) == before)
 }
 
-@Test func aNewGameIsVersionTwoWithOneStandardDakotaAndNoDesigns() {
+@Test func aNewGameIsVersionThreeWithOneStandardDakotaAndNoDesigns() {
     let state = GameState.newGame()
     #expect(state.schemaVersion == 3)
     #expect(state.fleet == [PlaneID("plane-1"): Plane(id: PlaneID("plane-1"), name: "", spec: .startingDakota)])
@@ -55,7 +55,7 @@ private func versionTwoGame() -> GameState {
     #expect(state.designCount == 0)
 }
 
-@Test func aSaveNewerThanVersionTwoFailsClearlyAndTheFileIsNotModified() throws {
+@Test func aSaveNewerThanVersionThreeFailsClearlyAndTheFileIsNotModified() throws {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: file) }
     let bytes = Data(#"{"schemaVersion": 4, "fleet": {}}"#.utf8)

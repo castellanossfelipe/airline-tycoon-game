@@ -15,7 +15,7 @@ struct GoldenSaveTests {
     }
 
     @Test func theVersionOneSaveLoadsAndRuns() throws {
-        let state = try SaveFile.decode(golden("save_v1.json"), world: builtWorld())
+        let state = try #require(SaveSlot(contents: golden("save_v1.json"), world: builtWorld()).state)
         // Reached and charted worked out from the fixture by `tools/reference_save_migration.py`.
         var expected = gameInProgress()
         expected.reached = Set(v1Reached.map { AirportID($0) })

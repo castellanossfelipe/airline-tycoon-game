@@ -41,17 +41,16 @@ enum Migrations {
     }
 
     /// Every version 1 and 2 save began at New York, the only start there was: it is reached, and
-    /// so is every stop of every route. Charted is those cities plus whatever the fleet and the
-    /// saved designs fly to from them (4.5 item 3), which needs the airports and the wind: so the
-    /// step takes the world. Given none, only the reached cities are charted, and the first
-    /// `Engine.charting` completes it; the set only grows.
-    static func v2ToV3(_ old: VersionTwo, world: World? = nil) -> GameState {
+    /// so is every stop of every route. Those are the charted cities too. The step depends on the
+    /// old save and nothing else, so a change to the airports can never break a migration; what the
+    /// fleet and the saved designs fly to from there is charted by `Engine.charting`, which
+    /// `SaveSlot` runs after every load (the set only grows).
+    static func v2ToV3(_ old: VersionTwo) -> GameState {
         let reached = Set(old.routes.values.flatMap(\.stops)).union([GameState.defaultStart])
-        let migrated = GameState(
+        return GameState(
             schemaVersion: GameState.currentSchemaVersion, simTime: old.simTime, cash: old.cash,
             routes: old.routes, designs: old.designs, fleet: old.fleet,
             wallClockSeconds: old.wallClockSeconds, designCount: old.designCount,
             planeCount: old.planeCount, reached: reached, charted: reached)
-        return world.map { Engine.charting(migrated, world: $0) } ?? migrated
     }
 }

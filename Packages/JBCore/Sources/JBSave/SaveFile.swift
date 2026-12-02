@@ -1,7 +1,6 @@
 import Foundation
 import JBRules
 import JBSim
-import JBWorld
 
 /// Why a save was not loaded.
 public enum SaveError: Error, Equatable, Sendable, CustomStringConvertible {
@@ -37,9 +36,8 @@ public enum SaveFile {
         return try encoder.encode(state)
     }
 
-    /// Loads a save of any version up to this one. `world` lets a migration chart what an old save
-    /// reaches (version 2 to 3); without it only the reached cities are charted.
-    public static func decode(_ data: Data, world: World? = nil) throws -> GameState {
+    /// Loads a save of any version up to this one, through every migration step after its own.
+    public static func decode(_ data: Data) throws -> GameState {
         let supported = GameState.currentSchemaVersion
         do {
             // The version first: a later save may not decode as this build's state at all.
@@ -49,10 +47,10 @@ public enum SaveFile {
             // Each step takes one version's data and returns the next version's.
             switch found {
             case supported: return try decoder.decode(GameState.self, from: data)
-            case 2: return Migrations.v2ToV3(try decoder.decode(Migrations.VersionTwo.self, from: data), world: world)
+            case 2: return Migrations.v2ToV3(try decoder.decode(Migrations.VersionTwo.self, from: data))
             case 1:
                 return Migrations.v2ToV3(
-                    Migrations.v1ToV2(try decoder.decode(Migrations.VersionOne.self, from: data)), world: world)
+                    Migrations.v1ToV2(try decoder.decode(Migrations.VersionOne.self, from: data)))
             default: throw SaveError.unreadable("unknown save version \(found)")
             }
         } catch let error as DecodingError {

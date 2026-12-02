@@ -12,8 +12,8 @@ public enum SaveSlot: Equatable, Sendable {
 
     /// `contents` is nil only when there is no file. A file that exists but cannot be read is
     /// `refused`, never nil.
-    /// With the world, a new game and a loaded save are charted (`Engine.charting`, a union), so the
-    /// map opens showing everything the airline can reach.
+    /// With the world, a new game and every loaded save, whatever its version, are charted
+    /// (`Engine.charting`, a union), so the map opens showing everything the airline can reach.
     public init(contents: Data?, world: World? = nil) {
         func charted(_ state: GameState) -> GameState {
             world.map { Engine.charting(state, world: $0) } ?? state
@@ -23,7 +23,7 @@ public enum SaveSlot: Equatable, Sendable {
             return
         }
         do {
-            self = .loaded(charted(try SaveFile.decode(contents, world: world)))
+            self = .loaded(charted(try SaveFile.decode(contents)))
         } catch {
             self = .refused(error as? SaveError ?? .unreadable(String(describing: error)))
         }

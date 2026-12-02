@@ -50,8 +50,13 @@ func builtWorld() throws -> World {
 
 private func codes(_ ids: Set<AirportID>) -> Set<String> { Set(ids.map(\.code)) }
 
+/// What the app opens: the migrated save, then charted with the world (`SaveSlot`).
+private func opened(_ fixture: String) throws -> GameState {
+    try #require(SaveSlot(contents: goldenSave(fixture), world: builtWorld()).state)
+}
+
 @Test func v2GoldenSaveMigratesToV3AndRuns() throws {
-    let state = try SaveFile.decode(goldenSave("save_v2.json"), world: builtWorld())
+    let state = try opened("save_v2.json")
     #expect(state.schemaVersion == 3)
     #expect(codes(state.reached) == v2Reached)
     #expect(codes(state.charted) == v2Charted)
@@ -64,7 +69,7 @@ private func codes(_ ids: Set<AirportID>) -> Set<String> { Set(ids.map(\.code)) 
 }
 
 @Test func v1GoldenSaveMigratesThroughV2ToV3AndRuns() throws {
-    let state = try SaveFile.decode(goldenSave("save_v1.json"), world: builtWorld())
+    let state = try opened("save_v1.json")
     #expect(state.schemaVersion == 3)
     #expect(codes(state.reached) == v1Reached)
     #expect(codes(state.charted) == v1Charted)
@@ -72,8 +77,7 @@ private func codes(_ ids: Set<AirportID>) -> Set<String> { Set(ids.map(\.code)) 
 }
 
 @Test func migrationKeepsEveryRouteDesignPlaneAndCash() throws {
-    let world = try builtWorld()
-    let v2 = try SaveFile.decode(goldenSave("save_v2.json"), world: world)
+    let v2 = try SaveFile.decode(goldenSave("save_v2.json"))
     #expect(v2.cash == Money(51_220.25))
     #expect(v2.simTime == FlightHours(40.5))
     #expect(v2.wallClockSeconds == 1_800_000_000)
@@ -88,33 +92,38 @@ private func codes(_ ids: Set<AirportID>) -> Set<String> { Set(ids.map(\.code)) 
     #expect(v2.fleet[PlaneID("plane-2")]?.name == "Shamrock")
     #expect(v2.designCount == 2)
     #expect(v2.planeCount == 2)
-    let v1 = try SaveFile.decode(goldenSave("save_v1.json"), world: world)
+    let v1 = try SaveFile.decode(goldenSave("save_v1.json"))
     #expect(v1.cash == Money(100_625.5))
     #expect(v1.routes.count == 1)
     #expect(v1.fleet.count == 1)
     #expect(v1.planeCount == 1)
 }
 
+// The migration steps are pure: they see the old save and nothing else, so no airport file can
+// break them. Through `SaveFile.decode` they give reached, and charted equal to it.
+
 @Test(arguments: [("save_v1.json", ["KLGA", "EGLL"]), ("save_v2.json", ["KLGA", "EGLL", "CYQX", "EINN"])])
 func migratedSaveReachesNewYorkAndEveryRouteStop(fixture: String, stops: [String]) throws {
-    // Without the world too: reached never depends on the airports.
     let state = try SaveFile.decode(goldenSave(fixture))
     #expect(codes(state.reached) == Set(stops))
     #expect(state.reached.contains(GameState.defaultStart))
 }
 
 @Test(arguments: ["save_v1.json", "save_v2.json"])
+func theMigrationStepsChartOnlyWhatIsReached(fixture: String) throws {
+    let state = try SaveFile.decode(goldenSave(fixture))
+    #expect(state.charted == state.reached)
+}
+
+@Test(arguments: ["save_v1.json", "save_v2.json"])
 func migratedSaveChartsItsWholeReach(fixture: String) throws {
     let world = try builtWorld()
-    let state = try SaveFile.decode(goldenSave(fixture), world: world)
+    let state = try opened(fixture)
     // Everything reached is charted, and what the planes and designs fly to from it.
     #expect(state.charted.isSuperset(of: state.reached))
     #expect(state.charted.count > state.reached.count)
-    // Charting the migrated game again finds nothing more: the migration charted all of it.
+    // Charting the opened game again finds nothing more: the slot charted all of it.
     #expect(Engine.charting(state, world: world) == state)
-    // The slot the app opens does the same.
-    let slot = SaveSlot(contents: try goldenSave(fixture), world: world)
-    #expect(slot.state == state)
 }
 
 @Test func saveFromTheFutureStillRefused() {

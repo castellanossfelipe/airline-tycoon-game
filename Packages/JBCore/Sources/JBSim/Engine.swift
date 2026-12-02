@@ -69,6 +69,8 @@ public enum Engine {
             // Nothing removes a route yet, so the count names the next one.
             let id = RouteID("route-\(state.routes.count + 1)")
             state.routes[id] = Route(id: id, stops: stops, planes: planes, openedAt: state.simTime)
+            // Every stop is reached from now on, even if the route is later edited or paused (4.5 item 1).
+            state.reached.formUnion(stops)
             return .success((state, [.routeCreated(id)]))
 
         case var .saveDesign(design):

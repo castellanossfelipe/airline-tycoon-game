@@ -20,4 +20,25 @@ struct ChartedEngineTests {
         #expect(charted(after).contains("CYUL"))
         #expect(after.reached == [AirportID("KLGA")])
     }
+
+    @Test func openingRouteMakesEveryStopReached() throws {
+        let world = try builtWorld()
+        let start = game(flying: ["skymaster"])
+        let (after, _) = try Engine.apply(
+            .createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) }, planes: [PlaneID("plane-1")]),
+            to: start, world: world).get()
+        #expect(after.reached == [AirportID("KLGA"), AirportID("CYQX")])
+    }
+
+    @Test func openingRouteChartsFromItsNewStops() throws {
+        let world = try builtWorld()
+        let start = game(flying: ["skymaster"])
+        // Shannon is 4,943 km from New York: out of a Skymaster's reach from there.
+        #expect(!charted(try Engine.apply(.saveDesign(design("Sky", "skymaster")), to: start, world: world)
+            .get().0).contains("EINN"))
+        let (after, _) = try Engine.apply(
+            .createRoute(stops: ["KLGA", "CYQX"].map { AirportID($0) }, planes: [PlaneID("plane-1")]),
+            to: start, world: world).get()
+        #expect(charted(after).contains("EINN"))
+    }
 }

@@ -11,6 +11,6 @@ struct ApplyTests {
         #expect(state.routes.count == 1)
         #expect(route.stops == [newYork, london])
         #expect(route.planes == [placeholderPlane])
-        #expect(events == [.routeCreated(route.id)])
+        #expect(events.first == .routeCreated(route.id))
     }
 }

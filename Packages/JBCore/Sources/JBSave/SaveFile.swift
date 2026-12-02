@@ -25,6 +25,11 @@ public enum SaveFile {
         var schemaVersion: Int
     }
 
+    /// The version a save file says it is, without decoding the rest; nil if it has none.
+    public static func schemaVersion(of data: Data) -> Int? {
+        try? JSONDecoder().decode(Header.self, from: data).schemaVersion
+    }
+
     public static func encode(_ state: GameState) throws -> Data {
         let encoder = JSONEncoder()
         // The same state always gives the same bytes.

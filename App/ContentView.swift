@@ -24,9 +24,16 @@ struct ContentView: View {
     @State private var penStretches: [[BandStretch]] = []
     @State private var planCard: PlanCard?
     @State private var penCaption: PenCaption?
+    /// What floats above the finger while a handle is dragged: the city it holds and the worst touching leg.
+    @State private var snapChip: String?
     /// The airports the last line could have meant: the one it snapped, then those also there.
     @State private var meant: [AirportID] = []
     @State private var planningRingKm: [Double] = []
+    /// Where the route card is on the screen, for the end bar to keep clear of (zero while none is up).
+    @State private var cardFrame: CGRect = .zero
+    /// Lifts that changed the line, so that each one can be felt.
+    @State private var lineChanges = 0
+    private static let screenSpace = "screen"
 
     var body: some View {
         GeometryReader { screen in
@@ -40,6 +47,9 @@ struct ContentView: View {
                       },
                       drawRequest: drawRequest,
                       onPlan: { lifted in
+                          // A spring back, a refused stop or a stray touch leaves the line as it was.
+                          guard lifted.changed else { return }
+                          lineChanges += 1
                           meant = [lifted.plan.to] + lifted.alsoHere
                           store.plan(lifted.plan)
                       },
@@ -58,10 +68,18 @@ struct ContentView: View {
                                   penRed: GlobeTheme.greyBox.arc, choose: reaim, open: openRoute,
                                   openWorkshop: openWorkshop, changePlane: store.changePlane,
                                   dismiss: store.dismissRouteCard)
+                        .background {
+                            GeometryReader { card in
+                                Color.clear.preference(key: CardFrameKey.self,
+                                                       value: card.frame(in: .named(Self.screenSpace)))
+                            }
+                        }
                 } else {
                     GameCard(store: store, openWorkshop: openWorkshop)
                 }
             }
+            .coordinateSpace(name: Self.screenSpace)
+            .onPreferenceChange(CardFrameKey.self) { cardFrame = $0 }
         }
         // Works the ring out again only if the design or the airport has changed.
         .onChange(of: workshop) { updateRing() }
@@ -75,7 +93,9 @@ struct ContentView: View {
         .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.drawing?.snap) { _, _ in
             motion.drawing != nil
         }
-        // A stop pinned by a pause, and one the limit refuses.
+        // One firmer tick when a lift changes the line [tune].
+        .sensoryFeedback(.impact(weight: .heavy), trigger: lineChanges)
+        // A stop pinned by a pause (behind `-lineGesture dwell`), and one the limit refuses.
         .sensoryFeedback(.impact(flexibility: .soft), trigger: motion.pinCount) { _, new in new > 0 }
         .sensoryFeedback(.warning, trigger: motion.refusalCount) { _, new in new > 0 }
         // A card that says no, as it comes up.
@@ -130,24 +150,26 @@ struct ContentView: View {
         var plane: PlaneID?
         var routes: Int
         var idle: Int
+        var snapIndex: Int?
     }
 
     private var penKey: PenKey {
         PenKey(stops: lineStops,
                plane: store.state.flatMap { store.planning.plane(in: $0) },
-               routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0)
+               routes: store.state?.routes.count ?? 0, idle: store.state?.idlePlanes.count ?? 0,
+               snapIndex: motion.drawing?.drawn.snapIndex)
     }
 
     /// The stops of the line shown: the one being drawn, with the snap as its last, or else the card's.
     private var lineStops: [AirportID] {
-        if let drawing = motion.drawing { drawing.lift()?.stops ?? [] } else { store.planning.stops }
+        if let drawing = motion.drawing { drawing.drawn.stops } else { store.planning.stops }
     }
 
     /// What floats above the finger: the card's verdict on the snap, or why a stop is refused.
     private var fingerChip: String? {
         guard let drawing = motion.drawing else { return nil }
         if drawing.refused != nil { return PlanCard.limitChip(maxStops: drawing.maxStops) }
-        return drawing.snap == nil ? nil : planCard?.chip
+        return drawing.snap == nil ? nil : snapChip
     }
 
     /// The route card on screen: none while a line is being drawn.
@@ -176,6 +198,7 @@ struct ContentView: View {
         penStretches = []
         planCard = nil
         penCaption = nil
+        snapChip = nil
         let stops = lineStops
         guard let state = store.state, stops.count >= 2, let from = stops.first, let to = stops.last,
               let plane = store.planning.plane(in: state)
@@ -190,6 +213,10 @@ struct ContentView: View {
             }
         }
         planCard = PlanCard(stops: stops, plane: plane, in: state, world: store.world, maxStops: store.maxStops)
+        if let index = motion.drawing?.drawn.snapIndex {
+            snapChip = PlanCard.fingerChip(stops: stops, at: index, plane: plane, in: state, world: store.world,
+                                           maxStops: store.maxStops)
+        }
     }
 
     /// The ring shows while a line is being drawn and while its card is up.
@@ -215,8 +242,13 @@ struct ContentView: View {
         guard let state = store.state,
               let selected = store.planning.drawableAirport(in: state, workshopUp: workshop != nil)
         else { return nil }
-        return DrawRequest(selected: selected, candidates: candidates, tip: store.planning.destination,
-                           via: store.planning.via, maxStops: store.maxStops)
+        let line = store.planning.destination == nil ? [] : store.planning.stops
+        let places = line.compactMap { store.world.airport($0)?.place }
+        let card = cardFrame.isEmpty ? nil
+            : ScreenRect(x: cardFrame.minX, y: cardFrame.minY, width: cardFrame.width, height: cardFrame.height)
+        return DrawRequest(selected: selected, candidates: candidates, line: line,
+                           places: places.count == line.count ? places : [], card: card,
+                           maxStops: store.maxStops, pausePins: store.pauseAddsStops)
     }
 
     private func openRoute() {
@@ -237,25 +269,44 @@ struct ContentView: View {
             scene.shapedRings.append(RangeRing.points(around: from, distancesKm: planningRingKm))
         }
         // While a drag could start a line, ring where to press: the end of the card's line, or with
-        // no card up the selected airport.
+        // no card up the selected airport. With a card up the end bar shows too.
         if motion.drawing == nil, let request = drawRequest(),
-           let place = store.world.airport(request.tip ?? request.selected)?.place {
+           let place = store.world.airport(request.line.last ?? request.selected)?.place {
             scene.handle = place.unitVector
+            if request.places.count >= 2 {
+                scene.endBar = GlobeScene.EndBar(places: request.places, card: request.card,
+                                                 maxStops: request.maxStops)
+            }
         }
         let places = lineStops.compactMap { store.world.airport($0)?.place }
-        // The pen goes through every stop, and on to the finger while it holds no snap.
+        // The pen goes through every stop. While the finger holds no snap it bends through the finger: a leg
+        // between its two stops, a moved stop's place, or the end of the line (16.3 item 5).
         var pen: [Vector3] = []
-        for (a, b) in zip(places, places.dropFirst()) { pen += GreatCircle.arc(from: a, to: b) }
-        if let drawing = motion.drawing, drawing.snap == nil, let end = motion.penPlace {
-            pen += GreatCircle.arc(from: places.last ?? from, to: end)
+        let drawn = motion.drawing?.drawn
+        let finger = drawn?.fingerAfter == nil ? nil : motion.penPlace
+        for (index, (a, b)) in zip(places, places.dropFirst()).enumerated() {
+            if let finger, drawn?.fingerAfter == index {
+                pen += GreatCircle.arc(from: a, to: finger) + GreatCircle.arc(from: finger, to: b)
+            } else {
+                pen += GreatCircle.arc(from: a, to: b)
+            }
+        }
+        if let finger, let after = drawn?.fingerAfter, after == places.count - 1 {
+            pen += GreatCircle.arc(from: places.last ?? from, to: finger)
         }
         scene.pen = pen
         // The stops pinned while drawing, or those of the card's line, are ringed full.
-        let stops = motion.drawing?.pinned ?? Array(store.planning.via)
+        let stops: [AirportID] = if let drawn {
+            Array(drawn.stops.dropFirst().dropLast(drawn.fingerAfter == nil ? 1 : 0))
+        } else {
+            Array(store.planning.via)
+        }
         scene.pinned = stops.compactMap { store.world.airport($0)?.place.unitVector }
-        if places.count >= 2, let to = places.last {
-            // Only while drawing: with the card up, the ring to grab is the one at the end.
-            if motion.drawing != nil { scene.snap = to.unitVector }
+        // Only while drawing: with the card up, the ring to grab is the one at the end.
+        if let snap = motion.drawing?.snap, let place = store.world.airport(snap)?.place {
+            scene.snap = place.unitVector
+        }
+        if places.count >= 2 {
             scene.broken = zip(zip(places, places.dropFirst()), penStretches).flatMap { ends, stretches in
                 stretches.map { GreatCircle.part(from: ends.0, to: ends.1, fromKm: $0.fromKm, toKm: $0.toKm) }
             }
@@ -343,4 +394,10 @@ private struct GameCard: View {
 #Preview {
     ContentView(store: GameStore(airports: Airports.bundled, planes: Planes.bundled,
                                  wind: Winds.bundled ?? .calm))
+}
+
+/// Where the route card is, on its way up to `ContentView`.
+private struct CardFrameKey: PreferenceKey {
+    static let defaultValue = CGRect.zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
 }

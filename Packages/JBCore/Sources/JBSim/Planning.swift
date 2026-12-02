@@ -30,7 +30,7 @@ public struct Planning: Equatable, Sendable {
             return
         }
         selected = picked
-        destination = nil
+        dismissCard()
     }
 
     public mutating func finish(_ plan: RouteDrawing<AirportID>.Plan) {
@@ -39,8 +39,10 @@ public struct Planning: Equatable, Sendable {
         via = plan.via
     }
 
+    /// The stops go with the card: nothing of the line stays lit.
     public mutating func dismissCard() {
         destination = nil
+        via = []
     }
 
     /// The chosen plane while it is idle, or else the oldest idle one; nil if none is.

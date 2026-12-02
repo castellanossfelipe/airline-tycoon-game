@@ -225,3 +225,87 @@ private func line(_ stops: [AirportID], types: [String] = ["skymaster"], maxStop
     let before = try plan(bermuda, types: ["skymaster"])
     #expect(try line([newYork, bermuda]) == before)
 }
+
+// MARK: - The chip while a handle is dragged (S1.5d phone check)
+
+private func fingerChip(_ stops: [AirportID], at index: Int, types: [String] = ["dakota"]) throws -> String? {
+    PlanCard.fingerChip(stops: stops, at: index, plane: one, in: game(flying: types), world: try builtWorld())
+}
+
+/// New York to Shannon with the leg over Gander: the chip names Gander and the worse of New York–Gander
+/// and Gander–Shannon. For the Dakota that is Shannon back to Gander, 1,920 km short (the fixture gap
+/// of `theConsequenceNamesTheWorstFailureOnly`).
+@Test func theChipNamesTheCityUnderTheFingerDuringALegDrag() throws {
+    #expect(try fingerChip([newYork, gander, shannon], at: 1) == "Gander · 1,920 km out of range")
+    #expect(try fingerChip([newYork, gander, shannon], at: 1, types: ["skymaster"])
+        == "Gander · 189 km out of range")
+}
+
+/// Only the legs that touch the city count: at the tip it is the last leg alone, at the start the first.
+@Test func theChipCountsOnlyTheLegsThatTouchTheCity() throws {
+    let skymaster = ["skymaster"]
+    #expect(try fingerChip([newYork, gander, shannon], at: 2, types: skymaster) == "Shannon · 189 km out of range")
+    let firstLeg = try line([newYork, gander])
+    let spare = try #require(firstLeg.chip.components(separatedBy: " · ").last)
+    #expect(try fingerChip([newYork, gander, shannon], at: 0, types: skymaster) == "New York · In reach · \(spare)")
+}
+
+@Test func theChipOfAnEndBarDragNamesTheNewTip() throws {
+    // Dakota, New York → Philadelphia → Boston: the card's own chip for the tip.
+    let card = try line([newYork, philadelphia, boston], types: ["dakota"])
+    #expect(try fingerChip([newYork, philadelphia, boston], at: 2) != nil)
+    #expect(try fingerChip([newYork, philadelphia, boston], at: 2)?.hasPrefix("Boston · In reach") == true)
+    #expect(card.verdict == .works)
+}
+
+@Test func noChipForAnIndexOffTheLine() throws {
+    #expect(try fingerChip([newYork, gander], at: 5) == nil)
+}
+
+// The chip is worded from the legs that touch the city alone, never from the route's first failure.
+
+private func fingerChipInStripWorld(_ stops: [AirportID], at index: Int) throws -> String? {
+    PlanCard.fingerChip(stops: stops, at: index, plane: one, in: game(flying: ["dakota"]), world: try stripWorld())
+}
+
+/// The strip's runway is too short, which is the route's first failure; Gander–Shannon, the leg that
+/// touches Shannon, is out of range for the Dakota (1,920 km, as in `theConsequenceNamesTheWorstFailureOnly`).
+@Test func theChipIgnoresAFailureOnALegThatDoesNotTouchTheCity() throws {
+    let stops = [strip, newYork, gander, shannon]
+    #expect(try fingerChipInStripWorld(stops, at: 3) == "Shannon · 1,920 km out of range")
+}
+
+@Test func theChipNamesARunwayFailureAtTheCityOrItsNeighbours() throws {
+    #expect(try fingerChipInStripWorld([strip, newYork], at: 1) == "New York · Runway too short")
+    #expect(try fingerChipInStripWorld([strip, newYork], at: 0) == "Strip · Runway too short")
+}
+
+/// A leg's own band minutes: the Bermuda leg is 2 h 16 min from land, as its card says.
+@Test func theChipNamesTheBandOfALegThatTouchesTheCity() throws {
+    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · Too far from land (2 h 16 min)")
+}
+
+/// A band failure on the far leg does not colour a city whose legs are fine.
+@Test func theChipIgnoresABandFailureOnALegThatDoesNotTouchTheCity() throws {
+    let found = try fingerChip([newYork, philadelphia, bermuda], at: 0, types: ["skymaster"])
+    let chip = try #require(found)
+    #expect(chip.hasPrefix("New York · In reach"))
+}
+
+/// New York touches a leg that leaves the strip (runway too short) and one that is out of range; the gap is
+/// worded first. Its size is the card's own for New York–Gander.
+@Test func theChipWordsTheRangeGapBeforeARunwayFailure() throws {
+    let card = try fingerChipCard([newYork, gander])
+    let gap = try #require(card.chip.components(separatedBy: " · ").last)
+    #expect(try fingerChipInStripWorld([strip, newYork, gander], at: 1) == "New York · \(gap)")
+}
+
+private func fingerChipCard(_ stops: [AirportID]) throws -> PlanCard {
+    try line(stops, types: ["dakota"])
+}
+
+/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 16 min):
+/// the band named is the worse of them.
+@Test func theChipNamesTheWorstBandOfTheLegsThatTouchTheCity() throws {
+    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · Too far from land (2 h 16 min)")
+}

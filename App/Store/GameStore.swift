@@ -25,6 +25,9 @@ final class GameStore {
     /// A line holds at most this many stops. The playtest setting arrives in S2.7; until then a debug
     /// launch argument, `-maxStops N`, may set it. It is never stored.
     let maxStops: Int
+    /// Whether a pause on a city pins it as a stop (S1.5c). Off: lifting is the only commit (Systems Detail
+    /// 16.3). A debug launch argument, `-lineGesture dwell`, turns it on for the hallway test. Never stored.
+    let pauseAddsStops: Bool
     @ObservationIgnored private let file: any SaveStore
     @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
@@ -34,6 +37,17 @@ final class GameStore {
         world = World(airports: airports, planes: planes, wind: wind)
         self.file = file
         maxStops = Self.launchMaxStops()
+        pauseAddsStops = Self.launchPauseAddsStops()
+    }
+
+    private static func launchPauseAddsStops() -> Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-lineGesture"), arguments.indices.contains(flag + 1) {
+            return arguments[flag + 1] == "dwell"
+        }
+        #endif
+        return false
     }
 
     private static func launchMaxStops() -> Int {

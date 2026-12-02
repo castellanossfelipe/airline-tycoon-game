@@ -192,3 +192,40 @@ public struct PlanCard: Codable, Equatable, Sendable {
             : "To fix: a plane with more engines has no such limit. None you can build yet."
     }
 }
+
+extension PlanCard {
+    /// What floats above the finger while a handle is dragged (Systems Detail 16.3 items 3 and 5): the
+    /// city the finger holds, and the worst of the legs that touch it, both directions. Nil if the line
+    /// or the plane cannot be previewed.
+    public static func fingerChip(stops: [AirportID], at index: Int, plane: PlaneID, in state: GameState,
+                                  world: World, maxStops: Int = 6) -> String? {
+        guard stops.indices.contains(index), let city = world.airport(stops[index])?.city else { return nil }
+        switch Engine.preview(.createRoute(stops: stops, planes: [plane]), on: state, world: world,
+                              maxStops: maxStops) {
+        case let .route(route):
+            guard route.legs.count == stops.count - 1 else { return nil }
+            // The legs either side of the city.
+            let touching = [index - 1, index].filter { route.legs.indices.contains($0) }.map { route.legs[$0] }
+            // Worded from these legs alone, never from the route's first failure, which may be elsewhere:
+            // the range gap, then a runway the legs leave from, then the legs' own band.
+            let directions = touching.flatMap { [$0.out, $0.back] }
+            if directions.contains(where: { ($0.spareKm ?? 0) < 0 }) {
+                let gap = directions.compactMap { $0.spareKm.map { -$0 } }.max() ?? 0
+                return "\(city) · \(Self.gap(gap)) km out of range"
+            }
+            if directions.contains(where: { $0.takeoff == .unusable }) {
+                return "\(city) · Runway too short"
+            }
+            if touching.contains(where: { !$0.bandStretches.isEmpty }) {
+                let minutes = touching.map(\.bandMinutes).max() ?? 0
+                return "\(city) · Too far from land (\(Self.minutesFromLand(bandMinutes: minutes)))"
+            }
+            let smallest = directions.compactMap(\.spareKm).min()
+            return "\(city) · In reach · \(Self.spare(smallest)) spare"
+        case .refused(.routeExists):
+            return "\(city) · Already flying"
+        case .refused, .notPreviewed:
+            return nil
+        }
+    }
+}

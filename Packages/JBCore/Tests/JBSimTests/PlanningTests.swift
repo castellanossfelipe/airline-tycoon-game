@@ -292,3 +292,39 @@ private func lineUp() -> Planning {
     planning.tap(london)
     #expect(planning.stops == [newYork, gander, london])
 }
+
+// MARK: - The stops of a line live only as long as its card (S1.5d phone check)
+
+private func lineWithStops() -> Planning {
+    var planning = planning()
+    planning.finish(.init(from: newYork, to: shannon, via: [gander]))
+    return planning
+}
+
+@Test func dismissingTheCardClearsTheLinesStops() {
+    var planning = lineWithStops()
+    planning.dismissCard()
+    #expect(planning.via.isEmpty)
+    #expect(planning.stops.isEmpty)
+}
+
+@Test func deselectingClearsTheLinesStops() {
+    var planning = lineWithStops()
+    planning.tap(nil)
+    #expect(planning.via.isEmpty)
+}
+
+@Test func selectingAnotherAirportAfterTheCardWasShutLeavesNoStopsLit() {
+    var planning = lineWithStops()
+    planning.dismissCard()
+    planning.tap(london)
+    #expect(planning.selected == london)
+    #expect(planning.via.isEmpty)
+}
+
+@Test func reaimingTheCardKeepsTheLinesStops() {
+    var planning = lineWithStops()
+    planning.tap(london)
+    #expect(planning.destination == london)
+    #expect(planning.via == [gander])
+}

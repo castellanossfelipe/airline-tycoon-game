@@ -15,6 +15,14 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.6a: `GreatCircle.sampleCount` rounds up at exact multiples of 25 km (`(d / 25).rounded(.up)`), so a leg of exactly 25 km, 50 km and so on depends on floating-point rounding. Decide whether the edge needs a rule.
 - S1.6a: add a date input to `Charting` once dated runways exist (S3.1), so a runway that changes with the calendar charts at the right time.
 - Charting speed: twins-only stress is at 40 ms [tune]; profile the band check on Linux if a real game gets near it.
+- S1.6a: back up `save.json` whenever it exists, even if its version can't be read (`SaveBackups.plan` now needs a readable version).
+- S1.6a: `FileSaveStore` sets `wroteSinceLaunch` even when the backup failed, so a failed first backup is not retried until the next launch.
+- S1.6a: `FileSaveStore` has no tests until `AppTests` exists (S1.9).
+- S1.6a: the DEBUG workshop line runs charting twice per redraw; fine until S1.6 removes it.
+
+## Next save bump
+
+- Freeze copies of `Route`, `Design` and `Plane` inside `Migrations`: `VersionOne` and `VersionTwo` decode with the current types and will break when those change.
 
 ## S1.6 Legible globe
 

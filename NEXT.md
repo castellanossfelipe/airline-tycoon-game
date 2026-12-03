@@ -1,4 +1,4 @@
-S1.6a (#58) is built on branch `s1.6a-reach` (draft PR); `scripts/check.sh` green. Open: the Opus review (Charting, v2 → v3 migration, backup rotation, charting in `Engine.apply`), the Linux timing number in CI, and your phone check (install over the old save).
-Next: S1.6, first task the new stress scene (Development Plan).
+S1.6 T1 built on branch `s1.6-stress-scene`; `scripts/check.sh` green. Open: your iPhone 13 Release run (`-jbStress`); if p95 > 8 ms, stop and decide ADR 0002's fallback.
+Next: T2, label layout in JBGeo (test list to Felipe first; Opus reviews it before code).
 
 Later: `docs/later.md`

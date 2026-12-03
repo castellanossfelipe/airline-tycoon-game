@@ -1,4 +1,4 @@
-S1.6a (#58) is built on branch `s1.6a-reach` (draft PR); `scripts/check.sh` green. Open: the Opus review (Charting, v2 → v3 migration, backup rotation, charting in `Engine.apply`), the Linux timing number in CI, and your phone check (install over the old save).
-Next: S1.6, first task the new stress scene (Development Plan).
+S1.6a (#58) is done and merged (#60–#62); phone checks passed on the iPhone 13. The docs were brought up to date in the `docs/s1-6a-reach-notes` PR.
+Next: S1.6, first task the new stress scene (60 arcs, airport dots, label layout) on the iPhone 13 (Development Plan).
 
 Later: `docs/later.md`

@@ -32,7 +32,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - The label draw time moved between sections at G0 and is not understood (ADR 0002).
 - S0.4 pick weights are 1.5 (your cities) and 1.0 only; "in reach and just beyond" (1.5) and "far" (0.6) need range data.
 - `FrameRecorder.runSummary` and the report parts of `Phone` are unused until S1.6.
-- S1.6: draw plane icons from simTime at display rate; S0.4 moves the dot once a second.
+- S1.6b: draw plane icons from simTime at display rate; S0.4 moves the dot once a second.
 - S1.3c: the 60-minute band (4.4) and the planning states of 16.2 (reachable, just beyond, far) are not drawn; they need S1.4's rules.
 - The 60°/s edge turn at high zoom, if it feels too fast on the phone [tune].
 - S1.5: the card's trip time uses the wind (5.2); the plane's dot still moves at cruise speed, without it.

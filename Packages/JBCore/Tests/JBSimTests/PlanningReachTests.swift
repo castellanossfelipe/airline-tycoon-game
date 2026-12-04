@@ -1,0 +1,118 @@
+import Foundation
+import JBGeo
+import JBRules
+import JBSim
+import JBWorld
+import Testing
+
+// Two different "just beyond" sets (Systems Detail 4.5 item 4 and the 16.2 table). Browsing uses the map-wide
+// set of `Engine.chartingResult`: from any reached city, the best spec. Planning is relative to the selected
+// airport and the plane there: in reach is an outbound margin of 0 or more, just beyond is -25% to 0 or
+// blocked only by the band. Gander's 17.52 km gap from New York with the stock Dakota is from
+// `charting_golden.json` (tools/reference_charting.py). Never edit the numbers to suit the code.
+
+private let bermuda = AirportID("TXKF")
+private let montreal = AirportID("CYUL")
+private let shannon = AirportID("EINN")
+private let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
+
+// MARK: - The planning sets
+
+@Test func planningJustBeyondIsMeasuredFromTheSelectedAirportAndPlane() throws {
+    let world = try builtWorld()
+    // The stock Dakota at New York: Montreal in reach, Gander 17.52 km short, Bermuda blocked only by the band.
+    let dakota = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
+    #expect(dakota.inReach.contains(montreal))
+    guard case .km(let gapKm)? = dakota.justBeyond[gander] else {
+        Issue.record("Gander is not just beyond by km: \(String(describing: dakota.justBeyond[gander]))")
+        return
+    }
+    #expect(abs(gapKm - 17.52) <= 0.5)
+    #expect(dakota.justBeyond[bermuda] == .band)
+    #expect(dakota.justBeyond[shannon] == nil && !dakota.inReach.contains(shannon))
+    // The selected airport is neither.
+    #expect(!dakota.inReach.contains(newYork) && dakota.justBeyond[newYork] == nil)
+    // The Skymaster at the same airport: Gander is in reach, so no longer just beyond.
+    let four = Engine.planningReach(from: newYork, spec: skymaster, world: world)
+    #expect(four.inReach.contains(gander))
+    #expect(four.justBeyond[gander] == nil)
+    // The Dakota from Montreal: New York, 522 km away, is in reach from there.
+    let fromMontreal = Engine.planningReach(from: montreal, spec: .startingDakota, world: world)
+    #expect(fromMontreal.inReach.contains(newYork))
+}
+
+@Test func aChartedCityCanBeJustBeyondWhilePlanning() throws {
+    let world = try builtWorld()
+    // The airline has charted Gander (say through a Skymaster design), so the map-wide set never lists it...
+    var state = GameState.newGame()
+    state.charted.insert(gander)
+    #expect(Engine.chartingResult(of: state, world: world).justBeyond[gander] == nil)
+    // ...but planning with the Dakota from New York, Gander is still 17.52 km short.
+    let planning = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
+    guard case .km? = planning.justBeyond[gander] else {
+        Issue.record("Gander should be just beyond while planning: \(String(describing: planning.justBeyond[gander]))")
+        return
+    }
+}
+
+// MARK: - The gap's words
+
+@Test(arguments: [
+    (Gap.km(340), "+340 km"),
+    (.km(339.2), "+340 km"),
+    (.km(0.2), "+1 km"),
+    (.km(1_340), "+1,340 km"),
+    (.band, "band"),
+])
+func gapIsWordedRoundedUpAndGrouped(gap: Gap, text: String) {
+    #expect(GapText.text(gap) == text)
+}
+
+@Test func justBeyondShowsKmGapBeforeBand() throws {
+    // Gander is out of range: kilometres (17.52 rounds up to 18). Bermuda is in range, blocked only by the band.
+    let world = try builtWorld()
+    let reach = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
+    #expect(reach.justBeyond[gander].map(GapText.text) == "+18 km")
+    #expect(reach.justBeyond[bermuda].map(GapText.text) == "band")
+}
+
+// MARK: - Which just-beyond cities are named
+
+private let gaps: [AirportID: Gap] = [
+    AirportID("AAAA"): .km(500), AirportID("BBBB"): .band, AirportID("CCCC"): .km(120),
+    AirportID("DDDD"): .km(340), AirportID("EEEE"): .km(120),
+]
+
+@Test func justBeyondIsCappedAtThreeWhilePlanning() {
+    // Smallest gap first; a band-blocked city counts as 0 and goes first; ties go by ID.
+    let named = JustBeyondNames.choose(gaps, planning: true)
+    #expect(named.map(\.id.code) == ["BBBB", "CCCC", "EEEE"])
+    #expect(named.map(\.text) == ["band", "+120 km", "+120 km"])
+}
+
+@Test func whileBrowsingEveryJustBeyondCityIsOfferedForANameInTheSameOrder() {
+    // The label layout's cap of twelve decides how many are named; the cap of three is for planning only.
+    let named = JustBeyondNames.choose(gaps, planning: false)
+    #expect(named.map(\.id.code) == ["BBBB", "CCCC", "EEEE", "DDDD", "AAAA"])
+}
+
+// MARK: - Pick weights (16.3 item 1)
+
+@Test func pickWeightWhileBrowsingIs1_5ForYourCitiesAndJustBeyondAndOtherwise1_0() throws {
+    let state = try gameWithARoute()
+    let beyond: Set<AirportID> = [gander]
+    #expect(state.pickWeight(of: newYork, inReach: [], justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: london, inReach: [], justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: gander, inReach: [], justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: montreal, inReach: [], justBeyond: beyond) == 1.0)
+}
+
+@Test func pickWeightWhilePlanningIs1_5ForYourCitiesInReachAndJustBeyondAndOtherwise1_0() throws {
+    let state = try gameWithARoute()
+    let reach: Set<AirportID> = [montreal]
+    let beyond: Set<AirportID> = [gander]
+    #expect(state.pickWeight(of: newYork, inReach: reach, justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: montreal, inReach: reach, justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: gander, inReach: reach, justBeyond: beyond) == 1.5)
+    #expect(state.pickWeight(of: bermuda, inReach: reach, justBeyond: beyond) == 1.0)
+}

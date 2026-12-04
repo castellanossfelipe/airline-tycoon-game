@@ -52,8 +52,63 @@ public struct DrawnDot: Equatable, Sendable {
     public var shape: DotShape
 }
 
+/// Which airports get a dot, how big and in what tone (Systems Detail 16.2 item 1 and its table). Pure.
+///
+/// Not here: the airport-selected row (its other routes at 40%) and the browsing accents (a pending
+/// choice, a paused route, a waiting charter), which the shell and later slices add. The tone is a role;
+/// the theme gives it a colour.
 public enum GlobeDots {
-    public static func dots(from inputs: [DotInput], zoom: Double, mode: DotMode) -> [DrawnDot] { [] }
+    /// A regional town is drawn only this far from every dot already drawn. [tune]
+    public static let townRoomPt = 28.0
+    /// A dot's radius: 2.5 pt at zoom 1 or less, 4 pt at zoom 2 or more, a ramp between. [tune]
+    public static let smallRadiusPt = 2.5
+    public static let largeRadiusPt = 4.0
 
-    public static func pickable(from inputs: [DotInput]) -> [String] { [] }
+    public static func radius(atZoom zoom: Double) -> Double {
+        let t = min(max(zoom - 1, 0), 1)
+        return smallRadiusPt + (largeRadiusPt - smallRadiusPt) * t
+    }
+
+    /// The dots to draw. Uncharted airports and the far side have none. Every curated charted or just-beyond
+    /// airport has one; a town only if it is `townRoomPt` from every dot drawn before it (curated first, then
+    /// towns by population, then ID). A dot in the rim zone is drawn, and so blocks, as one near the middle.
+    public static func dots(from inputs: [DotInput], zoom: Double, mode: DotMode) -> [DrawnDot] {
+        let visible = inputs.filter { $0.state != .uncharted && $0.depth > 0 }
+        let curated = visible.filter { !$0.isTown }.sorted { $0.id < $1.id }
+        let towns = visible.filter(\.isTown).sorted {
+            $0.population != $1.population ? $0.population > $1.population : $0.id < $1.id
+        }
+        var kept = curated
+        for town in towns where !kept.contains(where: { distance($0.point, town.point) < townRoomPt }) {
+            kept.append(town)
+        }
+        let radius = radius(atZoom: zoom)
+        return kept.map {
+            DrawnDot(id: $0.id, point: $0.point, radius: radius, tone: tone(of: $0, mode: mode),
+                     shape: $0.state == .justBeyond ? .openRing : .solid)
+        }
+    }
+
+    /// The airports a tap may pick: those drawn (16.3 item 1).
+    public static func pickable(from inputs: [DotInput]) -> [String] {
+        dots(from: inputs, zoom: 2, mode: .browsing).map(\.id)
+    }
+
+    /// 16.2 table. The selected airport is full ink. Browsing: yours is full ink, just beyond and the other
+    /// charted cities are quiet. Planning: only cities in this plane's reach are full ink, just beyond is
+    /// an accent, and everything else, your own cities out of reach included, is quiet.
+    private static func tone(of input: DotInput, mode: DotMode) -> DotTone {
+        if input.isSelected { return .fullInk }
+        switch mode {
+        case .browsing:
+            return input.state == .charted && input.isYours ? .fullInk : .quiet
+        case .planning:
+            if input.state == .justBeyond { return .accent }
+            return input.inReach ? .fullInk : .quiet
+        }
+    }
+
+    private static func distance(_ a: ScreenPoint, _ b: ScreenPoint) -> Double {
+        hypot(a.x - b.x, a.y - b.y)
+    }
 }

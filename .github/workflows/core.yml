@@ -31,4 +31,4 @@ jobs:
       # this step fails, read the numbers it prints.
       # The label layout budget (1 ms for 250 candidates, Software Design 8) is asserted here too.
       - name: Charting and label layout speed (release)
-        run: swift test -c release --package-path Packages/JBCore --filter 'Across3000Airports|labelLayoutWithin1msFor250Candidates'
+        run: swift test -c release --package-path Packages/JBCore --filter 'Across3000Airports|labelLayoutWithin1ms'

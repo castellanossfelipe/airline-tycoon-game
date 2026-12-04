@@ -290,7 +290,21 @@ private let goldenPlaced = [
 
 // MARK: - Speed
 
-private func bestLayoutTime() -> Duration {
+private func best(of candidates: [LabelCandidate], keepOut: [ScreenRect] = []) -> (time: Duration, named: Int) {
+    var best = Duration.seconds(1)
+    var named = 0
+    for _ in 0..<5 {
+        let start = ContinuousClock.now
+        let placed = LabelLayout.place(candidates: candidates, zoom: 5, screen: screen, keepOut: keepOut,
+                                       previous: [:], cameraSpeedPtPerSec: 0)
+        best = min(best, ContinuousClock.now - start)
+        named = placed.count
+    }
+    return (best, named)
+}
+
+/// Spread over the screen: twelve names fit at once and the rest are skipped.
+private func spreadCandidates() -> [LabelCandidate] {
     let kinds: [LabelKind] = [.yours, .gateway, .crossroads, .rest, .town]
     var candidates: [LabelCandidate] = []
     for i in 0..<250 {
@@ -298,21 +312,42 @@ private func bestLayoutTime() -> Duration {
         candidates.append(LabelCandidate(id: "c\(i)", kind: kinds[i % 5], sortKey: Double(250 - i), point: point,
                                          depth: 1, width: 60, height: 14, dotRadius: 2))
     }
-    var best = Duration.seconds(1)
-    for _ in 0..<5 {
-        let start = ContinuousClock.now
-        let placed = LabelLayout.place(candidates: candidates, zoom: 5, screen: screen, keepOut: [],
-                                       previous: [:], cameraSpeedPtPerSec: 0)
-        best = min(best, ContinuousClock.now - start)
-        #expect(!placed.isEmpty)
-    }
-    return best
+    return candidates
 }
 
+/// The slow case: 250 dots on a 16 x 16 lattice 6.5 pt apart (about 100 x 100 pt) in the screen's top-left
+/// corner, so no 60 x 14 name fits between them, and above and left of the lattice are off the screen.
+/// Ranks are scattered, so that most spots fail on a higher-ranked dot, the last check. Two keep-out strips
+/// (`crowdedKeepOut`) stop the outer names finding room, so far fewer than twelve names are placed and
+/// almost no candidate is skipped for the cap.
+private func crowdedCandidates() -> [LabelCandidate] {
+    var candidates: [LabelCandidate] = []
+    for i in 0..<250 {
+        let point = ScreenPoint(x: 8 + 6.5 * Double(i % 16), y: 8 + 6.5 * Double(i / 16))
+        // 37 and 250 share no factor, so this visits every rank once.
+        let rank = (i * 37) % 250
+        candidates.append(LabelCandidate(id: "c\(i)", kind: .yours, sortKey: Double(1_000 - rank), point: point,
+                                         depth: 1, width: 60, height: 14, dotRadius: 2))
+    }
+    return candidates
+}
+
+private let crowdedKeepOut = [rect(108, 0, 100, 240), rect(0, 108, 240, 100)]
+
 @Test func labelLayoutWithin1msFor250Candidates() {
-    let elapsed = bestLayoutTime()
-    print("label layout, 250 candidates, best of 5: \(elapsed)")
+    let result = best(of: spreadCandidates())
+    print("label layout, 250 spread candidates, best of 5: \(result.time), \(result.named) named")
     #if !DEBUG
-    #expect(elapsed < .milliseconds(1))
+    #expect(result.time < .milliseconds(1))
+    #endif
+}
+
+@Test func labelLayoutWithin1msFor250CrowdedCandidates() {
+    let result = best(of: crowdedCandidates(), keepOut: crowdedKeepOut)
+    print("label layout, 250 crowded candidates, best of 5: \(result.time), \(result.named) named")
+    // It is the slow case only if names are tried and fail, not skipped for the cap.
+    #expect(result.named > 0 && result.named < LabelLayout.maxNames)
+    #if !DEBUG
+    #expect(result.time < .milliseconds(1))
     #endif
 }

@@ -90,8 +90,11 @@ private let goldenPlaced = [
     // One of each kind, far apart so every name fits. Given in a scrambled order.
     let kinds: [LabelKind] = [.selected, .snapTarget, .justBeyond, .yours, .historyMarker, .gateway, .crossroads,
                               .rest, .town]
-    let spread = kinds.enumerated().map { index, kind in
-        candidate(String(describing: kind), kind, at: (index.isMultiple(of: 2) ? 100 : 250, 100 + Double(index) * 60))
+    var spread: [LabelCandidate] = []
+    for (index, kind) in kinds.enumerated() {
+        let x: Double = index.isMultiple(of: 2) ? 100 : 250
+        let y: Double = 100 + Double(index) * 60
+        spread.append(candidate(String(describing: kind), kind, at: (x, y)))
     }
     let shuffled = [spread[4], spread[8], spread[1], spread[6], spread[0], spread[3], spread[7], spread[2], spread[5]]
     let placed = place(shuffled, zoom: 4)
@@ -220,6 +223,16 @@ private let goldenPlaced = [
     #expect(placed == [PlacedLabel(id: "A", spot: .right, rect: rect(235, 393))])
 }
 
+@Test func aRimZoneDotIsDrawnSoItBlocksButIsNotNamed() {
+    // R is 80 degrees from the view's centre (depth 0.1736, above 0 and under rimDepth): drawn, not named.
+    // B ranks below it. B's right spot (205 to 265) lies over R's dot (228 to 232), so B goes left.
+    let placed = place([
+        candidate("R", .selected, at: (230, 400), depth: 0.1736),
+        candidate("B", .yours, at: (200, 400)),
+    ])
+    #expect(placed == [PlacedLabel(id: "B", spot: .left, rect: rect(135, 393))])
+}
+
 // MARK: - Collisions
 
 @Test func lowerRankedDotDoesNotBlockAName() {
@@ -233,12 +246,15 @@ private let goldenPlaced = [
     let placed = place([candidate("A", .selected, at: (200, 400)), candidate("B", .yours, at: (230, 400))])
     #expect(placed.map(\.id) == ["A"])
     // And in a crowd of 40, nothing placed is nearer than 4 pt to another name or a higher-ranked dot.
-    let crowd = (0..<40).map { i in
-        candidate(String(format: "c%02d", i), at: (Double((i * 53) % 340) + 20, Double((i * 97) % 780) + 20),
-                  sortKey: Double(100 - i))
+    var crowd: [LabelCandidate] = []
+    for i in 0..<40 {
+        let x = Double((i * 53) % 340) + 20
+        let y = Double((i * 97) % 780) + 20
+        crowd.append(candidate(String(format: "c%02d", i), at: (x, y), sortKey: Double(100 - i)))
     }
     let result = place(crowd)
-    let rank = Dictionary(uniqueKeysWithValues: crowd.enumerated().map { ($1.id, $0) })
+    var rank: [String: Int] = [:]
+    for (index, c) in crowd.enumerated() { rank[c.id] = index }
     for (i, a) in result.enumerated() {
         for b in result[(i + 1)...] { #expect(!collides(a.rect, b.rect)) }
         for other in crowd where other.id != a.id && rank[other.id]! < rank[a.id]! {
@@ -246,8 +262,9 @@ private let goldenPlaced = [
         }
         // Its own dot is never a collision, and the gap to it is the spot's 3 pt.
         let own = dotSquare(crowd[rank[a.id]!])
-        #expect(max(a.rect.x - (own.x + own.width), own.x - (a.rect.x + a.rect.width),
-                    a.rect.y - (own.y + own.height), own.y - (a.rect.y + a.rect.height)) == 3)
+        let gaps: [Double] = [a.rect.x - (own.x + own.width), own.x - (a.rect.x + a.rect.width),
+                              a.rect.y - (own.y + own.height), own.y - (a.rect.y + a.rect.height)]
+        #expect(gaps.max() == 3)
     }
 }
 
@@ -274,11 +291,12 @@ private let goldenPlaced = [
 // MARK: - Speed
 
 private func bestLayoutTime() -> Duration {
-    let candidates = (0..<250).map { i in
-        LabelCandidate(id: "c\(i)", kind: [LabelKind.yours, .gateway, .crossroads, .rest, .town][i % 5],
-                       sortKey: Double(250 - i), point: ScreenPoint(x: Double((i * 53) % 380) + 5,
-                                                                    y: Double((i * 97) % 830) + 5),
-                       depth: 1, width: 60, height: 14, dotRadius: 2)
+    let kinds: [LabelKind] = [.yours, .gateway, .crossroads, .rest, .town]
+    var candidates: [LabelCandidate] = []
+    for i in 0..<250 {
+        let point = ScreenPoint(x: Double((i * 53) % 380) + 5, y: Double((i * 97) % 830) + 5)
+        candidates.append(LabelCandidate(id: "c\(i)", kind: kinds[i % 5], sortKey: Double(250 - i), point: point,
+                                         depth: 1, width: 60, height: 14, dotRadius: 2))
     }
     var best = Duration.seconds(1)
     for _ in 0..<5 {

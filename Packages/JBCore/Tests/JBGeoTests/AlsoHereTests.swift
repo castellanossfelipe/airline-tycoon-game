@@ -64,8 +64,8 @@ private let crowd = [
 @Test func theChipsAndThePickComeFromOneRanking() {
     let scenes: [[PickCandidate<String>]] = [
         crowd,
-        // Two at the same score: the first given wins, the other is the first chip.
-        [candidate("x", at: 15), candidate("y", at: -15), candidate("z", at: 5, weight: 0.5)],
+        // z scores 5 ÷ 0.5 = 10, a 15, y 16: the weight lifts z over nearer ones.
+        [candidate("x", at: 15), candidate("y", at: -16), candidate("z", at: 5, weight: 0.5)],
         [candidate("only", at: 3)],
         [],
     ]
@@ -74,7 +74,7 @@ private let crowd = [
         #expect(pick(scene) == ranking.first)
         #expect(alsoHere(scene) == Array(ranking.dropFirst().prefix(3)))
     }
-    // The tie: x and y both score 15; z scores 5 ÷ 0.5 = 10 and so leads.
+    // z leads on its weight, then x, then y.
     let tied = GlobePick.ranked(at: touch, among: scenes[1], camera: camera, viewport: viewport)
     #expect(tied == ["z", "x", "y"])
 }

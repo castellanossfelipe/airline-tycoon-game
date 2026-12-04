@@ -11,9 +11,9 @@ import JBGeo
 
 private func input(_ id: String, at point: (Double, Double), depth: Double = 1, town: Bool = false,
                    population: Double = 0, state: ReachState = .charted, yours: Bool = false,
-                   inReach: Bool = false) -> DotInput {
+                   inReach: Bool = false, selected: Bool = false) -> DotInput {
     DotInput(id: id, point: ScreenPoint(x: point.0, y: point.1), depth: depth, isTown: town,
-             population: population, state: state, isYours: yours, inReach: inReach)
+             population: population, state: state, isYours: yours, inReach: inReach, isSelected: selected)
 }
 
 private func drawn(_ inputs: [DotInput], zoom: Double = 2, mode: DotMode = .browsing) -> Set<String> {
@@ -144,6 +144,22 @@ func townNeedsTwentyEightPointsOfRoom(state: ReachState) {
     let result = dot("a", in: [input("a", at: (100, 100))], mode: .planning)
     #expect(result?.tone == .quiet)
     #expect(result?.shape == .solid)
+}
+
+@Test func aYourCityOutOfReachIsQuietWhilePlanning() {
+    // Full ink while planning is only "cities with outbound margin >= 0" (16.2 table): your city out of this
+    // plane's reach is quiet, like any other charted city. In reach, it is full ink.
+    #expect(dot("a", in: [input("a", at: (100, 100), yours: true)], mode: .planning)?.tone == .quiet)
+    #expect(dot("a", in: [input("a", at: (100, 100), yours: true, inReach: true)], mode: .planning)?.tone == .fullInk)
+}
+
+@Test func theSelectedAirportIsFullInkInBothModes() {
+    // The planning sets leave the selected airport out of "in reach" and "just beyond" (it is where the
+    // plane is), so it carries its own flag: a solid, full-ink dot, never a ring.
+    let one = [input("a", at: (100, 100), selected: true)]
+    #expect(dot("a", in: one, mode: .planning)?.tone == .fullInk)
+    #expect(dot("a", in: one, mode: .planning)?.shape == .solid)
+    #expect(dot("a", in: one, mode: .browsing)?.tone == .fullInk)
 }
 
 @Test func everyJustBeyondCityKeepsItsRingWhateverTheNamingCap() {

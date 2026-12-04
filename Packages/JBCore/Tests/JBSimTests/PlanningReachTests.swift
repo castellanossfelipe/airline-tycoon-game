@@ -57,13 +57,15 @@ private let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
 
 // MARK: - The gap's words
 
-@Test(arguments: [
+private let gapWords: [(Gap, String)] = [
     (Gap.km(340), "+340 km"),
-    (.km(339.2), "+340 km"),
-    (.km(0.2), "+1 km"),
-    (.km(1_340), "+1,340 km"),
-    (.band, "band"),
-])
+    (Gap.km(339.2), "+340 km"),
+    (Gap.km(0.2), "+1 km"),
+    (Gap.km(1_340), "+1,340 km"),
+    (Gap.band, "band"),
+]
+
+@Test(arguments: gapWords)
 func gapIsWordedRoundedUpAndGrouped(gap: Gap, text: String) {
     #expect(GapText.text(gap) == text)
 }

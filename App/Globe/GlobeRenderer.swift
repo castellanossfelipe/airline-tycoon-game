@@ -13,13 +13,26 @@ struct GlobeScene: Equatable, Sendable {
         var radiusKm: Double
     }
 
-    struct Dot: Equatable, Sendable {
-        enum Kind: Sendable {
-            case other, yours, selected
-        }
-
+    /// An airport the globe may draw. Only charted and just-beyond airports are given (Systems Detail 4.5);
+    /// the dot, its tone and its name follow from these (16.2).
+    struct Airport: Equatable, Sendable {
+        var id: String
         var position: Vector3
-        var kind: Kind
+        var city: String
+        var isTown = false
+        var population = 0.0
+        var state: ReachState = .charted
+        var isYours = false
+        var inReach = false
+        var isSelected = false
+        /// What a name goes by (16.2 item 2), nil if it may not be named now.
+        var nameKind: LabelKind?
+        var sortKey = 0.0
+        /// "+340 km" or "band" for a just-beyond city.
+        var gapText: String?
+
+        /// The words of its name: the city, and the gap for a city just beyond.
+        var label: String { gapText.map { "\(city) \($0)" } ?? city }
     }
 
     struct Label: Equatable, Sendable {
@@ -33,7 +46,10 @@ struct GlobeScene: Equatable, Sendable {
     var rings: [Ring] = []
     /// Rings whose reach differs with the bearing, already as closed lines of points.
     var shapedRings: [[Vector3]] = []
-    var dots: [Dot] = []
+    var airports: [Airport] = []
+    var dotMode: DotMode = .browsing
+    /// Where cards cover the globe; names keep clear of them.
+    var keepOut: [ScreenRect] = []
     var planes: [Vector3] = []
     /// The line being planned.
     var pen: [Vector3] = []
@@ -51,7 +67,6 @@ struct GlobeScene: Equatable, Sendable {
     /// A route just opened, drawn as ink this far over its pen line.
     var settling: [Vector3] = []
     var inked = 1.0
-    var labels: [Label] = []
     /// Words on the pen line, in the pen's red on a white backing.
     var captions: [Label] = []
 }
@@ -73,5 +88,6 @@ protocol GlobeRenderer {
     /// The globe's radius in points at zoom 1, in a view of this size. Drags are measured against it.
     func globeRadius(in size: CGSize) -> Double
 
-    func view(of scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme, recorder: FrameRecorder) -> Body
+    func view(of scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme, recorder: FrameRecorder,
+              reduceMotion: Bool) -> Body
 }

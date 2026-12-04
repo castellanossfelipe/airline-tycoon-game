@@ -1,4 +1,4 @@
-S1.6 T1 (stress scene) and T2 (`LabelLayout` in JBGeo, 24 tests) built on branch `s1.6-stress-scene`; `scripts/check.sh` green. Open: Opus review of T2 and the hand-worked scenes; the iPhone 13 numbers go in the PR description for Opus to copy into ADR 0002.
-Next: T3, dots, tones and planning states (test list to Felipe first; Opus checks it).
+S1.6 T1–T4 built on branch `s1.6-stress-scene`; `scripts/check.sh` green. Open: T5 on the iPhone 13 (stress scene with names, Europe tap test), the phone checks listed in the PR, and Opus's review of the whole branch.
+Next: T5 numbers into the PR description (Opus copies them into ADR 0002), then merge.
 
 Later: `docs/later.md`

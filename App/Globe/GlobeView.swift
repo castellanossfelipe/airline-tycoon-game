@@ -24,15 +24,23 @@ struct GlobeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kept in state for the label texts it holds.
     @State private var renderer = CanvasGlobeRenderer()
+    /// Frames keep running for a moment after the camera or the airports change, so that names can be placed
+    /// once the camera rests and can fade in (Systems Detail 16.2 item 3).
+    @State private var settling = false
+    @State private var settleTask: Task<Void, Never>?
+    private static let settleSeconds = 0.4
 
     var body: some View {
         GeometryReader { geometry in
             let viewport = viewport(of: geometry.size)
             // Frames run only while something moves by itself.
-            TimelineView(.animation(paused: !motion.needsFrames)) { timeline in
-                renderer.view(of: scene, camera: motion.camera, theme: theme, recorder: recorder)
+            TimelineView(.animation(paused: !(motion.needsFrames || settling))) { timeline in
+                renderer.view(of: scene, camera: motion.camera, theme: theme, recorder: recorder,
+                              reduceMotion: reduceMotion)
                     .onChange(of: timeline.date) { _, date in motion.frame(at: date, in: viewport) }
             }
+            .onChange(of: motion.camera) { keepFramesRunningAwhile() }
+            .onChange(of: scene.airports) { keepFramesRunningAwhile() }
             .contentShape(.rect)
             .gesture(GlobeTouchDown(motion: motion))
             .gesture(GlobeDrag(motion: motion, viewport: viewport, reduceMotion: reduceMotion,
@@ -58,6 +66,15 @@ struct GlobeView: View {
         }
     }
 
+    private func keepFramesRunningAwhile() {
+        settling = true
+        settleTask?.cancel()
+        settleTask = Task {
+            try? await Task.sleep(for: .seconds(Self.settleSeconds))
+            if !Task.isCancelled { settling = false }
+        }
+    }
+
     private func viewport(of size: CGSize) -> GlobeViewport {
         GlobeViewport(width: size.width, height: size.height, globeRadius: renderer.globeRadius(in: size))
     }
@@ -71,12 +88,10 @@ private struct FingerChip: View {
     let topInset: CGFloat
     @State private var size = CGSize.zero
 
-    /// How far from the touch the chip floats, since the finger hides what it is on. [tune]
-    private let gap: CGFloat = 64
-
     var body: some View {
-        let half = size.width / 2 + 8
-        let above = finger.y - gap
+        // Above the thumb, or below it near the top edge: JBGeo's rule (Systems Detail 16.3 item 3).
+        let spot = FingerChipPlacement.position(finger: ScreenPoint(x: finger.x, y: finger.y),
+                                                chipWidth: size.width, screenWidth: width, topInset: topInset)
         Text(text)
             .font(.footnote.monospacedDigit().bold())
             .foregroundStyle(.black)
@@ -86,8 +101,7 @@ private struct FingerChip: View {
             .background(.white.opacity(0.95), in: .capsule)
             .fixedSize()
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-            .position(x: min(max(finger.x, half), max(half, width - half)),
-                      y: above < topInset + 24 ? finger.y + gap : above)
+            .position(x: spot.x, y: spot.y)
             .allowsHitTesting(false)
     }
 }

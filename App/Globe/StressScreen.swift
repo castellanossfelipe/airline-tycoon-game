@@ -83,14 +83,17 @@ struct StressScreen: View {
             guard let from = place[arc.from], let to = place[arc.to] else { return nil }
             return GlobeScene.Arc(from: from, to: to)
         }
-        scene.dots = stress.dots.compactMap { dot in
-            guard let at = place[dot.airport] else { return nil }
-            let kind: GlobeScene.Dot.Kind = switch dot.kind {
-            case .other: .other
-            case .yours: .yours
-            case .selected: .selected
-            }
-            return GlobeScene.Dot(position: at.unitVector, kind: kind)
+        // Every airport drawn and named, in a mix of states and kinds, so the layout is in the timing.
+        let byID = Dictionary(uniqueKeysWithValues: airports.map { ($0.id, $0) })
+        scene.airports = stress.dots.enumerated().compactMap { index, dot in
+            guard let airport = byID[dot.airport] else { return nil }
+            let beyond = index % 5 == 0
+            let kind: LabelKind = dot.kind == .selected ? .selected : beyond ? .justBeyond
+                : dot.kind == .yours ? .yours : airport.tags.contains(.g) ? .gateway : .rest
+            return GlobeScene.Airport(
+                id: airport.id.code, position: airport.place.unitVector, city: airport.city,
+                state: beyond ? .justBeyond : .charted, isYours: dot.kind == .yours, isSelected: dot.kind == .selected && index < 3,
+                nameKind: kind, gapText: beyond ? "+\(100 + index) km" : nil)
         }
         // G0's ring, so the fixed cost compares. A placeholder radius, not a game number.
         scene.rings = [.init(centre: LatLon(latDeg: 40.71, lonDeg: -74.01), radiusKm: 2_500)]
@@ -129,7 +132,7 @@ struct StressScreen: View {
         let report = [
             "=== \(view.name), \(Date.now.formatted(date: .omitted, time: .standard))",
             Phone.summary,
-            "stress scene: \(scene.arcs.count) arcs, \(scene.dots.count) dots, no labels, coast on, ring, grey box",
+            "stress scene: \(scene.arcs.count) arcs, \(scene.airports.count) dots with names, coast on, ring, grey box",
             startedWith,
             "thermal at end \(Phone.thermalState), Low Power Mode \(Phone.lowPowerMode ? "ON" : "off"), "
                 + String(format: "brightness %.2f", Phone.brightness),

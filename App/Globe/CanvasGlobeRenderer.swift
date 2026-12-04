@@ -10,6 +10,16 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         private var texts: [String: GraphicsContext.ResolvedText] = [:]
 
         private var captions: [String: GraphicsContext.ResolvedText] = [:]
+        /// Each name's size, measured once per theme and passed to the layout (Software Design 4).
+        private var sizes: [String: CGSize] = [:]
+
+        func size(_ string: String, theme: GlobeTheme, in context: GraphicsContext, canvas: CGSize) -> CGSize {
+            let resolved = text(string, theme: theme, in: context)
+            if let size = sizes[string] { return size }
+            let size = resolved.measure(in: canvas)
+            sizes[string] = size
+            return size
+        }
 
         func text(_ string: String, theme: GlobeTheme,
                   in context: GraphicsContext) -> GraphicsContext.ResolvedText {
@@ -34,26 +44,53 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             self.theme = theme.name
             texts = [:]
             captions = [:]
+            sizes = [:]
+        }
+    }
+
+    /// What the names remember from frame to frame: where each was placed, when it first appeared, and where
+    /// the camera was, to tell how fast it moves (Systems Detail 16.2 item 3).
+    private final class NameMemory {
+        var spots: [String: LabelSpot] = [:]
+        var appeared: [String: ContinuousClock.Instant] = [:]
+        var lastCentre: Vector3?
+        var lastTime: ContinuousClock.Instant?
+        var speedPtPerSec = 0.0
+        /// The camera only moves faster than this much between two frames to count as moving; see `speed`.
+        let clock = ContinuousClock()
+
+        /// Points per second the middle of the screen has moved since the last draw. A second draw of the same
+        /// frame (no time passed) keeps the last figure.
+        func speed(centre: Vector3, radiusPt: Double) -> Double {
+            let now = clock.now
+            defer { lastCentre = centre; lastTime = now }
+            guard let lastCentre, let lastTime else { return 0 }
+            let seconds = (now - lastTime) / .seconds(1)
+            guard seconds > 1e-4 else { return speedPtPerSec }
+            let dot = min(1, max(-1, lastCentre.x * centre.x + lastCentre.y * centre.y + lastCentre.z * centre.z))
+            speedPtPerSec = acos(dot) * radiusPt / seconds
+            return speedPtPerSec
         }
     }
 
     private let labelCache = LabelCache()
+    private let memory = NameMemory()
 
     func globeRadius(in size: CGSize) -> Double {
         max(1, min(size.width, size.height) / 2 - 8)
     }
 
     func view(of scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme,
-              recorder: FrameRecorder) -> some View {
+              recorder: FrameRecorder, reduceMotion: Bool) -> some View {
         Canvas { context, size in
             // Everything done per frame is inside the timing, so the HUD sees all of it.
             recorder.time {
-                draw(scene, camera: camera, theme: theme, in: &context, size: size)
+                draw(scene, camera: camera, theme: theme, reduceMotion: reduceMotion, in: &context, size: size)
             }
         }
     }
 
-    private func draw(_ scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme,
+    private func draw(_ scene: GlobeScene, camera: GlobeCamera, theme: GlobeTheme, reduceMotion: Bool,
                       in context: inout GraphicsContext, size: CGSize) -> DrawnView {
         let clock = ContinuousClock()
         // Worked out once for the frame, and used for every line.
@@ -117,12 +154,34 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             context.fill(path, with: .color(color))
         }
 
-        func dots(_ kind: GlobeScene.Dot.Kind) -> [Vector3] {
-            scene.dots.filter { $0.kind == kind }.map(\.position)
+        // Dots: only charted and just-beyond airports are given; the far side, the thinning of towns and the
+        // size are GlobeDots' (16.2 item 1). A ring is open for a city just beyond.
+        let selectedIDs = Set(scene.airports.filter(\.isSelected).map(\.id))
+        let inputs = scene.dotInputs(axes: axes, onScreen: { onScreen($0) })
+        let dots = GlobeDots.dots(from: inputs, zoom: camera.zoom, mode: scene.dotMode)
+        func tone(_ tone: DotTone) -> Color {
+            switch tone {
+            case .fullInk: theme.dotFull
+            case .accent: theme.dotAccent
+            case .quiet: theme.dotQuiet
+            }
         }
-        spots(dots(.other), radius: 2.5, color: theme.coast)
-        spots(dots(.yours), radius: 4, color: theme.arc)
-        spots(dots(.selected), radius: 8, color: theme.ring)
+        for shape in [DotShape.solid, .openRing] {
+            for dotTone in [DotTone.quiet, .accent, .fullInk] {
+                var shapes = Path()
+                for dot in dots where dot.shape == shape && dot.tone == dotTone && !selectedIDs.contains(dot.id) {
+                    shapes.addEllipse(in: CGRect(x: dot.point.x - dot.radius, y: dot.point.y - dot.radius,
+                                                 width: dot.radius * 2, height: dot.radius * 2))
+                }
+                if shape == .solid {
+                    context.fill(shapes, with: .color(tone(dotTone)))
+                } else {
+                    context.stroke(shapes, with: .color(tone(dotTone)), lineWidth: 1.5)
+                }
+            }
+        }
+        // The selected airport keeps its big ring, as before.
+        spots(scene.airports.filter(\.isSelected).map(\.position), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
 
         /// A ring on the ground round a place, that many points in radius at the middle of the screen,
@@ -173,16 +232,41 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             context.draw(words, at: point)
         }
 
-        // Labels: those on the near side and on the screen. No collision layout; that is S1.6.
+        // Names (16.2 items 2 and 3). Their sizes are measured once per theme. The layout is a pure function
+        // that adds names only while the camera rests, and only removes them while it moves.
         var labelsDrawn = 0
+        let candidates = scene.airports.filter { $0.nameKind != nil }
         let labelling = clock.measure {
-            let screen = CGRect(origin: .zero, size: size)
-            for label in scene.labels {
-                let projected = axes.project(label.position)
-                guard projected.depth > 0 else { continue }
+            let speed = memory.speed(centre: camera.centre.unitVector, radiusPt: radius)
+            let dotRadius = GlobeDots.radius(atZoom: camera.zoom)
+            var names: [LabelCandidate] = []
+            var texts: [String: String] = [:]
+            for airport in candidates {
+                guard let kind = airport.nameKind else { continue }
+                let projected = axes.project(airport.position)
                 let point = onScreen(projected)
-                guard screen.contains(point) else { continue }
-                context.draw(labelCache.text(label.text, theme: theme, in: context), at: point)
+                let words = airport.label
+                let measured = labelCache.size(words, theme: theme, in: context, canvas: size)
+                texts[airport.id] = words
+                names.append(LabelCandidate(
+                    id: airport.id, kind: kind, sortKey: airport.sortKey, point: ScreenPoint(x: point.x, y: point.y),
+                    depth: projected.depth, width: measured.width, height: measured.height,
+                    dotRadius: airport.isSelected ? 8 : dotRadius))
+            }
+            let placed = LabelLayout.place(
+                candidates: names, zoom: camera.zoom,
+                screen: ScreenRect(x: 0, y: 0, width: size.width, height: size.height), keepOut: scene.keepOut,
+                previous: memory.spots, cameraSpeedPtPerSec: speed)
+            let now = memory.clock.now
+            memory.spots = Dictionary(uniqueKeysWithValues: placed.map { ($0.id, $0.spot) })
+            memory.appeared = memory.appeared.filter { memory.spots[$0.key] != nil }
+            for name in placed {
+                if memory.appeared[name.id] == nil { memory.appeared[name.id] = now }
+                let age = (now - (memory.appeared[name.id] ?? now)) / .seconds(1)
+                var faded = context
+                faded.opacity = NameFade.opacity(ageSeconds: age, reduceMotion: reduceMotion)
+                faded.draw(labelCache.text(texts[name.id] ?? "", theme: theme, in: context),
+                           at: CGPoint(x: name.rect.x + name.rect.width / 2, y: name.rect.y + name.rect.height / 2))
                 labelsDrawn += 1
             }
         }
@@ -191,6 +275,29 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                          fadingPoints: fading.values.joined().reduce(0) { $0 + $1.points.count },
                          fadePasses: fading.count, camera: camera,
                          chooseMs: choosing / .milliseconds(1), labelMs: labelling / .milliseconds(1),
-                         labelsDrawn: labelsDrawn, labelPlaces: scene.labels.count)
+                         labelsDrawn: labelsDrawn, labelPlaces: candidates.count)
+    }
+}
+
+extension GlobeScene {
+    /// The airports as dot inputs, in screen points for the camera whose axes these are.
+    func dotInputs(axes: OrthographicAxes, onScreen: (ProjectedPoint) -> CGPoint) -> [DotInput] {
+        airports.map { airport in
+            let projected = axes.project(airport.position)
+            let point = onScreen(projected)
+            return DotInput(id: airport.id, point: ScreenPoint(x: point.x, y: point.y), depth: projected.depth,
+                            isTown: airport.isTown, population: airport.population, state: airport.state,
+                            isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected)
+        }
+    }
+}
+
+extension GlobeScene {
+    /// The same, for the view `viewport` shows of `camera`: how a tap finds out which airports are drawn.
+    func dotInputs(camera: GlobeCamera, viewport: GlobeViewport) -> [DotInput] {
+        let radius = viewport.globeRadius * camera.zoom
+        return dotInputs(axes: OrthographicProjection(centre: camera.centre).axes) {
+            CGPoint(x: viewport.width / 2 + $0.x * radius, y: viewport.height / 2 - $0.y * radius)
+        }
     }
 }

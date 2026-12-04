@@ -29,5 +29,6 @@ jobs:
       # The charting speed budgets are only asserted in release builds: 20 ms for the mixed case
       # (Systems Detail 4.5 item 9) and 40 ms [tune] for the twins-only stress case. Each timing test takes the best of five runs. The budget is never loosened here: if
       # this step fails, read the numbers it prints.
-      - name: Charting speed (release)
-        run: swift test -c release --package-path Packages/JBCore --filter Across3000Airports
+      # The label layout budget (1 ms for 250 candidates, Software Design 8) is asserted here too.
+      - name: Charting and label layout speed (release)
+        run: swift test -c release --package-path Packages/JBCore --filter 'Across3000Airports|labelLayoutWithin1msFor250Candidates'

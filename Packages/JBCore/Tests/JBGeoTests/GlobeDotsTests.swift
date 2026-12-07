@@ -11,9 +11,10 @@ import JBGeo
 
 private func input(_ id: String, at point: (Double, Double), depth: Double = 1, town: Bool = false,
                    population: Double = 0, state: ReachState = .charted, yours: Bool = false,
-                   inReach: Bool = false, selected: Bool = false) -> DotInput {
+                   inReach: Bool = false, selected: Bool = false, beyondForPlane: Bool = false) -> DotInput {
     DotInput(id: id, point: ScreenPoint(x: point.0, y: point.1), depth: depth, isTown: town,
-             population: population, state: state, isYours: yours, inReach: inReach, isSelected: selected)
+             population: population, state: state, isYours: yours, inReach: inReach, isSelected: selected,
+             isJustBeyondForPlane: beyondForPlane)
 }
 
 private func drawn(_ inputs: [DotInput], zoom: Double = 2, mode: DotMode = .browsing) -> Set<String> {
@@ -135,8 +136,16 @@ func townNeedsTwentyEightPointsOfRoom(state: ReachState) {
 }
 
 @Test func planningJustBeyondIsAnAccentOpenRing() {
-    let result = dot("a", in: [input("a", at: (100, 100), state: .justBeyond)], mode: .planning)
+    // Just beyond for this plane (the flag), not merely just beyond on the map.
+    let result = dot("a", in: [input("a", at: (100, 100), state: .justBeyond, beyondForPlane: true)], mode: .planning)
     #expect(result?.tone == .accent)
+    #expect(result?.shape == .openRing)
+}
+
+@Test func aMapWideJustBeyondRingIsQuietWhilePlanning() {
+    // Just beyond across the map but not for this plane: still an open ring, but quiet.
+    let result = dot("a", in: [input("a", at: (100, 100), state: .justBeyond)], mode: .planning)
+    #expect(result?.tone == .quiet)
     #expect(result?.shape == .openRing)
 }
 

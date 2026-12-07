@@ -287,7 +287,8 @@ extension GlobeScene {
             let point = onScreen(projected)
             return DotInput(id: airport.id, point: ScreenPoint(x: point.x, y: point.y), depth: projected.depth,
                             isTown: airport.isTown, population: airport.population, state: airport.state,
-                            isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected)
+                            isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected,
+                            isJustBeyondForPlane: airport.isJustBeyondForPlane)
         }
     }
 }

@@ -1,3 +1,4 @@
+import JBGeo
 import JBRules
 import JBWorld
 
@@ -5,6 +6,46 @@ import JBWorld
 public struct PlanningReach: Equatable, Sendable {
     public var inReach: Set<AirportID>
     public var justBeyond: [AirportID: Gap]
+
+    public init(inReach: Set<AirportID>, justBeyond: [AirportID: Gap]) {
+        self.inReach = inReach
+        self.justBeyond = justBeyond
+    }
+}
+
+/// What the globe knows about one airport's dot (Systems Detail 16.2 item 1 and table). The shell copies it into
+/// the dot input.
+public struct DotReach: Equatable, Sendable {
+    public var state: ReachState
+    public var inReach: Bool
+    /// Just beyond for this plane from the selected airport: the accent while planning.
+    public var isJustBeyondForPlane: Bool
+
+    public init(state: ReachState, inReach: Bool, isJustBeyondForPlane: Bool) {
+        self.state = state
+        self.inReach = inReach
+        self.isJustBeyondForPlane = isJustBeyondForPlane
+    }
+
+    /// Every charted or map-wide just-beyond airport is seen, planning or not; a charted city can also be just
+    /// beyond for this plane. A city that is only just beyond for this plane, charted by nobody and not shown
+    /// by the map, stays unseen (4.5 item 5). `planning` is nil while browsing.
+    public static func of(_ airport: AirportID, charted: Set<AirportID>, mapGaps: [AirportID: Gap],
+                          planning: PlanningReach?) -> DotReach {
+        let onTheMap = charted.contains(airport) || mapGaps[airport] != nil
+        let beyondForPlane = onTheMap && planning?.justBeyond[airport] != nil
+        let state: ReachState = if beyondForPlane {
+            .justBeyond
+        } else if charted.contains(airport) {
+            .charted
+        } else if mapGaps[airport] != nil {
+            .justBeyond
+        } else {
+            .uncharted
+        }
+        return DotReach(state: state, inReach: planning?.inReach.contains(airport) ?? false,
+                        isJustBeyondForPlane: beyondForPlane)
+    }
 }
 
 extension Engine {
@@ -52,6 +93,6 @@ extension GameState {
     /// Systems Detail 16.3 item 1: 1.5 for your cities, cities in reach and just beyond, 1.0 for other charted.
     /// "In reach" is for planning (this plane from the selected airport); browsing passes none.
     public func pickWeight(of airport: AirportID, inReach: Set<AirportID>, justBeyond: Set<AirportID>) -> Double {
-        pickWeight(of: airport) == 1.5 || inReach.contains(airport) || justBeyond.contains(airport) ? 1.5 : 1.0
+        isOnARoute(airport) || inReach.contains(airport) || justBeyond.contains(airport) ? 1.5 : 1.0
     }
 }

@@ -324,18 +324,13 @@ struct ContentView: View {
         planningReach = Engine.planningReach(from: airport, spec: spec, world: store.world)
     }
 
-    /// The airports that are charted or just beyond, and so drawn: what the chart shows (4.5).
-    private func reach(of id: AirportID) -> ReachState {
-        guard let state = store.state else { return .uncharted }
-        let charted = state.charted.contains(id)
-        if let planningReach {
-            // Relative to the selected airport; an airport nobody has charted or come near stays unseen.
-            if planningReach.justBeyond[id] != nil, charted || mapBeyond[id] != nil { return .justBeyond }
-            return charted ? .charted : .uncharted
-        }
-        if charted { return .charted }
-        return mapBeyond[id] != nil ? .justBeyond : .uncharted
+    /// What an airport's dot shows: the core's rule (`DotReach`), so that the chart (4.5) and the planning sets
+    /// (16.2 table) are mapped in one tested place.
+    private func dotReach(of id: AirportID) -> DotReach {
+        DotReach.of(id, charted: store.state?.charted ?? [], mapGaps: mapBeyond, planning: planningReach)
     }
+
+    private func reach(of id: AirportID) -> ReachState { dotReach(of: id).state }
 
     /// Who a tap may pick or a line may snap to: charted and just-beyond airports, weighted (16.3 item 1).
     private var candidates: [PickCandidate<AirportID>] {
@@ -367,7 +362,8 @@ struct ContentView: View {
         let selected = workshop?.airport ?? store.selected
         let snap = motion.drawing?.snap
         return store.airports.compactMap { airport in
-            let reached = reach(of: airport.id)
+            let dot = dotReach(of: airport.id)
+            let reached = dot.state
             guard reached != .uncharted else { return nil }
             let isYours = yours.contains(airport.id)
             let kind: LabelKind? = if airport.id == selected {
@@ -389,7 +385,7 @@ struct ContentView: View {
             }
             return GlobeScene.Airport(
                 id: airport.id.code, position: airport.place.unitVector, city: airport.city, state: reached,
-                isYours: isYours, inReach: planningReach?.inReach.contains(airport.id) ?? false,
+                isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane,
                 isSelected: airport.id == selected, nameKind: kind,
                 gapText: reached == .justBeyond ? gaps[airport.id].map(GapText.text) : nil)
         }

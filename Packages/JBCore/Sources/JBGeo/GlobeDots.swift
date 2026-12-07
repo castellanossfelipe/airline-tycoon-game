@@ -29,9 +29,12 @@ public struct DotInput: Equatable, Sendable {
     public var isYours: Bool
     public var inReach: Bool
     public var isSelected: Bool
+    /// Just beyond for the plane being planned with, from the selected airport (the accent while planning).
+    /// A city just beyond across the map but not for this plane has `state == .justBeyond` and this false.
+    public var isJustBeyondForPlane: Bool
 
     public init(id: String, point: ScreenPoint, depth: Double, isTown: Bool, population: Double, state: ReachState,
-                isYours: Bool, inReach: Bool, isSelected: Bool = false) {
+                isYours: Bool, inReach: Bool, isSelected: Bool = false, isJustBeyondForPlane: Bool = false) {
         self.id = id
         self.point = point
         self.depth = depth
@@ -41,6 +44,7 @@ public struct DotInput: Equatable, Sendable {
         self.isYours = isYours
         self.inReach = inReach
         self.isSelected = isSelected
+        self.isJustBeyondForPlane = isJustBeyondForPlane
     }
 }
 
@@ -95,15 +99,15 @@ public enum GlobeDots {
     }
 
     /// 16.2 table. The selected airport is full ink. Browsing: yours is full ink, just beyond and the other
-    /// charted cities are quiet. Planning: only cities in this plane's reach are full ink, just beyond is
-    /// an accent, and everything else, your own cities out of reach included, is quiet.
+    /// charted cities are quiet. Planning: only cities in this plane's reach are full ink, just beyond for this
+    /// plane is an accent (a city just beyond across the map only keeps its quiet ring), and everything else, your own cities out of reach included, is quiet.
     private static func tone(of input: DotInput, mode: DotMode) -> DotTone {
         if input.isSelected { return .fullInk }
         switch mode {
         case .browsing:
             return input.state == .charted && input.isYours ? .fullInk : .quiet
         case .planning:
-            if input.state == .justBeyond { return .accent }
+            if input.isJustBeyondForPlane { return .accent }
             return input.inReach ? .fullInk : .quiet
         }
     }

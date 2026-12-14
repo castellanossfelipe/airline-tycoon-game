@@ -24,3 +24,23 @@ def test_the_reference_disagreeing_with_the_document_writes_nothing(monkeypatch,
     with pytest.raises(SystemExit):
         reference_charting.main()
     assert not (tmp_path / "out.json").exists()
+
+
+# The diversion layer (Systems Detail 4.3, decided 14 Dec 2026).
+
+def test_the_reference_band_uses_the_diversion_layer():
+    committed = json.loads(reference_charting.OUTPUT.read_text())
+    rows = {(row["from"], row["to"]): row for row in committed["bandLegs"]}
+    for start, end in [("KLGA", "CYYZ"), ("KLGA", "KMDW"), ("KLGA", "KATL"), ("LOWW", "LSZH")]:
+        assert rows[(start, end)]["broken"] is False, (start, end)
+    for start, end in [("KLGA", "TXKF"), ("CYQX", "EINN"), ("BIKF", "EGPK")]:
+        assert rows[(start, end)]["broken"] is True, (start, end)
+        assert rows[(start, end)]["worstMinutes"] > 0
+
+
+def test_the_five_golden_legs_are_what_they_were_before_the_layer():
+    committed = json.loads(reference_charting.OUTPUT.read_text())
+    assert [(r["plane"], r["to"], r["status"], r["gap"]) for r in committed["legs"]] == [
+        ("dakota", "CYUL", "charted", None), ("dakota", "CYQX", "justBeyond", "km"),
+        ("dakota", "TXKF", "justBeyond", "band"), ("dakota", "EINN", "uncharted", None),
+        ("skymaster", "CYQX", "charted", None)]

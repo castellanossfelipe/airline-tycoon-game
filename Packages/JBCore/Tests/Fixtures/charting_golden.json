@@ -51,5 +51,56 @@
    "effectiveRangeKm": 3819.21,
    "gapKm": 0
   }
+ ],
+ "bandLegs": [
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "CYYZ",
+   "broken": false,
+   "worstMinutes": 0.0
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "KMDW",
+   "broken": false,
+   "worstMinutes": 0.0
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "KATL",
+   "broken": false,
+   "worstMinutes": 0.0
+  },
+  {
+   "plane": "dakota",
+   "from": "LOWW",
+   "to": "LSZH",
+   "broken": false,
+   "worstMinutes": 0.0
+  },
+  {
+   "plane": "dakota",
+   "from": "KLGA",
+   "to": "TXKF",
+   "broken": true,
+   "worstMinutes": 64.325
+  },
+  {
+   "plane": "dakota",
+   "from": "CYQX",
+   "to": "EINN",
+   "broken": true,
+   "worstMinutes": 219.789
+  },
+  {
+   "plane": "dakota",
+   "from": "BIKF",
+   "to": "EGPK",
+   "broken": true,
+   "worstMinutes": 26.187
+  }
  ]
 }

@@ -20,6 +20,7 @@ from reference_geography import sample_points
 
 ROOT = Path(__file__).resolve().parents[1]
 AIRPORTS = ROOT / "App/Resources/World/airports.json"
+FIELDS = ROOT / "App/Resources/World/diversion_fields.json"
 OUTPUT = ROOT / "Packages/JBCore/Tests/Fixtures/charting_golden.json"
 
 JUST_BEYOND_FLOOR = -0.25  # 4.5 item 4 [tune]
@@ -39,6 +40,23 @@ EXPECTED = [
 ]
 
 
+# (plane, from, to, whether the band breaks). Systems Detail 4.3 (14 Dec 2026): overland legs a
+# DC-3 flew daily pass once the never-drawn diversion fields count; ocean gaps still break.
+BAND_EXPECTED = [
+    ("dakota", "KLGA", "CYYZ", False), ("dakota", "KLGA", "KMDW", False),
+    ("dakota", "KLGA", "KATL", False), ("dakota", "LOWW", "LSZH", False),
+    ("dakota", "KLGA", "TXKF", True), ("dakota", "CYQX", "EINN", True),
+    ("dakota", "BIKF", "EGPK", True),
+]
+_fields = []
+
+
+def diversion_places():
+    if not _fields:
+        _fields.extend((x["latDeg"], x["lonDeg"]) for x in json.loads(FIELDS.read_text()))
+    return _fields
+
+
 def runway_factor(airport, plane):
     """4.2: 1, the ratio when it is 0.7 to 1, or None for unusable."""
     need = plane["runway"] * (1 + 0.06 * airport["elevationFt"] / 1000) * (1.15 if airport["hot"] else 1)
@@ -46,13 +64,18 @@ def runway_factor(airport, plane):
     return 1.0 if ratio >= 1 else ratio if ratio >= 0.7 else None
 
 
-def band_broken(a, b, plane, airports):
-    """4.3: a twin's 25 km samples must each be within one hour of some airport."""
+def band_worst_minutes(a, b, plane, airports):
+    """4.3: a twin's 25 km samples must each be within one hour of some airport, curated or a
+    diversion field. How many minutes more than an hour the worst sample is; 0 if none is."""
     if plane["engines"] != 2:
-        return False
-    places = [(x["latDeg"], x["lonDeg"]) for x in airports.values()]
-    return any(min(wind_ref.distance_km(s, p) for p in places) > plane["cruise"]
-               for s in sample_points(a, b))
+        return 0.0
+    places = [(x["latDeg"], x["lonDeg"]) for x in airports.values()] + diversion_places()
+    farthest = max(min(wind_ref.distance_km(s, p) for p in places) for s in sample_points(a, b))
+    return max(0.0, (farthest - plane["cruise"]) / plane["cruise"] * 60)
+
+
+def band_broken(a, b, plane, airports):
+    return band_worst_minutes(a, b, plane, airports) > 0
 
 
 def classify(plane_name, start, end, airports, wind):
@@ -88,11 +111,21 @@ def main():
         rows.append({"plane": plane, "from": start, "to": end, "status": status, "gap": kind,
                      "distanceKm": round(distance, 2), "effectiveRangeKm": round(effective, 2),
                      "gapKm": round(max(0, distance - effective), 2)})
+    band_rows = []
+    for plane, start, end, broken in BAND_EXPECTED:
+        a, b = airports[start], airports[end]
+        minutes = band_worst_minutes((a["latDeg"], a["lonDeg"]), (b["latDeg"], b["lonDeg"]),
+                                     PLANES[plane], airports)
+        if (minutes > 0) != broken:
+            mismatches.append(f"{plane} {start}->{end}: document says band broken={broken}, "
+                              f"reference says {minutes > 0} ({minutes:.2f} min)")
+        band_rows.append({"plane": plane, "from": start, "to": end, "broken": broken,
+                          "worstMinutes": round(minutes, 3)})
     if mismatches:
         sys.exit("reference disagrees with Systems Detail 4.5 / 17:\n" + "\n".join(mismatches))
     OUTPUT.write_text(json.dumps({
         "source": "independent reference, pending S2.0 fixtures (tools/reference_charting.py)",
-        "legs": rows}, indent=1) + "\n")
+        "legs": rows, "bandLegs": band_rows}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

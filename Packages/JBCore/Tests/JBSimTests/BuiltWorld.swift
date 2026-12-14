@@ -31,3 +31,7 @@ func game(flying types: [String]) -> GameState {
     state.planeCount = types.count
     return state
 }
+
+@Test func builtWorldCarriesTheDiversionFields() throws {
+    #expect(try builtWorld().diversionFields.count > 1_000)
+}

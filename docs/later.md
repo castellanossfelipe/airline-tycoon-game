@@ -41,6 +41,9 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - Dashed pen and 'range ends' where the range runs out (S1.6).
 - Move the camera so the route and its ring sit above the route card.
 - A tap that re-aims the card gives no 'Also here' chips; add them if taps in crowded places miss.
+- S1.6 built: dots, tones, names by rank, the stillness rule, the fade, the snap name's place, "Also here" chips on `GameCard`, planning sets (JBSim `Engine.planningReach`). Not built: route fanning (16.2 item 4), previews while designing and drawing (dim light for cities not yet charted, 4.5 item 7), regional towns (no data until S3.1: `isTown` is false for every airport), "yours by passengers this year" as the sort key (no figures yet: sortKey is 0, so ID order), the history marker name kind, the airport-selected row (other routes at 40%) and the browsing accents.
+- S1.6: while planning, names go to the selected airport, the snap target, up to three just-beyond cities and your cities; gateways, crossroads and the rest only while browsing. The table says other charted cities are never named while planning; whether gateways and crossroads should join is for the phone.
+- S1.6: the layout's camera speed is measured between two draws of the Canvas (`NameMemory.speed`), as points per second at the screen middle. After the camera stops, frames run for 0.4 s so the layout can rerun and names can fade in (`GlobeView.settleSeconds`).
 
 ## S1.9 App tests
 

@@ -16,7 +16,12 @@ struct JustBeyondApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(store: store)
+            if StressRun.isOn {
+                // `-jbStress`: time the globe on a fixed scene; the game and its save stay shut.
+                StressScreen()
+            } else {
+                ContentView(store: store)
+            }
         }
     }
 }

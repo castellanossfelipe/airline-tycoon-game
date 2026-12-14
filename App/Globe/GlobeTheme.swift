@@ -10,6 +10,10 @@ struct GlobeTheme: Equatable {
     var arc: Color
     var label: Color
     var plane: Color
+    /// Reach tones as roles (Design Language 4.2): a dot's full ink, its accent, and its quiet.
+    var dotFull: Color
+    var dotAccent: Color
+    var dotQuiet: Color
     var coastWidth: CGFloat = 1
     var ringWidth: CGFloat = 1.5
     var arcWidth: CGFloat = 2
@@ -26,7 +30,10 @@ struct GlobeTheme: Equatable {
         ring: .blue,
         arc: .red,
         label: .black,
-        plane: .black)
+        plane: .black,
+        dotFull: .red,
+        dotAccent: .blue,
+        dotQuiet: Color(white: 0.25).opacity(0.5))
 
     static let paper = GlobeTheme(
         name: "Paper",
@@ -36,5 +43,8 @@ struct GlobeTheme: Equatable {
         ring: Color(red: 0.10, green: 0.35, blue: 0.38),
         arc: Color(red: 0.62, green: 0.16, blue: 0.10),
         label: Color(red: 0.22, green: 0.15, blue: 0.09),
-        plane: Color(red: 0.10, green: 0.08, blue: 0.06))
+        plane: Color(red: 0.10, green: 0.08, blue: 0.06),
+        dotFull: Color(red: 0.62, green: 0.16, blue: 0.10),
+        dotAccent: Color(red: 0.10, green: 0.35, blue: 0.38),
+        dotQuiet: Color(red: 0.36, green: 0.26, blue: 0.16).opacity(0.5))
 }

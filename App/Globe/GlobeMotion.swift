@@ -68,9 +68,13 @@ final class GlobeMotion {
     /// The drawing finger is near the rim or the screen edge.
     private(set) var edgeTurning = false
     private(set) var settling: Settling?
+    /// Whether a measuring run (`-jbStress`) is under way. Changes only as one starts and stops.
+    private(set) var isRunning = false
+    /// Counts the runs that lasted their whole time, so that one ending can be noticed.
+    private(set) var finishedRuns = 0
 
     /// Whether the camera moves by itself.
-    var isMoving: Bool { coast != nil || zooming != nil || edgeTurning }
+    var isMoving: Bool { coast != nil || zooming != nil || edgeTurning || isRunning }
 
     /// Whether frames have to run.
     var needsFrames: Bool { isMoving || settling != nil || drawing != nil }
@@ -89,6 +93,9 @@ final class GlobeMotion {
     @ObservationIgnored private var samples: [CameraSample] = []
     @ObservationIgnored private var candidates: [PickCandidate<AirportID>] = []
     @ObservationIgnored private var lastFrame = Date.distantPast
+    /// The globe moving by itself, during a run.
+    @ObservationIgnored private var spin: GlobeSpin?
+    @ObservationIgnored private var spinSecondsLeft = 0.0
 
     init(camera: GlobeCamera) {
         self.camera = camera
@@ -98,7 +105,24 @@ final class GlobeMotion {
     func show(_ camera: GlobeCamera) {
         coast = nil
         zooming = nil
+        stopRun()
         self.camera = camera
+    }
+
+    /// Moves the globe by itself for `seconds`. Any touch of the globe stops it.
+    func run(_ spin: GlobeSpin, for seconds: Double) {
+        coast = nil
+        zooming = nil
+        self.spin = spin
+        isRunning = true
+        spinSecondsLeft = seconds
+        lastFrame = .now
+    }
+
+    func stopRun() {
+        spin = nil
+        // Only on a change: every touch comes through here.
+        if isRunning { isRunning = false }
     }
 
     /// The first finger of a gesture is on the glass.
@@ -106,6 +130,7 @@ final class GlobeMotion {
         stoppedMovement = isMoving
         coast = nil
         zooming = nil
+        stopRun()
         landed = point
         hadTwoFingers = false
         movedGlobe = false
@@ -248,6 +273,15 @@ final class GlobeMotion {
         if var animation = zooming {
             animation.advance(&camera, by: seconds, in: viewport)
             zooming = animation.isFinished ? nil : animation
+        }
+        if var spinning = spin {
+            spinning.advance(&camera, by: seconds)
+            spinSecondsLeft -= seconds
+            spin = spinning
+            if spinSecondsLeft <= 0 {
+                stopRun()
+                finishedRuns += 1
+            }
         }
         if edgeTurning, let line = drawing {
             EdgeTurn.turn(&camera, finger: line.finger, in: viewport, seconds: seconds)

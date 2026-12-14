@@ -1,4 +1,4 @@
-S1.6a (#58) is done and merged (#60–#62); phone checks passed on the iPhone 13. The docs were brought up to date in the `docs/s1-6a-reach-notes` PR.
-Next: S1.6, first task the new stress scene (60 arcs, airport dots, label layout) on the iPhone 13 (Development Plan).
+S1.6 built (#65) and measured on the iPhone 13; the phone check's findings are decided in #66.
+Next: S1.6c Finish the legible globe (#67), its T1 test list first.
 
 Later: `docs/later.md`

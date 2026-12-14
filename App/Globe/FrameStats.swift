@@ -163,9 +163,13 @@ final class FrameRecorder {
         func range(_ values: [Int]) -> String {
             "\(values.min() ?? 0) to \(values.max() ?? 0)"
         }
+        // A stall is a draw over 100 ms, or 100 ms between two frames ending (ADR 0002, open item 1).
+        let slowDraws = frames.filter { $0.ms > 100 }.count
+        let gaps = zip(frames, frames.dropFirst()).filter { ($1.end - $0.end) > .milliseconds(100) }.count
         return [
             String(format: "%d frames, %.1f a second", frames.count, Double(frames.count) / seconds),
             "draw: \(spread(frames.map(\.ms)))",
+            "stalls over 100 ms: \(slowDraws) slow draws, \(gaps) gaps",
             "coast choice: \(spread(frames.map(\.drawn.chooseMs)))",
             "labels: \(spread(frames.map(\.drawn.labelMs)))",
             "coast points \(range(frames.map(\.drawn.coastPoints)))",

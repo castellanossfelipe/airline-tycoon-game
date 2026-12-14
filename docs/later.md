@@ -94,6 +94,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.5: Sydney (`YSSY`, Mascot) came early for the far-side route; check its name and tags against the Airports doc. The airports are 61, no longer only the North Atlantic list.
 - S1.6a: chart at calendar breakpoints in `advance`, and make `advance` return events (4.5 item 6: a type or part arrives, a dated runway changes). There is no calendar until M3, so `advance` charts nothing; the 10-hour vs ten 1-hour test is the guard.
 - S1.6a: charter destinations and city options. Item 1's charter rule (a flown charter destination is reached) and item 6's option rule (a city option that changes range or runway charts) wait for them; neither is built.
+- S1.6c (S3.1 timetable pass): OurAirports "closed" fields are excluded from the diversion layer, but many (wartime and early postwar fields) were open in 1946–57. The pass should consider adding dated closed fields, not only removing modern ones.
 
 ## S4.6 Planning without the drag
 

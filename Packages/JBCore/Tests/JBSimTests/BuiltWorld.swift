@@ -18,7 +18,8 @@ private func builtResource(_ name: String) throws -> Data {
 /// The world as the app has it: the built airports, planes and wind.
 func builtWorld() throws -> World {
     try World(airports: AirportsFile.decode(builtResource("airports.json")), planes: builtPlanes(),
-              wind: WindFile.decode(builtResource("wind.bin")))
+              wind: WindFile.decode(builtResource("wind.bin")),
+              diversionFields: DiversionFieldsFile.decode(builtResource("diversion_fields.json")))
 }
 
 /// A new game with these planes, plane-1 first, each the stock build of its type.

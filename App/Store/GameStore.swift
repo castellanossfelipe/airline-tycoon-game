@@ -29,9 +29,10 @@ final class GameStore {
     @ObservationIgnored private var mayWrite = false
     @ObservationIgnored private let log = Logger(subsystem: "JustBeyond", category: "Game")
 
-    init(airports: [Airport], planes: PlaneCatalog, wind: WindGrid, file: any SaveStore = FileSaveStore()) {
+    init(airports: [Airport], planes: PlaneCatalog, wind: WindGrid,
+         diversionFields: [DiversionField] = Airports.bundledDiversionFields, file: any SaveStore = FileSaveStore()) {
         self.airports = airports
-        world = World(airports: airports, planes: planes, wind: wind)
+        world = World(airports: airports, planes: planes, wind: wind, diversionFields: diversionFields)
         self.file = file
         maxStops = Self.launchMaxStops()
     }

@@ -1,4 +1,4 @@
-S1.6 T1–T4 built on branch `s1.6-stress-scene`; `scripts/check.sh` green. Open: T5 on the iPhone 13 (stress scene with names, Europe tap test), the phone checks listed in the PR, and Opus's review of the whole branch.
-Next: T5 numbers into the PR description (Opus copies them into ADR 0002), then merge.
+S1.6 built (#65) and measured on the iPhone 13; the phone check's findings are decided in #66.
+Next: S1.6c Finish the legible globe (#67), its T1 test list first.
 
 Later: `docs/later.md`

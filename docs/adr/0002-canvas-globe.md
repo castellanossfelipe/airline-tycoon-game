@@ -166,3 +166,20 @@ G0 was measured on one iOS version only, 27.2.1: the Mac has no simulator runtim
 ## Open items
 1. **A 200 ms stall** at 49.97 s of run 1, with a hang mark and no cause tagged (Release, iPhone 13, iOS 27.2.1). **Cause unknown.** It did not recur in 68 s of drag, flick and pinch. **Tripwire:** if a stall over 100 ms is seen again, it becomes a bug to fix at S0.4. S0.4 phone check, 29 Nov 2026: no stall over 100 ms seen (duration and build not recorded). Stays open as a tripwire for S1.6.
 2. **No recording was made of the spin alone.** Run 1 probably included some spinning, but that is an inference, not a record.
+
+## S1.6 re-measure (7 Dec 2026)
+The finished-globe scene asked for above: 60 arcs, a dot for each of the 61 airports, 61 name candidates through the label layout (up to 12 drawn), coast and ring, G0's five views, 60 s each (Release, iPhone 13 iPhone14,5, iOS 27.2.1, 60 Hz; brightness 1.00, thermal nominal at start and end, Low Power Mode off; PR #65).
+
+| View | Draw p95 (ms) | Max (ms) | Names p95 (ms) | Stalls over 100 ms |
+| --- | --- | --- | --- | --- |
+| A 1x | 4.95 | 9.24 | 0.27 | 0 |
+| B 4x New York | 5.04 | 5.41 | 0.47 | 0 |
+| C 10x London | 4.69 | 9.57 | 0.47 | 0 |
+| D 5.1x 65N 10E | 4.70 | 7.08 | 0.15 | 0 |
+| E 6x 60N 10E | 5.20 | 6.90 | 0.19 | 0 |
+
+- **Canvas holds** with dots and names: p95 at most 5.20 ms against 8 ms. Names cost at most 0.47 ms at p95.
+- View A turns at 40 pt/s, above the stillness threshold, so it times the moving path only; B to E cross the threshold and time the layout at rest too.
+- A stress figure, not a play figure: the scene names every airport with a made-up mix of states.
+- **Open item 1 (the 200 ms stall):** about 10 minutes of S1.6 runs saw no stall over 100 ms. Evidence, not proof; the tripwire stays.
+- **Still owed:** the same run on the oldest iPhone on iOS 18 that can be borrowed (XS or XR class). Not yet done.

@@ -323,6 +323,7 @@ The rules are in the Crossroads Spec (section 2) and Systems Detail 9. The flow:
 | Now (M1) | Workshop layout from 7.6 in grey box, portrait as a grey silhouette | S1.3c |
 | M1 | Route drawn as a light pen, committed as ink; plane portrait placeholder on the route card | S1.5 |
 | M1 | Theme roles (ink roles, reach tones, light) instead of fixed colours; the label switch on the night side | S1.6 |
+| M1 | The Era 3 starting palette (4.2) as the working theme, replacing the grey box; reach as light while planning (3.1 ranks 2 and 4); a thin halo under every name on the globe. Not the art pass (S6.2): values from 4.2 as they stand, World type still the system font. Decided 14 Dec 2026, after the S1.6 phone check (Systems Detail 16.2 item 6) | S1.6c |
 | M1 cool-down | **Light spike, 2 h:** night tint, 100 lights, 20 trails, measured on the iPhone 13 | S1.7 |
 | M2 | Profit as ink roles with icons | S2.5 |
 | M4 | Level-up card and preview (7.5); airport runway lights at night (7.3) | S4.1, S4.5 |

@@ -49,6 +49,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 
 ## M1 cool-down: tidy-ups and doc gaps
 
+- S1.6: route fanning (Systems Detail 16.2 item 4) is not built and not in S1.6c. Before it is: a route through a middle stop has two legs there, and fanning them apart would break the line at the stop. Decide whether a route counts once at each of its stops, with both legs sharing one offset.
 - S1.2: the ring's bisection starts at [0, R x (V + strongest grid wind) / V]; Systems Detail 4.4 does not say. A 2 km scan (60 airports, R 1,500, V 270) found 3 bearings with more than one answer, up to about 4 km apart, and the start picks which.
 - S1.2: "a headwind of V or more gives 0" holds for a uniform headwind; on a varying wind the bisection could find a reach further out. The built wind peaks at 79 km/h, so no real design gets there.
 - S1.2: `WindGrid.wind(at:)` traps on a huge finite coordinate (1e300), as `LandMask` and `OceanMap` do. Only a corrupt coordinate can reach it; fix all three together.

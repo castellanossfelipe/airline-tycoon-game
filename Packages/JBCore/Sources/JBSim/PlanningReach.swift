@@ -59,11 +59,12 @@ extension Engine {
 }
 
 public enum GapText {
-    /// "+340 km" or "band". A gap is rounded up to the whole km and never reads as nothing, so closing the gap
-    /// shown always clears it (the rule of `PlanCard`).
-    public static func text(_ gap: Gap) -> String {
+    /// "+340 km", or nil for the band: the map never puts it into words (Systems Detail 4.3). A gap is
+    /// rounded up to the whole km and never reads as nothing, so closing the gap shown always clears it
+    /// (the rule of `PlanCard`).
+    public static func text(_ gap: Gap) -> String? {
         switch gap {
-        case .band: "band"
+        case .band: nil
         case let .km(km): "+\(CardFormat.grouped(max(1, (km - 1e-9).rounded(.up)))) km"
         }
     }
@@ -71,7 +72,7 @@ public enum GapText {
 
 public struct NamedGap: Equatable, Sendable {
     public var id: AirportID
-    public var text: String
+    public var text: String?
 }
 
 public enum JustBeyondNames {

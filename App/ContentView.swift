@@ -387,7 +387,7 @@ struct ContentView: View {
                 id: airport.id.code, position: airport.place.unitVector, city: airport.city, state: reached,
                 isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane,
                 isSelected: airport.id == selected, nameKind: kind,
-                gapText: reached == .justBeyond ? gaps[airport.id].map(GapText.text) : nil)
+                gapText: reached == .justBeyond ? gaps[airport.id].flatMap(GapText.text) : nil)
         }
     }
 

@@ -61,7 +61,7 @@ public struct RouteCard: Equatable, Sendable {
         case let .range(from, to, gapKm):
             return "Out of range from \(city(from)) to \(city(to)) by \(CardFormat.grouped((gapKm - 1e-9).rounded(.up))) km"
         case let .band(minutes):
-            return "Outside the 60-minute band by \(CardFormat.grouped((minutes - 1e-9).rounded(.up))) min"
+            return PlanCard.minutesFromAirport(bandMinutes: minutes)
         }
     }
 }

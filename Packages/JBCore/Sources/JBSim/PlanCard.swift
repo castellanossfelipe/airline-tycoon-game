@@ -109,12 +109,10 @@ public struct PlanCard: Codable, Equatable, Sendable {
             case let .band(minutes):
                 failure = .band
                 // Rounded up, so that it never reads as nearer than it is.
-                let fromLand = Self.minutesFromLand(bandMinutes: minutes)
-                reason = "Too far from land. At its farthest, this route is \(fromLand) from the nearest "
-                    + "airport. A \(Self.word(type.engines))-engine plane may be at most "
-                    + "\(Self.bandLimitMinutes / 60) h from one."
-                fix = Self.bandFix(world.planes)
-                chipVerdict = "Too far from land (\(fromLand))"
+                let fromLand = Self.minutesFromAirport(bandMinutes: minutes)
+                reason = "\(fromLand) at its farthest."
+                fix = Self.bandFix(world.planes, type: type)
+                chipVerdict = fromLand
             }
         case .refused(.routeExists):
             // The preview has no legs for it.
@@ -157,10 +155,10 @@ public struct PlanCard: Codable, Equatable, Sendable {
         self.init(stops: [from, to], plane: plane, in: state, world: world)
     }
 
-    /// "2 h 16 min": the band's hour and what the leg goes beyond it.
-    static func minutesFromLand(bandMinutes: Double) -> String {
+    /// "2 h 5 min from an airport": the hour a leg may be from one and what it goes beyond it, rounded up.
+    static func minutesFromAirport(bandMinutes: Double) -> String {
         let minutes = (Double(bandLimitMinutes) + bandMinutes - 1e-9).rounded(.up)
-        return CardFormat.time(FlightHours(minutes / 60))
+        return "\(CardFormat.time(FlightHours(minutes / 60))) from an airport"
     }
 
     /// Spare range to the nearest kilometre, as the reason words a gap.
@@ -183,13 +181,16 @@ public struct PlanCard: Codable, Equatable, Sendable {
         }
     }
 
-    /// Types of four engines or more have no band.
-    private static func bandFix(_ planes: PlaneCatalog) -> String {
+    /// The rule and the fix, once, in the player's own plane's words (Systems Detail 4.3). Types of four
+    /// engines or more have no such limit.
+    private static func bandFix(_ planes: PlaneCatalog, type: PlaneType) -> String {
         let offered = planes.types.contains {
             $0.engines >= 4 && DesignRules.isAvailable(PlaneSpec(type: $0.id), in: planes)
         }
-        return offered ? "To fix: a four-engine plane has no such limit."
-            : "To fix: a plane with more engines has no such limit. None you can build yet."
+        let count = word(type.engines)
+        let rule = "\(count.prefix(1).uppercased() + count.dropFirst())-engine planes like your \(type.name) must stay within "
+            + "\(bandLimitMinutes / 60) h of an airport. "
+        return rule + (offered ? "A four-engine plane can fly this." : "A four-engine plane can fly this. None you can build yet.")
     }
 }
 
@@ -218,7 +219,7 @@ extension PlanCard {
             }
             if touching.contains(where: { !$0.bandStretches.isEmpty }) {
                 let minutes = touching.map(\.bandMinutes).max() ?? 0
-                return "\(city) · Too far from land (\(Self.minutesFromLand(bandMinutes: minutes)))"
+                return "\(city) · \(Self.minutesFromAirport(bandMinutes: minutes))"
             }
             let smallest = directions.compactMap(\.spareKm).min()
             return "\(city) · In reach · \(Self.spare(smallest)) spare"

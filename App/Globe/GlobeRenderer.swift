@@ -30,7 +30,7 @@ struct GlobeScene: Equatable, Sendable {
         /// What a name goes by (16.2 item 2), nil if it may not be named now.
         var nameKind: LabelKind?
         var sortKey = 0.0
-        /// "+340 km" or "band" for a just-beyond city.
+        /// "+340 km" for a just-beyond city; nil for one the band blocks (it gets a broken ring, no word).
         var gapText: String?
 
         /// The words of its name: the city, and the gap for a city just beyond.

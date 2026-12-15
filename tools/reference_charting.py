@@ -10,6 +10,7 @@ The expected status of each leg is written here from Systems Detail 4.5 and 17. 
 computes the status on its own and must agree; if it does not, this script stops and writes nothing.
 Never change an expected status to make it agree: the document may be wrong.
 """
+import bisect
 import json
 import math
 import sys
@@ -64,13 +65,39 @@ def runway_factor(airport, plane):
     return 1.0 if ratio >= 1 else ratio if ratio >= 0.7 else None
 
 
-def band_worst_minutes(a, b, plane, airports):
+# Off only to check that the bucket changes no answer (tests do).
+USE_BUCKET = True
+_by_latitude = []  # (latitude, place) of every airport and diversion field, sorted by latitude
+
+
+def _places_by_latitude(airports):
+    if not _by_latitude:
+        places = [(x["latDeg"], x["lonDeg"]) for x in airports.values()] + diversion_places()
+        _by_latitude.extend(sorted((p[0], p) for p in places))
+    return _by_latitude
+
+
+def _nearest(sample, cruise, airports, use_bucket=None):
+    """Distance to the nearest place. A place within the band is at most `cruise` / 111.19 degrees
+    of latitude away, so the places in that window find it exactly; if none is within the band, the
+    sample is out of it and every place is looked at."""
+    places = _places_by_latitude(airports)
+    if USE_BUCKET if use_bucket is None else use_bucket:
+        reach = cruise / (math.pi * wind_ref.RADIUS_KM / 180) + 1e-6
+        low = bisect.bisect_left(places, (sample[0] - reach, ()))
+        high = bisect.bisect_right(places, (sample[0] + reach, (float("inf"),)))
+        near = min((wind_ref.distance_km(sample, p) for _, p in places[low:high]), default=None)
+        if near is not None and near <= cruise:
+            return near
+    return min(wind_ref.distance_km(sample, p) for _, p in places)
+
+
+def band_worst_minutes(a, b, plane, airports, use_bucket=None):
     """4.3: a twin's 25 km samples must each be within one hour of some airport, curated or a
     diversion field. How many minutes more than an hour the worst sample is; 0 if none is."""
     if plane["engines"] != 2:
         return 0.0
-    places = [(x["latDeg"], x["lonDeg"]) for x in airports.values()] + diversion_places()
-    farthest = max(min(wind_ref.distance_km(s, p) for p in places) for s in sample_points(a, b))
+    farthest = max(_nearest(s, plane["cruise"], airports, use_bucket) for s in sample_points(a, b))
     return max(0.0, (farthest - plane["cruise"]) / plane["cruise"] * 60)
 
 
@@ -88,7 +115,8 @@ def classify(plane_name, start, end, airports, wind):
     effective = (0 if factor is None
                  else plane["range"] * max(0, plane["cruise"] + tailwind) / plane["cruise"] * factor)
     margin = None if factor is None else effective / distance - 1
-    broken = band_broken(pa, pb, plane, airports)
+    # The band only matters for a leg the range allows (4.5 item 3), so it is not worked for the rest.
+    broken = margin is not None and margin >= 0 and band_broken(pa, pb, plane, airports)
     if margin is not None and margin >= 0 and not broken:
         return "charted", None, distance, effective, tailwind
     if margin is not None and margin >= 0 and broken:

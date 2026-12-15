@@ -44,3 +44,17 @@ def test_the_five_golden_legs_are_what_they_were_before_the_layer():
         ("dakota", "CYUL", "charted", None), ("dakota", "CYQX", "justBeyond", "km"),
         ("dakota", "TXKF", "justBeyond", "band"), ("dakota", "EINN", "uncharted", None),
         ("skymaster", "CYQX", "charted", None)]
+
+
+def test_the_latitude_bucket_changes_no_band_answer(monkeypatch):
+    airports = {x["id"]: x for x in json.loads(reference_charting.AIRPORTS.read_text())}
+    plane = reference_charting.PLANES["dakota"]
+
+    def minutes():
+        return [round(reference_charting.band_worst_minutes(
+            (airports[a]["latDeg"], airports[a]["lonDeg"]), (airports[b]["latDeg"], airports[b]["lonDeg"]),
+            plane, airports), 3) for _, a, b, _ in reference_charting.BAND_EXPECTED]
+
+    with_bucket = minutes()
+    monkeypatch.setattr(reference_charting, "USE_BUCKET", False)
+    assert minutes() == with_bucket

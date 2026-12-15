@@ -37,7 +37,7 @@ public enum Charting {
     /// already shows: it is kept, and those cities are not checked again.
     public static func compute(reached: Set<AirportID>, charted: Set<AirportID> = [], specs: [PlaneSpec], world: World,
                                wind: WindGrid) -> ChartingResult {
-        let diversion = DiversionFields(world.allAirports)
+        let diversion = world.diversionIndex
         let strongest = wind.strongestKmh
         // `farthestKm` is the longest leg that can still be just beyond: the range stretched by the
         // strongest wind, less the margin (item 9). Past it the full check cannot say yes.

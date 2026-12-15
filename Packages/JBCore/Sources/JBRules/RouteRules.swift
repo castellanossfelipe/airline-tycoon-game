@@ -39,13 +39,12 @@ public enum RouteRules {
         guard airports.count >= 2, airports.count == stops.count, Set(stops).count == stops.count else {
             return RouteResult(legs: [])
         }
-        let fields = world.allAirports
         return RouteResult(legs: zip(airports, airports.dropFirst()).map { from, to in
             RouteLeg(
                 out: LegRules.check(from: from, to: to, stats: stats, wind: wind),
                 back: LegRules.check(from: to, to: from, stats: stats, wind: wind),
                 band: BandRules.check(from: from, to: to, cruiseKmh: stats.cruiseKmh, engines: engines,
-                                      diversionFields: fields))
+                                      fields: world.diversionIndex))
         })
     }
 }

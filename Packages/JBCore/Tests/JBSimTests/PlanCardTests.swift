@@ -33,7 +33,8 @@ private func alreadyFlying() throws -> GameState {
                             to: state, world: builtWorld()).get().0
 }
 
-private let bandReason = "Too far from land. At its farthest, this route is 2 h 16 min from the nearest airport. "
+// S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+private let bandReason = "Too far from land. At its farthest, this route is 2 h 5 min from the nearest airport. "
     + "A two-engine plane may be at most 1 h from one."
 
 // The goldens. Never edit them to suit the code.
@@ -133,8 +134,10 @@ private let bandReason = "Too far from land. At its farthest, this route is 2 h 
         Issue.record("no preview")
         return
     }
-    #expect(Int((60 + route.worstBandMinutes).rounded(.up)) == 2 * 60 + 16)
-    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(Int((60 + route.worstBandMinutes).rounded(.up)) == 2 * 60 + 5)
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 5 min)")
 }
 
 @Test(arguments: [
@@ -152,7 +155,8 @@ func planCardNeverDisagreesWithRouteCard(to: AirportID, type: String) throws {
 
 @Test func planCardChipTexts() throws {
     #expect(try plan(philadelphia).chip == "Philadelphia · In reach · 1,135 km spare")
-    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 5 min)")
     #expect(try plan(london, in: testWorld).chip == "London · 4,037 km out of range")
     #expect(try plan(strip, in: stripWorld()).chip == "Strip · Runway too short")
     #expect(try plan(philadelphia, state: alreadyFlying()).chip == "Philadelphia · Already flying")
@@ -280,9 +284,10 @@ private func fingerChipInStripWorld(_ stops: [AirportID], at index: Int) throws 
     #expect(try fingerChipInStripWorld([strip, newYork], at: 0) == "Strip · Runway too short")
 }
 
-/// A leg's own band minutes: the Bermuda leg is 2 h 16 min from land, as its card says.
+/// A leg's own band minutes: the Bermuda leg is 2 h 5 min from land, as its card says.
 @Test func theChipNamesTheBandOfALegThatTouchesTheCity() throws {
-    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · Too far from land (2 h 5 min)")
 }
 
 /// A band failure on the far leg does not colour a city whose legs are fine.
@@ -304,8 +309,9 @@ private func fingerChipCard(_ stops: [AirportID]) throws -> PlanCard {
     try line(stops, types: ["dakota"])
 }
 
-/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 16 min):
+/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 5 min):
 /// the band named is the worse of them.
 @Test func theChipNamesTheWorstBandOfTheLegsThatTouchTheCity() throws {
-    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · Too far from land (2 h 5 min)")
 }

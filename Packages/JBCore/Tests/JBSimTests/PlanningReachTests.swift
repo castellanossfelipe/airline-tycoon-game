@@ -62,7 +62,6 @@ private let gapWords: [(Gap, String)] = [
     (Gap.km(339.2), "+340 km"),
     (Gap.km(0.2), "+1 km"),
     (Gap.km(1_340), "+1,340 km"),
-    (Gap.band, "band"),
 ]
 
 @Test(arguments: gapWords)
@@ -74,8 +73,10 @@ func gapIsWordedRoundedUpAndGrouped(gap: Gap, text: String) {
     // Gander is out of range: kilometres (17.52 rounds up to 18). Bermuda is in range, blocked only by the band.
     let world = try builtWorld()
     let reach = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
-    #expect(reach.justBeyond[gander].map(GapText.text) == "+18 km")
-    #expect(reach.justBeyond[bermuda].map(GapText.text) == "band")
+    #expect(reach.justBeyond[gander].flatMap(GapText.text) == "+18 km")
+    // S1.6c: the band has no word (Systems Detail 4.3); was "band".
+    #expect(reach.justBeyond[bermuda].flatMap(GapText.text) == nil)
+    #expect(reach.justBeyond[bermuda] == .band)
 }
 
 // MARK: - Which just-beyond cities are named
@@ -89,7 +90,8 @@ private let gaps: [AirportID: Gap] = [
     // Smallest gap first; a band-blocked city counts as 0 and goes first; ties go by ID.
     let named = JustBeyondNames.choose(gaps, planning: true)
     #expect(named.map(\.id.code) == ["BBBB", "CCCC", "EEEE"])
-    #expect(named.map(\.text) == ["band", "+120 km", "+120 km"])
+    // S1.6c: the band has no word (Systems Detail 4.3); was "band". T4 stops naming such a city at all.
+    #expect(named.map(\.text) == [nil, "+120 km", "+120 km"])
 }
 
 @Test func whileBrowsingEveryJustBeyondCityIsOfferedForANameInTheSameOrder() {

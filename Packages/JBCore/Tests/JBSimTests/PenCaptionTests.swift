@@ -30,7 +30,7 @@ import Testing
     let alongKm = GreatCircle.distanceKm(from: start, to: place)
     #expect(abs(alongKm - (stretches[1].fromKm + stretches[1].toKm) / 2) < 1e-6)
     let minutes = Int((60 + route.worstBandMinutes).rounded(.up))
-    #expect(caption.text == "\(minutes / 60) h \(minutes % 60) min from land")
+    #expect(caption.text == "\(minutes / 60) h \(minutes % 60) min from an airport")
 }
 
 @Test func aRouteInTheBandHasNoCaption() throws {

@@ -357,8 +357,10 @@ struct ContentView: View {
         let planning = planningReach != nil
         let gaps = planningReach?.justBeyond ?? mapBeyond
         // While planning only three just-beyond cities are named, smallest gap first.
-        let named = Set(JustBeyondNames.choose(gaps.filter { reach(of: $0.key) == .justBeyond },
-                                               planning: planning).map(\.id))
+        // A band-only city is not named while planning; browsing names none with a number (16.2).
+        let chosen = JustBeyondNames.choose(gaps.filter { reach(of: $0.key) == .justBeyond }, planning: planning)
+        let named = Set(chosen.map(\.id))
+        let gapTexts = Dictionary(uniqueKeysWithValues: chosen.compactMap { name in name.text.map { (name.id, $0) } })
         let selected = workshop?.airport ?? store.selected
         let snap = motion.drawing?.snap
         return store.airports.compactMap { airport in
@@ -385,9 +387,9 @@ struct ContentView: View {
             }
             return GlobeScene.Airport(
                 id: airport.id.code, position: airport.place.unitVector, city: airport.city, state: reached,
-                isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane,
+                isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane, isBandOnly: dot.isBandOnly,
                 isSelected: airport.id == selected, nameKind: kind,
-                gapText: reached == .justBeyond ? gaps[airport.id].flatMap(GapText.text) : nil)
+                gapText: reached == .justBeyond ? gapTexts[airport.id] : nil)
         }
     }
 

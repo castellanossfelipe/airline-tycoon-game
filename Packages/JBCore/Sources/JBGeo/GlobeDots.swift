@@ -15,7 +15,16 @@ public enum DotTone: Codable, Equatable, Sendable {
 }
 
 public enum DotShape: Codable, Equatable, Sendable {
-    case solid, openRing
+    /// `brokenRing` is an open ring with a notch: a city blocked only by the 60-minute rule (16.2).
+    case solid, openRing, brokenRing
+}
+
+/// The broken ring's notch (Systems Detail 16.2 table). At 2.5 to 4 pt a small notch would not read, so
+/// it is a quarter of the ring. [tune]
+public enum BrokenRing {
+    public static let notchDegrees = 90.0
+    /// The arc that is drawn, in degrees clockwise from 12 o'clock: the notch is centred there.
+    public static let drawnArc = (startDeg: notchDegrees / 2, endDeg: 360 - notchDegrees / 2)
 }
 
 public struct DotInput: Equatable, Sendable {
@@ -32,9 +41,12 @@ public struct DotInput: Equatable, Sendable {
     /// Just beyond for the plane being planned with, from the selected airport (the accent while planning).
     /// A city just beyond across the map but not for this plane has `state == .justBeyond` and this false.
     public var isJustBeyondForPlane: Bool
+    /// Just beyond only because of the band: a broken ring, never a gap name.
+    public var isBandOnly: Bool
 
     public init(id: String, point: ScreenPoint, depth: Double, isTown: Bool, population: Double, state: ReachState,
-                isYours: Bool, inReach: Bool, isSelected: Bool = false, isJustBeyondForPlane: Bool = false) {
+                isYours: Bool, inReach: Bool, isSelected: Bool = false, isJustBeyondForPlane: Bool = false,
+                isBandOnly: Bool = false) {
         self.id = id
         self.point = point
         self.depth = depth
@@ -45,6 +57,7 @@ public struct DotInput: Equatable, Sendable {
         self.inReach = inReach
         self.isSelected = isSelected
         self.isJustBeyondForPlane = isJustBeyondForPlane
+        self.isBandOnly = isBandOnly
     }
 }
 
@@ -89,7 +102,7 @@ public enum GlobeDots {
         let radius = radius(atZoom: zoom)
         return kept.map {
             DrawnDot(id: $0.id, point: $0.point, radius: radius, tone: tone(of: $0, mode: mode),
-                     shape: $0.state == .justBeyond ? .openRing : .solid)
+                     shape: $0.state == .justBeyond ? ($0.isBandOnly ? .brokenRing : .openRing) : .solid)
         }
     }
 

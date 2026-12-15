@@ -26,6 +26,8 @@ struct GlobeScene: Equatable, Sendable {
         var inReach = false
         /// Just beyond for the plane being planned with: the accent while planning.
         var isJustBeyondForPlane = false
+        /// Just beyond only for the band: a broken ring.
+        var isBandOnly = false
         var isSelected = false
         /// What a name goes by (16.2 item 2), nil if it may not be named now.
         var nameKind: LabelKind?

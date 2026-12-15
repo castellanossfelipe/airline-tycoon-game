@@ -166,12 +166,23 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             case .quiet: theme.dotQuiet
             }
         }
-        for shape in [DotShape.solid, .openRing] {
+        for shape in [DotShape.solid, .openRing, .brokenRing] {
             for dotTone in [DotTone.quiet, .accent, .fullInk] {
                 var shapes = Path()
                 for dot in dots where dot.shape == shape && dot.tone == dotTone && !selectedIDs.contains(dot.id) {
-                    shapes.addEllipse(in: CGRect(x: dot.point.x - dot.radius, y: dot.point.y - dot.radius,
-                                                 width: dot.radius * 2, height: dot.radius * 2))
+                    if shape == .brokenRing {
+                        // An open ring with its notch at 12 o'clock (16.2): points by hand, clockwise on screen.
+                        let arc = BrokenRing.drawnArc
+                        for step in 0...24 {
+                            let degrees = arc.startDeg + (arc.endDeg - arc.startDeg) * Double(step) / 24
+                            let point = CGPoint(x: dot.point.x + dot.radius * sin(degrees * .pi / 180),
+                                                y: dot.point.y - dot.radius * cos(degrees * .pi / 180))
+                            if step == 0 { shapes.move(to: point) } else { shapes.addLine(to: point) }
+                        }
+                    } else {
+                        shapes.addEllipse(in: CGRect(x: dot.point.x - dot.radius, y: dot.point.y - dot.radius,
+                                                     width: dot.radius * 2, height: dot.radius * 2))
+                    }
                 }
                 if shape == .solid {
                     context.fill(shapes, with: .color(tone(dotTone)))
@@ -288,7 +299,7 @@ extension GlobeScene {
             return DotInput(id: airport.id, point: ScreenPoint(x: point.x, y: point.y), depth: projected.depth,
                             isTown: airport.isTown, population: airport.population, state: airport.state,
                             isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected,
-                            isJustBeyondForPlane: airport.isJustBeyondForPlane)
+                            isJustBeyondForPlane: airport.isJustBeyondForPlane, isBandOnly: airport.isBandOnly)
         }
     }
 }

@@ -20,11 +20,14 @@ public struct DotReach: Equatable, Sendable {
     public var inReach: Bool
     /// Just beyond for this plane from the selected airport: the accent while planning.
     public var isJustBeyondForPlane: Bool
+    /// Just beyond only because of the band (the gap that decides the dot is `.band`): a broken ring.
+    public var isBandOnly: Bool
 
-    public init(state: ReachState, inReach: Bool, isJustBeyondForPlane: Bool) {
+    public init(state: ReachState, inReach: Bool, isJustBeyondForPlane: Bool, isBandOnly: Bool = false) {
         self.state = state
         self.inReach = inReach
         self.isJustBeyondForPlane = isJustBeyondForPlane
+        self.isBandOnly = isBandOnly
     }
 
     /// Every charted or map-wide just-beyond airport is seen, planning or not; a charted city can also be just
@@ -43,8 +46,10 @@ public struct DotReach: Equatable, Sendable {
         } else {
             .uncharted
         }
+        // The gap that decides the dot: this plane's while planning, else the map's. A km gap is a plain ring.
+        let gap = beyondForPlane ? planning?.justBeyond[airport] : (state == .justBeyond ? mapGaps[airport] : nil)
         return DotReach(state: state, inReach: planning?.inReach.contains(airport) ?? false,
-                        isJustBeyondForPlane: beyondForPlane)
+                        isJustBeyondForPlane: beyondForPlane, isBandOnly: state == .justBeyond && gap == .band)
     }
 }
 
@@ -76,17 +81,29 @@ public struct NamedGap: Equatable, Sendable {
 }
 
 public enum JustBeyondNames {
-    /// The just-beyond cities in the order to name them: smallest gap first, a band-blocked city counting as 0,
-    /// ties by ID. While planning only the first three are offered for a name (16.2 table); browsing offers
-    /// all and the label layout's cap decides. Every just-beyond city keeps its ring and dot either way.
+    /// The just-beyond cities in the order to name them: smallest km gap first, ties by ID, a band-only city
+    /// after every km gap (16.2). While planning only km gaps are named, at most three, with their number;
+    /// a band-only city is never named (its ring is broken and its reason is on the card and the pen).
+    /// Browsing offers every just-beyond city, without a number, and the label layout's cap decides.
+    /// Every just-beyond city keeps its ring and dot either way.
     public static func choose(_ gaps: [AirportID: Gap], planning: Bool) -> [NamedGap] {
-        func km(_ gap: Gap) -> Double {
-            if case let .km(value) = gap { value } else { 0 }
+        func km(_ gap: Gap) -> Double? {
+            if case let .km(value) = gap { value } else { nil }
         }
         let ordered = gaps.sorted { a, b in
-            km(a.value) != km(b.value) ? km(a.value) < km(b.value) : a.key.code < b.key.code
+            switch (km(a.value), km(b.value)) {
+            case let (x?, y?): x != y ? x < y : a.key.code < b.key.code
+            case (_?, nil): true
+            case (nil, _?): false
+            case (nil, nil): a.key.code < b.key.code
+            }
         }
-        return ordered.prefix(planning ? 3 : ordered.count).map { NamedGap(id: $0.key, text: GapText.text($0.value)) }
+        if planning {
+            return ordered.filter { km($0.value) != nil }.prefix(3).map {
+                NamedGap(id: $0.key, text: GapText.text($0.value))
+            }
+        }
+        return ordered.map { NamedGap(id: $0.key, text: nil) }
     }
 }
 

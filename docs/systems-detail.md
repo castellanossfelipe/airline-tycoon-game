@@ -725,7 +725,7 @@ Decided 30 Nov 2026 (Design Language 3). **The era prints the world; your airlin
 6. **One light** in every era: core #FFF8E6, light #FFD27A, halo #FFB340 [tune] (Design Language 3.4). Only the ink changes with the theme.
 7. **Reduce Motion:** no trails; the night redraws only when the camera rests or the app returns; light to ink is a fade.
 8. **Budget:** glow is pre-drawn sprites with additive blending, never a live blur. The night tint, 100 lights and 20 trails must fit the 8 ms p95 frame on the iPhone 13 (Development Plan S1.7).
-9. **Charting.** When cities are charted (4.5), the pen draws each dot and its name fades in over 0.3 s [tune], with a soft printing sound and a light haptic, once per city; several at once are drawn nearest first within 0.6 s in all [tune]. Cities in a preview (4.5 item 7) are dim light until the change is committed. Under Reduce Motion they fade.
+9. **Charting.** When cities are charted (4.5), the pen draws each dot and its name fades in over 0.3 s [tune], with a soft printing sound and one light haptic for the whole batch (changed 16 Dec 2026: once per city was too much when a design charts many at once; S6.4 may tie the sound to each city); several at once are drawn nearest first within 0.6 s in all [tune]. Cities in a preview (4.5 item 7) are dim light until the change is committed. Under Reduce Motion they fade, all together, with no stagger (16 Dec 2026).
 
 ---
 

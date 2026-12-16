@@ -14,6 +14,8 @@ struct GlobeTheme: Equatable {
     var dotFull: Color
     var dotAccent: Color
     var dotQuiet: Color
+    /// The dim light of a city a design on the workbench would chart (Systems Detail 4.5 item 7).
+    var previewLight: Color
     var coastWidth: CGFloat = 1
     var ringWidth: CGFloat = 1.5
     var arcWidth: CGFloat = 2
@@ -33,7 +35,8 @@ struct GlobeTheme: Equatable {
         plane: .black,
         dotFull: .red,
         dotAccent: .blue,
-        dotQuiet: Color(white: 0.25).opacity(0.5))
+        dotQuiet: Color(white: 0.25).opacity(0.5),
+        previewLight: Color.blue.opacity(0.3))
 
     static let paper = GlobeTheme(
         name: "Paper",
@@ -46,5 +49,6 @@ struct GlobeTheme: Equatable {
         plane: Color(red: 0.10, green: 0.08, blue: 0.06),
         dotFull: Color(red: 0.62, green: 0.16, blue: 0.10),
         dotAccent: Color(red: 0.10, green: 0.35, blue: 0.38),
-        dotQuiet: Color(red: 0.36, green: 0.26, blue: 0.16).opacity(0.5))
+        dotQuiet: Color(red: 0.36, green: 0.26, blue: 0.16).opacity(0.5),
+        previewLight: Color(red: 0.10, green: 0.35, blue: 0.38).opacity(0.3))
 }

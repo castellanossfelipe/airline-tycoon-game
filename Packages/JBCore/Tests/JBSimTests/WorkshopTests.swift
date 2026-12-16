@@ -313,7 +313,8 @@ private func skymasterWorkshop(from airport: AirportID = newYork) throws -> (Wor
 @Test func workshopWouldChartIsEmptyForTheDesignAlreadyFlown() throws {
     let world = try builtWorld()
     let shop = Workshop(airport: newYork)  // the stock Dakota the game starts with
-    #expect(shop.wouldChart(on: GameState.newGame(), world: world).isEmpty)
+    // After a new game the shell charts what the starting plane flies to (4.5 item 6).
+    #expect(shop.wouldChart(on: Engine.charting(GameState.newGame(), world: world), world: world).isEmpty)
 }
 
 @Test func workshopWouldChartWithNoAirportIsEmpty() throws {

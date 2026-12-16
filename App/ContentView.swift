@@ -41,12 +41,14 @@ struct ContentView: View {
     @State private var tapRanking: [AirportID] = []
     /// Where the airport card is, so names keep clear of it.
     @State private var gameCardFrame: CGRect = .zero
+    /// The cities the workshop's design would chart, shown as dim light.
+    @State private var previewCities: [AirportID] = []
     private static let screenSpace = "screen"
 
     var body: some View {
         GeometryReader { screen in
             let cardHeight = screen.size.height * workshopShare
-            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder,
+            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder, reveal: chartingReveal,
                       onTap: { touch, viewport in
                           // One ranking gives the pick and the chips, among the airports that are drawn.
                           let drawn = Set(GlobeDots.pickable(
@@ -108,10 +110,14 @@ struct ContentView: View {
         }
         // Works the ring out again only if the design or the airport has changed.
         .onChange(of: workshop) { updateRing() }
+        // Once saved, a design charts what it showed as dim light, so the light goes.
+        .onChange(of: store.revealBatches) { updateRing() }
         .onChange(of: workshop?.airport) { showRingAirport() }
         .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
+        // One light tick for a batch of newly charted cities, not one each (16.7 item 9).
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: store.revealBatches)
         // The pen taking hold; a drag that turns the globe gives none.
         .sensoryFeedback(.impact(weight: .medium), trigger: motion.drawing != nil) { _, drawing in drawing }
         // Each change of snap while a line is being drawn.
@@ -161,6 +167,17 @@ struct ContentView: View {
 
     private func updateRing() {
         if let wind = Winds.bundled { workshop?.updateRing(in: store.world, wind: wind) }
+        // What the design on screen would chart from the ring's airport (4.5 item 7), worked out once per change.
+        previewCities = workshop.flatMap { shop in
+            store.state.map { shop.wouldChart(on: $0, world: store.world) }
+        } ?? []
+    }
+
+    /// The newly charted cities with their fade times; Reduce Motion fades them together (16.7 item 9).
+    private var chartingReveal: (steps: [ChartingReveal.Step], startedAt: Date)? {
+        store.reveal.map {
+            (ChartingReveal.steps(for: $0.ids.map(\.code), reduceMotion: reduceMotion), $0.startedAt)
+        }
     }
 
     private func showRingAirport() {
@@ -476,6 +493,7 @@ struct ContentView: View {
         }
         if let workshop, let centre = workshop.airport.flatMap(store.world.airport)?.place {
             scene.shapedRings = [RangeRing.points(around: centre, distancesKm: workshop.ringKm)]
+            scene.previewLights = previewCities.compactMap { store.world.airport($0)?.place.unitVector }
         }
         addPlanning(to: &scene)
         return scene

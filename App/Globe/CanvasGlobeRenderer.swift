@@ -166,10 +166,22 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             case .quiet: theme.dotQuiet
             }
         }
+        // A city being drawn in is stroked on its own, at its opacity; the rest, as one path of each kind.
+        let fadingIDs = Set(scene.cityOpacity.filter { $0.value < 1 }.keys)
+        for (id, opacity) in scene.cityOpacity where opacity < 1 {
+            guard let dot = dots.first(where: { $0.id == id }), opacity > 0 else { continue }
+            var faded = context
+            faded.opacity = opacity
+            var path = Path()
+            path.addEllipse(in: CGRect(x: dot.point.x - dot.radius, y: dot.point.y - dot.radius,
+                                       width: dot.radius * 2, height: dot.radius * 2))
+            faded.fill(path, with: .color(tone(dot.tone)))
+        }
         for shape in [DotShape.solid, .openRing, .brokenRing] {
             for dotTone in [DotTone.quiet, .accent, .fullInk] {
                 var shapes = Path()
-                for dot in dots where dot.shape == shape && dot.tone == dotTone && !selectedIDs.contains(dot.id) {
+                for dot in dots where dot.shape == shape && dot.tone == dotTone && !selectedIDs.contains(dot.id)
+                    && !fadingIDs.contains(dot.id) {
                     if shape == .brokenRing {
                         // An open ring with its notch at 12 o'clock (16.2): points by hand, clockwise on screen.
                         let arc = BrokenRing.drawnArc
@@ -191,6 +203,8 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                 }
             }
         }
+        // What the design on the workbench would chart: dim light, no name.
+        spots(scene.previewLights, radius: GlobeDots.radius(atZoom: camera.zoom), color: theme.previewLight)
         // The selected airport keeps its big ring, as before.
         spots(scene.airports.filter(\.isSelected).map(\.position), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
@@ -275,7 +289,7 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                 if memory.appeared[name.id] == nil { memory.appeared[name.id] = now }
                 let age = (now - (memory.appeared[name.id] ?? now)) / .seconds(1)
                 var faded = context
-                faded.opacity = NameFade.opacity(ageSeconds: age, reduceMotion: reduceMotion)
+                faded.opacity = NameFade.opacity(ageSeconds: age, reduceMotion: reduceMotion) * (scene.cityOpacity[name.id] ?? 1)
                 faded.draw(labelCache.text(texts[name.id] ?? "", theme: theme, in: context),
                            at: CGPoint(x: name.rect.x + name.rect.width / 2, y: name.rect.y + name.rect.height / 2))
                 labelsDrawn += 1

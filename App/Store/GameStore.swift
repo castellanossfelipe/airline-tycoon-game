@@ -20,6 +20,15 @@ final class GameStore {
     /// Routes opened since launch, so that each one can be felt.
     var routesOpened: Int { session?.routesOpened ?? 0 }
 
+    /// The cities the last command charted, nearest first, and when: the globe draws them in (Systems
+    /// Detail 16.7 item 9). `revealBatches` counts them, for the one light tick each batch gets.
+    struct ChartedReveal: Equatable {
+        var ids: [AirportID]
+        var startedAt: Date
+    }
+    private(set) var reveal: ChartedReveal?
+    private(set) var revealBatches = 0
+
     let airports: [Airport]
     let world: World
     /// A line holds at most this many stops. The playtest setting arrives in S2.7; until then a debug
@@ -104,7 +113,15 @@ final class GameStore {
         catchUp()
         let result = session?.apply(command, world: world)
         switch result {
-        case .success: save()
+        case let .success(events):
+            let charted = events.flatMap { event -> [AirportID] in
+                if case let .charted(ids) = event { ids } else { [] }
+            }
+            if !charted.isEmpty {
+                reveal = ChartedReveal(ids: charted, startedAt: .now)
+                revealBatches += 1
+            }
+            save()
         case let .failure(error): log.error("command refused: \(String(describing: error))")
         case nil: break
         }

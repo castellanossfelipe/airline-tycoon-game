@@ -51,6 +51,10 @@ struct GlobeScene: Equatable, Sendable {
     /// Rings whose reach differs with the bearing, already as closed lines of points.
     var shapedRings: [[Vector3]] = []
     var airports: [Airport] = []
+    /// Cities being drawn in, by id: how far in each is (Systems Detail 16.7 item 9). The others are 1.
+    var cityOpacity: [String: Double] = [:]
+    /// What the design in the workshop would chart, as dim light (4.5 item 7). Not pickable, never named.
+    var previewLights: [Vector3] = []
     var dotMode: DotMode = .browsing
     /// Where cards cover the globe; names keep clear of them.
     var keepOut: [ScreenRect] = []

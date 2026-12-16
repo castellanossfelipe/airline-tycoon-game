@@ -74,6 +74,14 @@ public struct Workshop: Equatable, Sendable {
         if let picked { airport = picked }
     }
 
+    /// The cities saving the design on screen would chart, nearest first, counting the ring's airport as
+    /// reached (Systems Detail 4.5 item 7). Shown as dim light; nothing changes until it is saved.
+    public func wouldChart(on state: GameState, world: World) -> [AirportID] {
+        guard let airport else { return [] }
+        return Engine.wouldChart(.saveDesign(Design(name: "", spec: spec)), on: state, world: world,
+                                 alsoReached: [airport])
+    }
+
     public func stats(in world: World) -> DesignStats? {
         DesignRules.stats(of: spec, in: world.planes)
     }

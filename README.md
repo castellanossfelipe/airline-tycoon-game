@@ -21,9 +21,13 @@ Early development. Currently working on Milestone 1, the range puzzle over the N
 
 - **Swift 6 and SwiftUI:** The iPhone app uses SwiftUI, with the game simulation running separately in a Swift package called `JBCore`.
 - **Deterministic simulation:** The core has no dependency on clocks, randomness, or external I/O. Given the same inputs, it always produces the same results, including when calculating progress made while the player is away.
-- **Testing:** Core mechanics are covered by automated tests, with a Python reference model used to check expected results.
+- **Testing:** More than 600 automated tests cover the core mechanics and run on Linux CI on every push, with a Python reference model used to check expected results.
 - **Data-driven content:** Airports, aircraft, parts, and events are stored as JSON and generated using Python scripts.
-- **Documentation:** Design notes and development plans are in [`docs/`](docs/).
+- **Documentation:** Design notes and development plans are in [`docs/`](docs/); architecture decisions are recorded in [`docs/adr/`](docs/adr/).
+
+## How I work
+
+I'm the sole designer and developer. I write the game design, the system rules and the architecture in [`docs/`](docs/) before any code. Implementation is done with Claude Code under the rules in [`CLAUDE.md`](CLAUDE.md): strict test-driven development, where I approve each test list before code is written, and no test or expected number changes without my sign-off. Every change goes through CI before it merges.
 
 ## Run it
 

@@ -27,7 +27,7 @@ Early development. Currently working on Milestone 1, the range puzzle over the N
 
 ## How I work
 
-I'm the sole designer and developer. I write the game design, the system rules and the architecture in [`docs/`](docs/) before any code. Implementation is done with Claude Code under the rules in [`CLAUDE.md`](CLAUDE.md): strict test-driven development, where I approve each test list before code is written, and no test or expected number changes without my sign-off. Every change goes through CI before it merges.
+I'm the sole designer and developer. I wrote Span's game design and system rules, and used Anthropic's Claude to consolidate them into [`docs/`](docs/) before any code was written. Implementation is done with a Claude project alongside Claude Code, following a strict test-driven workflow for a solo developer that's set out in [`CLAUDE.md`](CLAUDE.md): for each slice, Claude Code writes a test list, which I approve or modify before any code is written, and CI runs on every change before it merges.
 
 ## Run it
 

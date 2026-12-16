@@ -10,6 +10,7 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         private var texts: [String: GraphicsContext.ResolvedText] = [:]
 
         private var captions: [String: GraphicsContext.ResolvedText] = [:]
+        private var halos: [String: GraphicsContext.ResolvedText] = [:]
         /// Each name's size, measured once per theme and passed to the layout (Software Design 4).
         private var sizes: [String: CGSize] = [:]
 
@@ -30,11 +31,20 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             return text
         }
 
+        /// The same words in the halo's colour, drawn a little off in every direction under the name.
+        func halo(_ string: String, theme: GlobeTheme, in context: GraphicsContext) -> GraphicsContext.ResolvedText {
+            clear(unless: theme)
+            if let text = halos[string] { return text }
+            let text = context.resolve(Text(string).font(.caption).foregroundStyle(theme.nameHalo))
+            halos[string] = text
+            return text
+        }
+
         func caption(_ string: String, theme: GlobeTheme,
                      in context: GraphicsContext) -> GraphicsContext.ResolvedText {
             clear(unless: theme)
             if let text = captions[string] { return text }
-            let text = context.resolve(Text(string).font(.caption.bold()).foregroundStyle(theme.arc))
+            let text = context.resolve(Text(string).font(.caption.bold()).foregroundStyle(theme.band))
             captions[string] = text
             return text
         }
@@ -44,6 +54,7 @@ struct CanvasGlobeRenderer: GlobeRenderer {
             self.theme = theme.name
             texts = [:]
             captions = [:]
+            halos = [:]
             sizes = [:]
         }
     }
@@ -74,6 +85,12 @@ struct CanvasGlobeRenderer: GlobeRenderer {
     }
 
     private let labelCache = LabelCache()
+    /// Eight steps round a circle of the halo's width, in points.
+    private static let haloOffsets: [(Double, Double)] = {
+        let w = NameHalo.widthPt
+        let d = w * 0.7071
+        return [(w, 0), (-w, 0), (0, w), (0, -w), (d, d), (d, -d), (-d, d), (-d, -d)]
+    }()
     private let memory = NameMemory()
 
     func globeRadius(in size: CGSize) -> Double {
@@ -133,11 +150,14 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         context.stroke(path(scene.rings.map { RangeRing.points(around: $0.centre, radiusKm: $0.radiusKm) }),
                        with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.shapedRings), with: .color(theme.ring), lineWidth: theme.ringWidth)
-        context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
-                       with: .color(theme.arc), lineWidth: theme.arcWidth)
+        // Routes of the selected airport's focus are thicker and the rest dimmer (16.2); usually all alike.
+        for (look, arcs) in Dictionary(grouping: scene.arcs, by: { [$0.opacity, $0.widthFactor] }) {
+            context.stroke(path(arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
+                           with: .color(theme.arc.opacity(look[0])), lineWidth: theme.arcWidth * look[1])
+        }
         context.stroke(path([scene.pen, scene.settling]), with: .color(theme.coast.opacity(theme.penOpacity)),
                        lineWidth: theme.arcWidth)
-        context.stroke(path(scene.broken), with: .color(theme.arc), lineWidth: theme.arcWidth * 2)
+        context.stroke(path(scene.broken), with: .color(theme.band), lineWidth: theme.arcWidth * 2)
         context.stroke(path([scene.settling]), with: .color(theme.arc.opacity(scene.inked)),
                        lineWidth: theme.arcWidth)
 
@@ -159,27 +179,79 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         let selectedIDs = Set(scene.airports.filter(\.isSelected).map(\.id))
         let inputs = scene.dotInputs(axes: axes, onScreen: { onScreen($0) })
         let dots = GlobeDots.dots(from: inputs, zoom: camera.zoom, mode: scene.dotMode)
-        func tone(_ tone: DotTone) -> Color {
-            switch tone {
-            case .fullInk: theme.dotFull
-            case .accent: theme.dotAccent
-            case .quiet: theme.dotQuiet
+        // How each dot looks (Design Language 3.1): shape says what it is, light adds "for this plane, now".
+        func colour(_ colour: DotLook.Colour) -> Color {
+            switch colour {
+            case .ink: theme.dotInk
+            case .inkQuiet: theme.dotQuiet
+            case .lightCore: theme.lightCore
             }
         }
-        for shape in [DotShape.solid, .openRing] {
-            for dotTone in [DotTone.quiet, .accent, .fullInk] {
-                var shapes = Path()
-                for dot in dots where dot.shape == shape && dot.tone == dotTone && !selectedIDs.contains(dot.id) {
-                    shapes.addEllipse(in: CGRect(x: dot.point.x - dot.radius, y: dot.point.y - dot.radius,
-                                                 width: dot.radius * 2, height: dot.radius * 2))
+        func shapePath(_ dot: DrawnDot, scale: Double = 1) -> Path {
+            var shapes = Path()
+            let radius = dot.radius * scale
+            if dot.shape == .brokenRing {
+                // An open ring with its notch at 12 o'clock (16.2): points by hand, clockwise on screen.
+                let arc = BrokenRing.drawnArc
+                for step in 0...24 {
+                    let degrees = arc.startDeg + (arc.endDeg - arc.startDeg) * Double(step) / 24
+                    let point = CGPoint(x: dot.point.x + radius * sin(degrees * .pi / 180),
+                                        y: dot.point.y - radius * cos(degrees * .pi / 180))
+                    if step == 0 { shapes.move(to: point) } else { shapes.addLine(to: point) }
                 }
-                if shape == .solid {
-                    context.fill(shapes, with: .color(tone(dotTone)))
-                } else {
-                    context.stroke(shapes, with: .color(tone(dotTone)), lineWidth: 1.5)
+            } else {
+                shapes.addEllipse(in: CGRect(x: dot.point.x - radius, y: dot.point.y - radius,
+                                             width: radius * 2, height: radius * 2))
+            }
+            return shapes
+        }
+        /// One group of dots that look alike, drawn together in `target`.
+        func draw(_ group: [DrawnDot], look: DotLook, into target: inout GraphicsContext) {
+            var shapes = Path()
+            var halos = Path()
+            for dot in group {
+                shapes.addPath(shapePath(dot))
+                if look.haloStrength > 0 {
+                    halos.addEllipse(in: CGRect(x: dot.point.x - dot.radius * 2.4, y: dot.point.y - dot.radius * 2.4,
+                                                width: dot.radius * 4.8, height: dot.radius * 4.8))
                 }
             }
+            if look.haloStrength > 0 {
+                target.fill(halos, with: .color(theme.lightHalo.opacity(0.55 * look.haloStrength)))
+            }
+            if let fill = look.fill, group.first?.shape == .solid {
+                target.fill(shapes, with: .color(colour(fill)))
+                // A lit dot keeps a fine ink rim, so it reads on yellow land.
+                if look.stroke != fill { target.stroke(shapes, with: .color(colour(look.stroke)), lineWidth: 1) }
+            } else {
+                target.stroke(shapes, with: .color(colour(look.stroke)), lineWidth: 1.5)
+            }
         }
+        // A city being drawn in is drawn on its own, at its opacity; the rest, in groups that look alike.
+        let fadingIDs = Set(scene.cityOpacity.filter { $0.value < 1 }.keys)
+        for (id, opacity) in scene.cityOpacity where opacity < 1 {
+            guard let dot = dots.first(where: { $0.id == id }), opacity > 0 else { continue }
+            var faded = context
+            faded.opacity = opacity
+            draw([dot], look: DotLook.of(dot), into: &faded)
+        }
+        struct LookKey: Hashable { var fill: DotLook.Colour?; var stroke: DotLook.Colour; var halo: Double; var solid: Bool }
+        var groups: [LookKey: (look: DotLook, dots: [DrawnDot])] = [:]
+        for dot in dots where !selectedIDs.contains(dot.id) && !fadingIDs.contains(dot.id) {
+            let look = DotLook.of(dot)
+            let key = LookKey(fill: look.fill, stroke: look.stroke, halo: look.haloStrength, solid: dot.shape == .solid)
+            groups[key, default: (look, [])].dots.append(dot)
+        }
+        // Halos first, so no halo covers a neighbour's dot; then quiet ink before full ink and light.
+        for (_, group) in groups.sorted(by: { $0.key.halo < $1.key.halo }) where !group.dots.isEmpty {
+            // Rings and broken rings of one look are stroked in one path.
+            for ring in [true, false] {
+                let part = group.dots.filter { ($0.shape == .solid) != ring }
+                if !part.isEmpty { draw(part, look: group.look, into: &context) }
+            }
+        }
+        // What the design on the workbench would chart: dim light, no name.
+        spots(scene.previewLights, radius: GlobeDots.radius(atZoom: camera.zoom), color: theme.previewLight)
         // The selected airport keeps its big ring, as before.
         spots(scene.airports.filter(\.isSelected).map(\.position), radius: 8, color: theme.ring)
         spots(scene.planes, radius: 6, color: theme.plane)
@@ -264,9 +336,14 @@ struct CanvasGlobeRenderer: GlobeRenderer {
                 if memory.appeared[name.id] == nil { memory.appeared[name.id] = now }
                 let age = (now - (memory.appeared[name.id] ?? now)) / .seconds(1)
                 var faded = context
-                faded.opacity = NameFade.opacity(ageSeconds: age, reduceMotion: reduceMotion)
-                faded.draw(labelCache.text(texts[name.id] ?? "", theme: theme, in: context),
-                           at: CGPoint(x: name.rect.x + name.rect.width / 2, y: name.rect.y + name.rect.height / 2))
+                faded.opacity = NameFade.opacity(ageSeconds: age, reduceMotion: reduceMotion) * (scene.cityOpacity[name.id] ?? 1)
+                let middle = CGPoint(x: name.rect.x + name.rect.width / 2, y: name.rect.y + name.rect.height / 2)
+                // A thin neutral halo under the name (16.2 item 2): the words in paper, a little off every way.
+                let halo = labelCache.halo(texts[name.id] ?? "", theme: theme, in: context)
+                for (dx, dy) in Self.haloOffsets {
+                    faded.draw(halo, at: CGPoint(x: middle.x + dx, y: middle.y + dy))
+                }
+                faded.draw(labelCache.text(texts[name.id] ?? "", theme: theme, in: context), at: middle)
                 labelsDrawn += 1
             }
         }
@@ -288,7 +365,8 @@ extension GlobeScene {
             return DotInput(id: airport.id, point: ScreenPoint(x: point.x, y: point.y), depth: projected.depth,
                             isTown: airport.isTown, population: airport.population, state: airport.state,
                             isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected,
-                            isJustBeyondForPlane: airport.isJustBeyondForPlane)
+                            isJustBeyondForPlane: airport.isJustBeyondForPlane, isBandOnly: airport.isBandOnly,
+                            isOnSelectedRoute: airport.isOnSelectedRoute)
         }
     }
 }

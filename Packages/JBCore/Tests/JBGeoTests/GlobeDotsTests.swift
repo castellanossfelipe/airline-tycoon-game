@@ -11,10 +11,11 @@ import JBGeo
 
 private func input(_ id: String, at point: (Double, Double), depth: Double = 1, town: Bool = false,
                    population: Double = 0, state: ReachState = .charted, yours: Bool = false,
-                   inReach: Bool = false, selected: Bool = false, beyondForPlane: Bool = false) -> DotInput {
+                   inReach: Bool = false, selected: Bool = false, beyondForPlane: Bool = false,
+                   bandOnly: Bool = false, onSelectedRoute: Bool = false) -> DotInput {
     DotInput(id: id, point: ScreenPoint(x: point.0, y: point.1), depth: depth, isTown: town,
              population: population, state: state, isYours: yours, inReach: inReach, isSelected: selected,
-             isJustBeyondForPlane: beyondForPlane)
+             isJustBeyondForPlane: beyondForPlane, isBandOnly: bandOnly, isOnSelectedRoute: onSelectedRoute)
 }
 
 private func drawn(_ inputs: [DotInput], zoom: Double = 2, mode: DotMode = .browsing) -> Set<String> {
@@ -177,4 +178,53 @@ func townNeedsTwentyEightPointsOfRoom(state: ReachState) {
     let rings = GlobeDots.dots(from: inputs, zoom: 2, mode: .planning)
     #expect(rings.count == 5)
     #expect(rings.allSatisfy { $0.shape == .openRing })
+}
+
+
+// MARK: - The broken ring (16.2 table; decided 14 Dec 2026)
+
+@Test func bandOnlyCityIsABrokenRingWithNoName() {
+    let inputs = [
+        input("km", at: (100, 100), state: .justBeyond),
+        input("band", at: (200, 100), state: .justBeyond, bandOnly: true),
+        input("charted", at: (300, 100)),
+    ]
+    #expect(dot("km", in: inputs)?.shape == .openRing)
+    #expect(dot("band", in: inputs)?.shape == .brokenRing)
+    #expect(dot("charted", in: inputs)?.shape == .solid)
+}
+
+@Test func theBrokenRingKeepsTheToneOfAJustBeyondCity() {
+    let inputs = [input("band", at: (200, 100), state: .justBeyond, beyondForPlane: true, bandOnly: true)]
+    #expect(dot("band", in: inputs, mode: .planning)?.tone == .accent)
+    #expect(dot("band", in: inputs, mode: .browsing)?.tone == .quiet)
+    let elsewhere = [input("band", at: (200, 100), state: .justBeyond, bandOnly: true)]
+    #expect(dot("band", in: elsewhere, mode: .planning)?.tone == .quiet)
+}
+
+@Test func aBandOnlyCityStaysPickableAndKeepsItsDot() {
+    let inputs = [input("band", at: (200, 100), state: .justBeyond, bandOnly: true)]
+    #expect(GlobeDots.pickable(from: inputs) == ["band"])
+}
+
+@Test func theBrokenRingsNotchIs90DegreesCentredAtTwelveOClock() {
+    #expect(BrokenRing.notchDegrees == 90)
+    // The arc that is drawn runs clockwise from the notch's right edge round to its left edge.
+    #expect(BrokenRing.drawnArc.startDeg == 45)
+    #expect(BrokenRing.drawnArc.endDeg == 315)
+    #expect(BrokenRing.drawnArc.endDeg - BrokenRing.drawnArc.startDeg == 360 - BrokenRing.notchDegrees)
+}
+
+
+// MARK: - The airport-selected row (16.2 table)
+
+@Test func citiesOnTheSelectedAirportsRoutesAreFullInkWhileBrowsing() {
+    let inputs = [input("on", at: (100, 100), onSelectedRoute: true), input("off", at: (200, 100))]
+    #expect(dot("on", in: inputs)?.tone == .fullInk)
+    #expect(dot("off", in: inputs)?.tone == .quiet)
+}
+
+@Test func theSelectedAirportsRoutesAreIgnoredWhilePlanning() {
+    let inputs = [input("on", at: (100, 100), onSelectedRoute: true)]
+    #expect(dot("on", in: inputs, mode: .planning)?.tone == .quiet)
 }

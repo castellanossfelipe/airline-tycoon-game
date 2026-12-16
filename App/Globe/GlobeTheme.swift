@@ -1,19 +1,36 @@
+import JBGeo
 import SwiftUI
 
-/// Colors and line widths of the globe. Throwaway palettes; the real `EraTheme` is S6.1.
+extension Color {
+    init(_ rgb: RGB, opacity: Double = 1) {
+        self.init(red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: opacity)
+    }
+}
+
+/// Colors and line widths of the globe. The Era 3 starting palette is Design Language 4.2's (values in JBGeo
+/// `Palette`); the real `EraTheme` is S6.1. The grey box stays for the stress scene, so that G0's numbers compare.
 struct GlobeTheme: Equatable {
     var name: String
     var background: Color
     var disc: Color
     var coast: Color
+    /// The range ring and the pen's rings.
     var ring: Color
+    /// Your committed routes.
     var arc: Color
+    /// The 60-minute rule's red stretch and its caption; never a city you can reach.
+    var band: Color
     var label: Color
     var plane: Color
-    /// Reach tones as roles (Design Language 4.2): a dot's full ink, its accent, and its quiet.
-    var dotFull: Color
-    var dotAccent: Color
+    /// A dot's ink, its quiet ink, and the lit core and halo of a city in reach (Design Language 3.1).
+    var dotInk: Color
     var dotQuiet: Color
+    var lightCore: Color
+    var lightHalo: Color
+    /// The dim light of a city a design on the workbench would chart (Systems Detail 4.5 item 7).
+    var previewLight: Color
+    /// The thin halo under every name (16.2 item 2).
+    var nameHalo: Color
     var coastWidth: CGFloat = 1
     var ringWidth: CGFloat = 1.5
     var arcWidth: CGFloat = 2
@@ -29,22 +46,31 @@ struct GlobeTheme: Equatable {
         coast: Color(white: 0.25),
         ring: .blue,
         arc: .red,
+        band: .red,
         label: .black,
         plane: .black,
-        dotFull: .red,
-        dotAccent: .blue,
-        dotQuiet: Color(white: 0.25).opacity(0.5))
+        dotInk: Color(white: 0.25),
+        dotQuiet: Color(white: 0.25).opacity(0.5),
+        lightCore: .white,
+        lightHalo: Color(white: 0.6),
+        previewLight: Color.blue.opacity(0.3),
+        nameHalo: Color(Palette.paper, opacity: NameHalo.opacity))
 
-    static let paper = GlobeTheme(
-        name: "Paper",
-        background: Color(red: 0.96, green: 0.93, blue: 0.85),
-        disc: Color(red: 0.91, green: 0.86, blue: 0.74),
-        coast: Color(red: 0.36, green: 0.26, blue: 0.16),
-        ring: Color(red: 0.10, green: 0.35, blue: 0.38),
-        arc: Color(red: 0.62, green: 0.16, blue: 0.10),
-        label: Color(red: 0.22, green: 0.15, blue: 0.09),
-        plane: Color(red: 0.10, green: 0.08, blue: 0.06),
-        dotFull: Color(red: 0.62, green: 0.16, blue: 0.10),
-        dotAccent: Color(red: 0.10, green: 0.35, blue: 0.38),
-        dotQuiet: Color(red: 0.36, green: 0.26, blue: 0.16).opacity(0.5))
+    /// Design Language 4.2's Era 3 starting palette, as it stands [tune].
+    static let era3 = GlobeTheme(
+        name: "Era 3",
+        background: Color(Palette.paper),
+        disc: Color(Palette.sea),
+        coast: Color(Palette.ink),
+        ring: Color(Palette.routeInk),
+        arc: Color(Palette.routeInk),
+        band: Color(Palette.coral),
+        label: Color(Palette.ink),
+        plane: Color(Palette.ink),
+        dotInk: Color(Palette.ink),
+        dotQuiet: Color(Palette.ink, opacity: 0.5),
+        lightCore: Color(Palette.lightCore),
+        lightHalo: Color(Palette.lightHalo),
+        previewLight: Color(Palette.lightHalo, opacity: 0.6),
+        nameHalo: Color(NameHalo.colour, opacity: NameHalo.opacity))
 }

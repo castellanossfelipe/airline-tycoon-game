@@ -276,3 +276,67 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     #expect(session.state.cash == Money(200_000.25 - 129_780))
     #expect(session.state.fleet[PlaneID("plane-2")]?.spec == model.spec)
 }
+
+// MARK: - The design on screen would chart (Systems Detail 4.5 item 7)
+
+private func skymasterWorkshop(from airport: AirportID = newYork) throws -> (Workshop, World) {
+    let world = try builtWorld()
+    var shop = Workshop(airport: airport)
+    shop.choose(type: skymaster, in: world)
+    return (shop, world)
+}
+
+@Test func workshopWouldChartFromTheAirportItsRingIsOn() throws {
+    let (shop, world) = try skymasterWorkshop()
+    let state = GameState.newGame()
+    let would = shop.wouldChart(on: state, world: world)
+    #expect(would.contains(AirportID("CYQX")))  // a stock Skymaster charts Gander (4.5 golden)
+    // The same list as the engine's preview of saving that design from that airport, nearest first.
+    guard case let .design(preview) = Engine.preview(
+        .saveDesign(Design(name: "x", spec: shop.spec)), on: state, world: world, alsoReached: [newYork])
+    else { Issue.record("no design preview"); return }
+    #expect(would == preview.wouldChart)
+    // Nearest first: distances from New York never fall.
+    let km = would.compactMap(world.airport).map {
+        GreatCircle.distanceKm(from: world.airport(newYork)!.place, to: $0.place)
+    }
+    #expect(km == km.sorted())
+}
+
+@Test func theRingsAirportDecidesWhereTheWorkshopChartsFrom() throws {
+    let (fromNewYork, world) = try skymasterWorkshop()
+    let (fromLondon, _) = try skymasterWorkshop(from: AirportID("EGLL"))
+    let state = GameState.newGame()
+    #expect(fromNewYork.wouldChart(on: state, world: world) != fromLondon.wouldChart(on: state, world: world))
+}
+
+@Test func workshopWouldChartIsEmptyForTheDesignAlreadyFlown() throws {
+    let world = try builtWorld()
+    let shop = Workshop(airport: newYork)  // the stock Dakota the game starts with
+    // After a new game the shell charts what the starting plane flies to (4.5 item 6).
+    #expect(shop.wouldChart(on: Engine.charting(GameState.newGame(), world: world), world: world).isEmpty)
+}
+
+@Test func workshopWouldChartWithNoAirportIsEmpty() throws {
+    var shop = Workshop(airport: nil)
+    let world = try builtWorld()
+    shop.choose(type: skymaster, in: world)
+    #expect(shop.wouldChart(on: GameState.newGame(), world: world).isEmpty)
+}
+
+@Test func workshopPreviewNeverChangesTheState() throws {
+    let (shop, world) = try skymasterWorkshop()
+    let state = GameState.newGame()
+    _ = shop.wouldChart(on: state, world: world)
+    #expect(state == GameState.newGame())
+}
+
+@Test func chartedEventListsNewCitiesNearestFirstForEachChange() throws {
+    let (shop, world) = try skymasterWorkshop()
+    var state = GameState.newGame()
+    state.reached.insert(newYork)
+    let would = shop.wouldChart(on: state, world: world)
+    let (_, events) = try Engine.apply(.saveDesign(Design(name: "Sky 1", spec: shop.spec)), to: state, world: world).get()
+    #expect(events.contains(.charted(would)))
+    #expect(events.filter { if case .charted = $0 { true } else { false } }.count == 1)
+}

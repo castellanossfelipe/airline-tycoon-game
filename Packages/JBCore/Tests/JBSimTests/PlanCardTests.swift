@@ -33,8 +33,11 @@ private func alreadyFlying() throws -> GameState {
                             to: state, world: builtWorld()).get().0
 }
 
-private let bandReason = "Too far from land. At its farthest, this route is 2 h 16 min from the nearest airport. "
-    + "A two-engine plane may be at most 1 h from one."
+// S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+private let bandReason = "2 h 5 min from an airport at its farthest."
+// Systems Detail 4.3 (15 Dec 2026): the rule and the fix, once, in the player's own plane's words.
+private let bandFix = "Two-engine planes like your Dakota must stay within 1 h of an airport. "
+    + "A four-engine plane can fly this."
 
 // The goldens. Never edit them to suit the code.
 
@@ -50,7 +53,7 @@ private let bandReason = "Too far from land. At its farthest, this route is 2 h 
         PlanCard.Row(columnTitle: "To Bermuda", spare: "408 km", time: "4 h 29 min"),
         PlanCard.Row(columnTitle: "To New York", spare: "106 km", time: "5 h 25 min"),
     ])
-    #expect(card.fix == "To fix: a four-engine plane has no such limit.")
+    #expect(card.fix == bandFix)
     #expect(card.primary == .openWorkshop)
     #expect(!card.canChangePlane)
     #expect(card.spec == .startingDakota)
@@ -121,7 +124,7 @@ private let bandReason = "Too far from land. At its farthest, this route is 2 h 
     }
     let world = World(airports: built.allAirports, planes: planes, wind: built.wind)
     #expect(try plan(bermuda, in: world).fix
-        == "To fix: a plane with more engines has no such limit. None you can build yet.")
+        == bandFix + " None you can build yet.")
 }
 
 /// Systems Detail 4.3: the hour a twin may be from a field, and what the leg goes beyond it.
@@ -133,8 +136,10 @@ private let bandReason = "Too far from land. At its farthest, this route is 2 h 
         Issue.record("no preview")
         return
     }
-    #expect(Int((60 + route.worstBandMinutes).rounded(.up)) == 2 * 60 + 16)
-    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(Int((60 + route.worstBandMinutes).rounded(.up)) == 2 * 60 + 5)
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try plan(bermuda).chip == "Bermuda · 2 h 5 min from an airport")
 }
 
 @Test(arguments: [
@@ -147,12 +152,13 @@ func planCardNeverDisagreesWithRouteCard(to: AirportID, type: String) throws {
     let new = try plan(to, state: state)
     #expect(old.canOpen == (new.primary == .openRoute))
     #expect(old.canOpen == (new.failure == nil))
-    #expect(old.consequence.hasPrefix("Outside the 60-minute band") == (new.failure == .band))
+    #expect(old.consequence.hasSuffix("from an airport") == (new.failure == .band))
 }
 
 @Test func planCardChipTexts() throws {
     #expect(try plan(philadelphia).chip == "Philadelphia · In reach · 1,135 km spare")
-    #expect(try plan(bermuda).chip == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try plan(bermuda).chip == "Bermuda · 2 h 5 min from an airport")
     #expect(try plan(london, in: testWorld).chip == "London · 4,037 km out of range")
     #expect(try plan(strip, in: stripWorld()).chip == "Strip · Runway too short")
     #expect(try plan(philadelphia, state: alreadyFlying()).chip == "Philadelphia · Already flying")
@@ -280,9 +286,10 @@ private func fingerChipInStripWorld(_ stops: [AirportID], at index: Int) throws 
     #expect(try fingerChipInStripWorld([strip, newYork], at: 0) == "Strip · Runway too short")
 }
 
-/// A leg's own band minutes: the Bermuda leg is 2 h 16 min from land, as its card says.
+/// A leg's own band minutes: the Bermuda leg is 2 h 5 min from land, as its card says.
 @Test func theChipNamesTheBandOfALegThatTouchesTheCity() throws {
-    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try fingerChip([newYork, bermuda], at: 1) == "Bermuda · 2 h 5 min from an airport")
 }
 
 /// A band failure on the far leg does not colour a city whose legs are fine.
@@ -304,8 +311,58 @@ private func fingerChipCard(_ stops: [AirportID]) throws -> PlanCard {
     try line(stops, types: ["dakota"])
 }
 
-/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 16 min):
+/// The legs that touch New York are Philadelphia–New York (no band problem) and New York–Bermuda (2 h 5 min):
 /// the band named is the worse of them.
 @Test func theChipNamesTheWorstBandOfTheLegsThatTouchTheCity() throws {
-    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · Too far from land (2 h 16 min)")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 2 h 16 min with curated airports only.
+    #expect(try fingerChip([philadelphia, newYork, bermuda], at: 1) == "New York · 2 h 5 min from an airport")
+}
+
+
+@Test func cardSaysTheRuleOnce() throws {
+    let card = try plan(bermuda)
+    let fix = try #require(card.fix)
+    let reason = try #require(card.reason)
+    #expect(fix.contains("must stay within 1 h of an airport"))
+    #expect(!reason.contains("A four-engine plane"))
+    #expect(!reason.contains("1 h of an airport"))
+    let everything = [card.headline, reason, fix, card.chip].joined(separator: " ")
+    #expect(everything.components(separatedBy: "four-engine plane").count - 1 == 1)
+}
+
+@Test func bandFigureAgreesAcrossCardChipAndCaption() throws {
+    let card = try plan(bermuda)
+    #expect(card.reason?.hasPrefix("2 h 5 min from an airport") == true)
+    #expect(card.chip.hasSuffix("2 h 5 min from an airport"))
+}
+
+/// The words the player can see, for the cases the band touches. S1.6c: no "band", no "from land",
+/// no "twin" (players don't know the word), no "60-minute".
+@Test func noPlayerFacingStringFromJBSimSaysBandOrFromLandOrTwin() throws {
+    let world = try builtWorld()
+    var strings: [String] = []
+    for type in ["dakota", "skymaster"] {
+        for to in [bermuda, AirportID("CYQX"), AirportID("EINN"), philadelphia] {
+            let card = try plan(to, types: [type])
+            strings += [card.headline, card.chip, card.reason ?? "", card.fix ?? "", card.subtitle]
+            if let route = RouteCard(from: newYork, to: to, plane: one, in: game(flying: [type]), world: world) {
+                strings += [route.consequence]
+            }
+        }
+    }
+    strings += [try #require(PlanCard.fingerChip(stops: [newYork, bermuda], at: 1, plane: one,
+                                                 in: game(flying: ["dakota"]), world: world))]
+    strings += [GapText.text(.km(340)) ?? ""]
+    for text in strings {
+        for word in ["band", "from land", "twin", "60-minute", "Too far from land"] {
+            #expect(!text.lowercased().contains(word.lowercased()), "\"\(text)\" says \(word)")
+        }
+    }
+}
+
+@Test func gapTextNeverReturnsAWordForTheBand() {
+    #expect(GapText.text(.band) == nil)
+    #expect(GapText.text(.km(340)) == "+340 km")
+    #expect(GapText.text(.km(339.2)) == "+340 km")
+    #expect(GapText.text(.km(0.0001)) == "+1 km")
 }

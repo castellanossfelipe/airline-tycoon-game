@@ -7,6 +7,7 @@ saves store, not a claim about which field was in use in 1946.
 """
 import csv
 import json
+import math
 import urllib.request
 from pathlib import Path
 
@@ -20,6 +21,11 @@ CACHE = ROOT / "tools/cache"
 SOURCE = f"ourairports_airports_{COMMIT[:7]}.csv"
 CURATED = ROOT / "data/airports_era3.csv"
 OUTPUT = ROOT / "App/Resources/World/airports.json"
+DIVERSION_OUTPUT = ROOT / "App/Resources/World/diversion_fields.json"
+# Diversion fields (Systems Detail 4.3): large and medium airports within this distance of a curated one.
+DIVERSION_TYPES = {"large_airport", "medium_airport"}
+DIVERSION_REGION_KM = 2000  # [tune]
+EARTH_KM = 6371
 
 REQUIRED = ["id", "city", "name", "tags", "base_runway_m", "hot"]
 TAGS = set("SHXGIBRW")
@@ -71,6 +77,38 @@ def build(curated, source, output):
     output.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
 
 
+def _km(a, b):
+    la, lb = math.radians(a[0]), math.radians(b[0])
+    h = math.sin((lb - la) / 2) ** 2 + math.cos(la) * math.cos(lb) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return 2 * EARTH_KM * math.asin(math.sqrt(h))
+
+
+def build_diversion_fields(curated, source, output):
+    """The never-drawn layer of landplane fields that only the 60-minute band uses."""
+    records = read_csv(source)
+    by_ident = {record["ident"]: record for record in records}
+    centres, taken = [], set()
+    for row in read_csv(curated):
+        ident = row["ourairports"] or row["id"]
+        taken |= {row["id"], ident}
+        record = by_ident[ident]
+        centres.append((float(record["latitude_deg"]), float(record["longitude_deg"])))
+    fields, skipped = {}, 0
+    for record in records:
+        if record["type"] not in DIVERSION_TYPES or record["ident"] in taken:
+            continue
+        if not record["latitude_deg"] or not record["longitude_deg"]:
+            skipped += 1
+            continue
+        place = (float(record["latitude_deg"]), float(record["longitude_deg"]))
+        if any(_km(place, centre) <= DIVERSION_REGION_KM for centre in centres):
+            fields[record["ident"]] = {"id": record["ident"], "latDeg": place[0], "lonDeg": place[1]}
+    lines = [json.dumps(fields[key], separators=(",", ":")) for key in sorted(fields)]
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
+    print(f"{len(fields)} diversion fields, {skipped} skipped without a position")
+
+
 def fetch(url, path):
     """Downloads a source into the cache, once. It takes its name only when whole."""
     if not path.exists():
@@ -87,6 +125,8 @@ def main():
     fetch(URL, CACHE / SOURCE)
     build(CURATED, CACHE / SOURCE, OUTPUT)
     manifest.update(OUTPUT)
+    build_diversion_fields(CURATED, CACHE / SOURCE, DIVERSION_OUTPUT)
+    manifest.update(DIVERSION_OUTPUT)
 
 
 if __name__ == "__main__":

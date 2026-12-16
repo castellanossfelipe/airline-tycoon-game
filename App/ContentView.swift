@@ -41,12 +41,14 @@ struct ContentView: View {
     @State private var tapRanking: [AirportID] = []
     /// Where the airport card is, so names keep clear of it.
     @State private var gameCardFrame: CGRect = .zero
+    /// The cities the workshop's design would chart, shown as dim light.
+    @State private var previewCities: [AirportID] = []
     private static let screenSpace = "screen"
 
     var body: some View {
         GeometryReader { screen in
             let cardHeight = screen.size.height * workshopShare
-            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder,
+            GlobeView(scene: scene, theme: .era3, motion: motion, recorder: recorder, reveal: chartingReveal,
                       onTap: { touch, viewport in
                           // One ranking gives the pick and the chips, among the airports that are drawn.
                           let drawn = Set(GlobeDots.pickable(
@@ -83,7 +85,7 @@ struct ContentView: View {
                         .frame(height: cardHeight)
                 } else if let card = shownCard {
                     RouteCardView(card: card, alsoHere: alsoHere, maxHeight: screen.size.height * cardShare,
-                                  penRed: GlobeTheme.greyBox.arc, choose: reaim, open: openRoute,
+                                  penRed: GlobeTheme.era3.band, choose: reaim, open: openRoute,
                                   openWorkshop: openWorkshop, changePlane: store.changePlane,
                                   dismiss: store.dismissRouteCard)
                         .background {
@@ -108,10 +110,14 @@ struct ContentView: View {
         }
         // Works the ring out again only if the design or the airport has changed.
         .onChange(of: workshop) { updateRing() }
+        // Once saved, a design charts what it showed as dim light, so the light goes.
+        .onChange(of: store.revealBatches) { updateRing() }
         .onChange(of: workshop?.airport) { showRingAirport() }
         .onChange(of: workshop?.spec.type) { showRingAirport() }
         .sensoryFeedback(.selection, trigger: store.selected) { _, new in new != nil }
         .sensoryFeedback(.success, trigger: store.routesOpened)
+        // One light tick for a batch of newly charted cities, not one each (16.7 item 9).
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: store.revealBatches)
         // The pen taking hold; a drag that turns the globe gives none.
         .sensoryFeedback(.impact(weight: .medium), trigger: motion.drawing != nil) { _, drawing in drawing }
         // Each change of snap while a line is being drawn.
@@ -161,6 +167,17 @@ struct ContentView: View {
 
     private func updateRing() {
         if let wind = Winds.bundled { workshop?.updateRing(in: store.world, wind: wind) }
+        // What the design on screen would chart from the ring's airport (4.5 item 7), worked out once per change.
+        previewCities = workshop.flatMap { shop in
+            store.state.map { shop.wouldChart(on: $0, world: store.world) }
+        } ?? []
+    }
+
+    /// The newly charted cities with their fade times; Reduce Motion fades them together (16.7 item 9).
+    private var chartingReveal: (steps: [ChartingReveal.Step], startedAt: Date)? {
+        store.reveal.map {
+            (ChartingReveal.steps(for: $0.ids.map(\.code), reduceMotion: reduceMotion), $0.startedAt)
+        }
     }
 
     private func showRingAirport() {
@@ -355,10 +372,13 @@ struct ContentView: View {
     /// The airports to draw, with their tones and what may be named (Systems Detail 16.2).
     private func sceneAirports(for state: GameState, yours: Set<AirportID>) -> [GlobeScene.Airport] {
         let planning = planningReach != nil
+        let focus = SelectionFocus.of(planning: store.planning, state: state)
         let gaps = planningReach?.justBeyond ?? mapBeyond
         // While planning only three just-beyond cities are named, smallest gap first.
-        let named = Set(JustBeyondNames.choose(gaps.filter { reach(of: $0.key) == .justBeyond },
-                                               planning: planning).map(\.id))
+        // A band-only city is not named while planning; browsing names none with a number (16.2).
+        let chosen = JustBeyondNames.choose(gaps.filter { reach(of: $0.key) == .justBeyond }, planning: planning)
+        let named = Set(chosen.map(\.id))
+        let gapTexts = Dictionary(uniqueKeysWithValues: chosen.compactMap { name in name.text.map { (name.id, $0) } })
         let selected = workshop?.airport ?? store.selected
         let snap = motion.drawing?.snap
         return store.airports.compactMap { airport in
@@ -385,9 +405,10 @@ struct ContentView: View {
             }
             return GlobeScene.Airport(
                 id: airport.id.code, position: airport.place.unitVector, city: airport.city, state: reached,
-                isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane,
+                isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane, isBandOnly: dot.isBandOnly,
+                isOnSelectedRoute: focus?.cities.contains(airport.id) ?? false,
                 isSelected: airport.id == selected, nameKind: kind,
-                gapText: reached == .justBeyond ? gaps[airport.id].map(GapText.text) : nil)
+                gapText: reached == .justBeyond ? gapTexts[airport.id] : nil)
         }
     }
 
@@ -458,13 +479,15 @@ struct ContentView: View {
         scene.keepOut = [cardFrame, gameCardFrame].filter { !$0.isEmpty }.map {
             ScreenRect(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
         }
+        let focus = store.state.flatMap { SelectionFocus.of(planning: store.planning, state: $0) }
         for route in routes {
             let places = route.stops.compactMap { store.world.airport($0)?.place }
             if let ink = motion.settling, route.stops == [ink.from, ink.to], places.count == 2 {
                 scene.settling = GreatCircle.arc(from: places[0], to: places[1])
                 scene.inked = ink.progress
             } else {
-                scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
+                scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1, opacity: SelectionFocus.opacity(of: route.id, in: focus),
+                                                                  widthFactor: SelectionFocus.widthFactor(of: route.id, in: focus)) }
             }
             if let state = store.state, let cruise = state.cruiseKmh(of: route, in: store.world),
                let place = Engine.planePosition(on: route, at: state.simTime, cruiseKmh: cruise,
@@ -474,6 +497,7 @@ struct ContentView: View {
         }
         if let workshop, let centre = workshop.airport.flatMap(store.world.airport)?.place {
             scene.shapedRings = [RangeRing.points(around: centre, distancesKm: workshop.ringKm)]
+            scene.previewLights = previewCities.compactMap { store.world.airport($0)?.place.unitVector }
         }
         addPlanning(to: &scene)
         return scene

@@ -62,7 +62,6 @@ private let gapWords: [(Gap, String)] = [
     (Gap.km(339.2), "+340 km"),
     (Gap.km(0.2), "+1 km"),
     (Gap.km(1_340), "+1,340 km"),
-    (Gap.band, "band"),
 ]
 
 @Test(arguments: gapWords)
@@ -74,8 +73,10 @@ func gapIsWordedRoundedUpAndGrouped(gap: Gap, text: String) {
     // Gander is out of range: kilometres (17.52 rounds up to 18). Bermuda is in range, blocked only by the band.
     let world = try builtWorld()
     let reach = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
-    #expect(reach.justBeyond[gander].map(GapText.text) == "+18 km")
-    #expect(reach.justBeyond[bermuda].map(GapText.text) == "band")
+    #expect(reach.justBeyond[gander].flatMap(GapText.text) == "+18 km")
+    // S1.6c: the band has no word (Systems Detail 4.3); was "band".
+    #expect(reach.justBeyond[bermuda].flatMap(GapText.text) == nil)
+    #expect(reach.justBeyond[bermuda] == .band)
 }
 
 // MARK: - Which just-beyond cities are named
@@ -85,17 +86,31 @@ private let gaps: [AirportID: Gap] = [
     AirportID("DDDD"): .km(340), AirportID("EEEE"): .km(120),
 ]
 
-@Test func justBeyondIsCappedAtThreeWhilePlanning() {
-    // Smallest gap first; a band-blocked city counts as 0 and goes first; ties go by ID.
+@Test func planningNamesTakeKmGapsOnlySmallestFirst() {
+    // Smallest km gap first, ties by ID, at most three. A band-only city is never named while planning.
     let named = JustBeyondNames.choose(gaps, planning: true)
-    #expect(named.map(\.id.code) == ["BBBB", "CCCC", "EEEE"])
-    #expect(named.map(\.text) == ["band", "+120 km", "+120 km"])
+    // S1.6c: the band has no number and is not named; was ["BBBB", "CCCC", "EEEE"] with the band first.
+    #expect(named.map(\.id.code) == ["CCCC", "EEEE", "DDDD"])
+    #expect(named.map(\.text) == ["+120 km", "+120 km", "+340 km"])
 }
 
-@Test func whileBrowsingEveryJustBeyondCityIsOfferedForANameInTheSameOrder() {
+@Test func aBandOnlyCityIsNotNamedWhilePlanningEvenWithRoomToSpare() {
+    let few: [AirportID: Gap] = [AirportID("AAAA"): .band, AirportID("BBBB"): .km(50)]
+    #expect(JustBeyondNames.choose(few, planning: true).map(\.id.code) == ["BBBB"])
+    #expect(JustBeyondNames.choose([AirportID("AAAA"): .band], planning: true).isEmpty)
+}
+
+@Test func bandOnlyCitySortsAfterEveryKmGap() {
+    let named = JustBeyondNames.choose(gaps.merging([AirportID("FFFF"): .band]) { a, _ in a }, planning: false)
+    #expect(named.map(\.id.code) == ["CCCC", "EEEE", "DDDD", "AAAA", "BBBB", "FFFF"])
+}
+
+@Test func browsingJustBeyondNameHasNoNumber() {
     // The label layout's cap of twelve decides how many are named; the cap of three is for planning only.
+    // S1.6c: band-only cities last, were first; browsing offers every just-beyond city, without a number.
     let named = JustBeyondNames.choose(gaps, planning: false)
-    #expect(named.map(\.id.code) == ["BBBB", "CCCC", "EEEE", "DDDD", "AAAA"])
+    #expect(named.map(\.id.code) == ["CCCC", "EEEE", "DDDD", "AAAA", "BBBB"])
+    #expect(named.allSatisfy { $0.text == nil })
 }
 
 // MARK: - Pick weights (16.3 item 1)

@@ -12,6 +12,8 @@ struct GlobeView: View {
     let theme: GlobeTheme
     let motion: GlobeMotion
     let recorder: FrameRecorder
+    /// Cities being drawn in, with the time they began (Systems Detail 16.7 item 9); nil if none.
+    var reveal: (steps: [ChartingReveal.Step], startedAt: Date)?
     /// Told of a single tap, with the view it landed in.
     var onTap: (ScreenPoint, GlobeViewport) -> Void = { _, _ in }
     /// Where a drag may draw a route from; nil if none may.
@@ -35,12 +37,13 @@ struct GlobeView: View {
             let viewport = viewport(of: geometry.size)
             // Frames run only while something moves by itself.
             TimelineView(.animation(paused: !(motion.needsFrames || settling))) { timeline in
-                renderer.view(of: scene, camera: motion.camera, theme: theme, recorder: recorder,
+                renderer.view(of: scene(at: timeline.date), camera: motion.camera, theme: theme, recorder: recorder,
                               reduceMotion: reduceMotion)
                     .onChange(of: timeline.date) { _, date in motion.frame(at: date, in: viewport) }
             }
             .onChange(of: motion.camera) { keepFramesRunningAwhile() }
             .onChange(of: scene.airports) { keepFramesRunningAwhile() }
+            .onChange(of: reveal?.startedAt) { keepFramesRunningAwhile(seconds: ChartingReveal.totalS + 0.2) }
             .contentShape(.rect)
             .gesture(GlobeTouchDown(motion: motion))
             .gesture(GlobeDrag(motion: motion, viewport: viewport, reduceMotion: reduceMotion,
@@ -66,11 +69,21 @@ struct GlobeView: View {
         }
     }
 
-    private func keepFramesRunningAwhile() {
+    /// The scene with the cities being drawn in at their opacity for this frame.
+    private func scene(at date: Date) -> GlobeScene {
+        guard let reveal else { return scene }
+        let seconds = date.timeIntervalSince(reveal.startedAt)
+        guard seconds < ChartingReveal.totalS else { return scene }
+        var drawn = scene
+        drawn.cityOpacity = Dictionary(uniqueKeysWithValues: reveal.steps.map { ($0.id, $0.opacity(at: seconds)) })
+        return drawn
+    }
+
+    private func keepFramesRunningAwhile(seconds: Double = settleSeconds) {
         settling = true
         settleTask?.cancel()
         settleTask = Task {
-            try? await Task.sleep(for: .seconds(Self.settleSeconds))
+            try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { settling = false }
         }
     }

@@ -12,10 +12,10 @@ import JBGeo
 private func input(_ id: String, at point: (Double, Double), depth: Double = 1, town: Bool = false,
                    population: Double = 0, state: ReachState = .charted, yours: Bool = false,
                    inReach: Bool = false, selected: Bool = false, beyondForPlane: Bool = false,
-                   bandOnly: Bool = false) -> DotInput {
+                   bandOnly: Bool = false, onSelectedRoute: Bool = false) -> DotInput {
     DotInput(id: id, point: ScreenPoint(x: point.0, y: point.1), depth: depth, isTown: town,
              population: population, state: state, isYours: yours, inReach: inReach, isSelected: selected,
-             isJustBeyondForPlane: beyondForPlane, isBandOnly: bandOnly)
+             isJustBeyondForPlane: beyondForPlane, isBandOnly: bandOnly, isOnSelectedRoute: onSelectedRoute)
 }
 
 private func drawn(_ inputs: [DotInput], zoom: Double = 2, mode: DotMode = .browsing) -> Set<String> {
@@ -213,4 +213,18 @@ func townNeedsTwentyEightPointsOfRoom(state: ReachState) {
     #expect(BrokenRing.drawnArc.startDeg == 45)
     #expect(BrokenRing.drawnArc.endDeg == 315)
     #expect(BrokenRing.drawnArc.endDeg - BrokenRing.drawnArc.startDeg == 360 - BrokenRing.notchDegrees)
+}
+
+
+// MARK: - The airport-selected row (16.2 table)
+
+@Test func citiesOnTheSelectedAirportsRoutesAreFullInkWhileBrowsing() {
+    let inputs = [input("on", at: (100, 100), onSelectedRoute: true), input("off", at: (200, 100))]
+    #expect(dot("on", in: inputs)?.tone == .fullInk)
+    #expect(dot("off", in: inputs)?.tone == .quiet)
+}
+
+@Test func theSelectedAirportsRoutesAreIgnoredWhilePlanning() {
+    let inputs = [input("on", at: (100, 100), onSelectedRoute: true)]
+    #expect(dot("on", in: inputs, mode: .planning)?.tone == .quiet)
 }

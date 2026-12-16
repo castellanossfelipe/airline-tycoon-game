@@ -64,12 +64,18 @@ public struct DotInput: Equatable, Sendable {
     }
 }
 
+/// Light, while planning only: this plane can fly there now, or almost can (Design Language 3.1).
+public enum DotLight: Equatable, Sendable {
+    case none, reach, beyond
+}
+
 public struct DrawnDot: Equatable, Sendable {
     public var id: String
     public var point: ScreenPoint
     public var radius: Double
     public var tone: DotTone
     public var shape: DotShape
+    public var light: DotLight = .none
 }
 
 /// Which airports get a dot, how big and in what tone (Systems Detail 16.2 item 1 and its table). Pure.
@@ -105,7 +111,8 @@ public enum GlobeDots {
         let radius = radius(atZoom: zoom)
         return kept.map {
             DrawnDot(id: $0.id, point: $0.point, radius: radius, tone: tone(of: $0, mode: mode),
-                     shape: $0.state == .justBeyond ? ($0.isBandOnly ? .brokenRing : .openRing) : .solid)
+                     shape: $0.state == .justBeyond ? ($0.isBandOnly ? .brokenRing : .openRing) : .solid,
+                     light: light(of: $0, mode: mode))
         }
     }
 
@@ -126,6 +133,14 @@ public enum GlobeDots {
             if input.isJustBeyondForPlane { return .accent }
             return input.inReach ? .fullInk : .quiet
         }
+    }
+
+    /// Only while planning: in reach is the brightest light, just beyond for this plane the dimmer one. The
+    /// selected airport is neither.
+    private static func light(of input: DotInput, mode: DotMode) -> DotLight {
+        guard mode == .planning, !input.isSelected else { return .none }
+        if input.isJustBeyondForPlane { return .beyond }
+        return input.inReach ? .reach : .none
     }
 
     private static func distance(_ a: ScreenPoint, _ b: ScreenPoint) -> Double {

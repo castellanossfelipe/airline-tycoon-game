@@ -48,7 +48,7 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { screen in
             let cardHeight = screen.size.height * workshopShare
-            GlobeView(scene: scene, theme: .greyBox, motion: motion, recorder: recorder, reveal: chartingReveal,
+            GlobeView(scene: scene, theme: .era3, motion: motion, recorder: recorder, reveal: chartingReveal,
                       onTap: { touch, viewport in
                           // One ranking gives the pick and the chips, among the airports that are drawn.
                           let drawn = Set(GlobeDots.pickable(
@@ -85,7 +85,7 @@ struct ContentView: View {
                         .frame(height: cardHeight)
                 } else if let card = shownCard {
                     RouteCardView(card: card, alsoHere: alsoHere, maxHeight: screen.size.height * cardShare,
-                                  penRed: GlobeTheme.greyBox.arc, choose: reaim, open: openRoute,
+                                  penRed: GlobeTheme.era3.band, choose: reaim, open: openRoute,
                                   openWorkshop: openWorkshop, changePlane: store.changePlane,
                                   dismiss: store.dismissRouteCard)
                         .background {

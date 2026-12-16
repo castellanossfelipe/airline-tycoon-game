@@ -6,6 +6,9 @@ struct GlobeScene: Equatable, Sendable {
     struct Arc: Equatable, Sendable {
         var from: LatLon
         var to: LatLon
+        /// 0.4 for a route outside the selected airport's focus; its width 1.5 times for one inside (16.2).
+        var opacity = 1.0
+        var widthFactor = 1.0
     }
 
     struct Ring: Equatable, Sendable {
@@ -28,6 +31,8 @@ struct GlobeScene: Equatable, Sendable {
         var isJustBeyondForPlane = false
         /// Just beyond only for the band: a broken ring.
         var isBandOnly = false
+        /// On a route of the selected airport, with no plane to plan with: full ink.
+        var isOnSelectedRoute = false
         var isSelected = false
         /// What a name goes by (16.2 item 2), nil if it may not be named now.
         var nameKind: LabelKind?

@@ -133,8 +133,11 @@ struct CanvasGlobeRenderer: GlobeRenderer {
         context.stroke(path(scene.rings.map { RangeRing.points(around: $0.centre, radiusKm: $0.radiusKm) }),
                        with: .color(theme.ring), lineWidth: theme.ringWidth)
         context.stroke(path(scene.shapedRings), with: .color(theme.ring), lineWidth: theme.ringWidth)
-        context.stroke(path(scene.arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
-                       with: .color(theme.arc), lineWidth: theme.arcWidth)
+        // Routes of the selected airport's focus are thicker and the rest dimmer (16.2); usually all alike.
+        for (look, arcs) in Dictionary(grouping: scene.arcs, by: { [$0.opacity, $0.widthFactor] }) {
+            context.stroke(path(arcs.map { GreatCircle.arc(from: $0.from, to: $0.to) }),
+                           with: .color(theme.arc.opacity(look[0])), lineWidth: theme.arcWidth * look[1])
+        }
         context.stroke(path([scene.pen, scene.settling]), with: .color(theme.coast.opacity(theme.penOpacity)),
                        lineWidth: theme.arcWidth)
         context.stroke(path(scene.broken), with: .color(theme.arc), lineWidth: theme.arcWidth * 2)
@@ -313,7 +316,8 @@ extension GlobeScene {
             return DotInput(id: airport.id, point: ScreenPoint(x: point.x, y: point.y), depth: projected.depth,
                             isTown: airport.isTown, population: airport.population, state: airport.state,
                             isYours: airport.isYours, inReach: airport.inReach, isSelected: airport.isSelected,
-                            isJustBeyondForPlane: airport.isJustBeyondForPlane, isBandOnly: airport.isBandOnly)
+                            isJustBeyondForPlane: airport.isJustBeyondForPlane, isBandOnly: airport.isBandOnly,
+                            isOnSelectedRoute: airport.isOnSelectedRoute)
         }
     }
 }

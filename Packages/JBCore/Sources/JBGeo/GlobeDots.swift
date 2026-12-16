@@ -43,10 +43,12 @@ public struct DotInput: Equatable, Sendable {
     public var isJustBeyondForPlane: Bool
     /// Just beyond only because of the band: a broken ring, never a gap name.
     public var isBandOnly: Bool
+    /// On a route of the selected airport, which is selected with no plane to plan with: full ink while browsing.
+    public var isOnSelectedRoute: Bool
 
     public init(id: String, point: ScreenPoint, depth: Double, isTown: Bool, population: Double, state: ReachState,
                 isYours: Bool, inReach: Bool, isSelected: Bool = false, isJustBeyondForPlane: Bool = false,
-                isBandOnly: Bool = false) {
+                isBandOnly: Bool = false, isOnSelectedRoute: Bool = false) {
         self.id = id
         self.point = point
         self.depth = depth
@@ -58,6 +60,7 @@ public struct DotInput: Equatable, Sendable {
         self.isSelected = isSelected
         self.isJustBeyondForPlane = isJustBeyondForPlane
         self.isBandOnly = isBandOnly
+        self.isOnSelectedRoute = isOnSelectedRoute
     }
 }
 
@@ -118,7 +121,7 @@ public enum GlobeDots {
         if input.isSelected { return .fullInk }
         switch mode {
         case .browsing:
-            return input.state == .charted && input.isYours ? .fullInk : .quiet
+            return (input.state == .charted && input.isYours) || input.isOnSelectedRoute ? .fullInk : .quiet
         case .planning:
             if input.isJustBeyondForPlane { return .accent }
             return input.inReach ? .fullInk : .quiet

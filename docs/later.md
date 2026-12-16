@@ -128,6 +128,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 ## S2.8 Edit a route's stops
 
 - Extend a line after lifting (a pause on the tip pins a stop, inside the edit-stops card). In S1.5c a tip grab only re-aims the last stop and never pins.
+- S1.6c: once planes stand at airports, "planning" should mean a plane at the selected airport (Systems Detail 16.2 table), and the airport-selected view (its routes, the cities they reach, other routes at 40%) then shows for any airport without one. Today "a plane to plan with" is the oldest idle plane anywhere, so the view shows only when every plane is flying.
 
 ## G1 hallway test (after S1.5d)
 

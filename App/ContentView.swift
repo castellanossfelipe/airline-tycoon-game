@@ -372,6 +372,7 @@ struct ContentView: View {
     /// The airports to draw, with their tones and what may be named (Systems Detail 16.2).
     private func sceneAirports(for state: GameState, yours: Set<AirportID>) -> [GlobeScene.Airport] {
         let planning = planningReach != nil
+        let focus = SelectionFocus.of(planning: store.planning, state: state)
         let gaps = planningReach?.justBeyond ?? mapBeyond
         // While planning only three just-beyond cities are named, smallest gap first.
         // A band-only city is not named while planning; browsing names none with a number (16.2).
@@ -405,6 +406,7 @@ struct ContentView: View {
             return GlobeScene.Airport(
                 id: airport.id.code, position: airport.place.unitVector, city: airport.city, state: reached,
                 isYours: isYours, inReach: dot.inReach, isJustBeyondForPlane: dot.isJustBeyondForPlane, isBandOnly: dot.isBandOnly,
+                isOnSelectedRoute: focus?.cities.contains(airport.id) ?? false,
                 isSelected: airport.id == selected, nameKind: kind,
                 gapText: reached == .justBeyond ? gapTexts[airport.id] : nil)
         }
@@ -477,13 +479,15 @@ struct ContentView: View {
         scene.keepOut = [cardFrame, gameCardFrame].filter { !$0.isEmpty }.map {
             ScreenRect(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
         }
+        let focus = store.state.flatMap { SelectionFocus.of(planning: store.planning, state: $0) }
         for route in routes {
             let places = route.stops.compactMap { store.world.airport($0)?.place }
             if let ink = motion.settling, route.stops == [ink.from, ink.to], places.count == 2 {
                 scene.settling = GreatCircle.arc(from: places[0], to: places[1])
                 scene.inked = ink.progress
             } else {
-                scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1) }
+                scene.arcs += zip(places, places.dropFirst()).map { GlobeScene.Arc(from: $0, to: $1, opacity: SelectionFocus.opacity(of: route.id, in: focus),
+                                                                  widthFactor: SelectionFocus.widthFactor(of: route.id, in: focus)) }
             }
             if let state = store.state, let cruise = state.cruiseKmh(of: route, in: store.world),
                let place = Engine.planePosition(on: route, at: state.simTime, cruiseKmh: cruise,

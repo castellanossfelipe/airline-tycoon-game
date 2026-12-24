@@ -77,6 +77,8 @@ Record: success on the first try without help, how each person found "add a stop
 
 **Recommendation.** Tap to go on, tap the last stop to take it back, and let a failing stop be replaced by the next tap. Handles stay. Rules in Systems Detail 16.3 item 6.
 
+**The weak spot: tapping the wrong city.** The old re-aiming tap fixed a slip by itself, because the next tap replaced it. A tap that goes on leaves the wrong city in the line. Both apps above answer this with a visible Undo button. Tapping the last stop again is a hidden gesture, found late or never (first table), and the wrong city sits in the crowded spot that caused the slip. So the card gets a visible Undo and "Did you mean" chips.
+
 **Honest costs.** Swapping a good last stop takes two taps, or one drag. Looking at another lit city while a plane is idle now draws a line to it; an empty tap first avoids that.
 
-**The hallway test changes.** One sentence of help: "Make a route from New York." Don't mention tapping or dragging. Record which one each person tries first, and add a task: "Your plane can't reach Gander from New York. Get it there." If most people drag first, or lose a stop by tapping, look again.
+**The hallway test changes.** One sentence of help: "Make a route from New York." Don't mention tapping or dragging. Record which one each person tries first, and add a task: "Your plane can't reach Gander from New York. Get it there." Count taps on a wrong city, and how each was fixed: Undo, a chip, tapping the stop again, closing the card, or not noticed. **Decision rule:** if anyone opens a route with a stop they didn't mean, or most people drag first, look again before G1.

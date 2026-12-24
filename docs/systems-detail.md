@@ -655,7 +655,12 @@ Decided 28 Nov 2026 (Development Plan S0.4, S1.6).
    - **Any other charted city:** with no line, it is selected, as when browsing. With a line up, it is tried as above, so a stray tap never throws the line away.
    - **The start and the middle stops:** a tap changes nothing.
    - **At `maxStops`:** the chip says "A line holds {n} stops" and nothing changes. With `maxStops` 2 the tap replaces the end instead, because there is nothing to go on to.
-   - **"Also here" chips** replace the stop just tapped. **An empty tap** changes nothing while a line is up; with no line it deselects.
+   - **A wrong city is the normal case, not the rare one.** With the globe centred on them, 57 of the 61 built airports have another within 30 pt at zoom 1, and 38 at zoom 2. The natural next tap, on the right city, would go on from the wrong one, so three things make a slip cheap (added 24 Dec 2026):
+     - **Undo**, a button on the route card whenever a line is up: it takes back the last change to the line, tapped or dragged, one step per tap, back to the start alone. Opening the route or closing the card clears the steps.
+     - **"Did you mean" chips:** when other cities were within 30 pt of the tap, the card names them, best first (item 2). A chip swaps the stop just tapped, in one tap.
+     - **A double-tap never edits the line.** It zooms (16.1 item 6), and the line goes back to what it was before its first tap (16.1 item 7: taps never wait).
+     A second tap close to the first is **not** read as a correction: London then Paris at zoom 1 is a real route, and guessing would drop London.
+   - **An empty tap** changes nothing while a line is up; with no line it deselects.
    - **Feedback:** the drag's firmer tick when a tap changes the line.
 7. **The planning plane.** Decided 24 Dec 2026. Selecting a city with an idle plane shows that plane on the card before any line: portrait, name, range. Tapping it takes the next idle plane in purchase order, and the ring, lights and numbers change with it. A plane just bought becomes the planning plane. With none idle, the card says so and offers the workshop.
 

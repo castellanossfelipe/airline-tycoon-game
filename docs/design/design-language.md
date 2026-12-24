@@ -260,7 +260,7 @@ The rules are in the Crossroads Spec (section 2) and Systems Detail 9. The flow:
 
 - **The planning plane is always in sight** (decided 24 Dec 2026): selecting a city shows its portrait, name and range on the card. Tapping it takes the next idle plane, and the ring and lights change with it (Systems Detail 16.3 item 7).
 - **Drawing:** the light pen under your thumb, the snapped city's name and gap above it (16.3), the ring and just-beyond lights around it.
-- **The route card:** the portrait of the plane assigned; distance and spare range for each leg in both directions; trip time; expected profit per flight hour; **Open route**.
+- **The route card:** the portrait of the plane assigned; distance and spare range for each leg in both directions; trip time; expected profit per flight hour; **Undo** and **Open route** (Systems Detail 16.3 item 6).
 - **On opening, light becomes ink:** the pen line settles into route ink with a soft printing sound, and the plane's spark takes off.
 - **Charters:** one card, the plane's portrait, the ring already drawn, three taps (Systems Detail 10). Event charters carry a pictogram for their load.
 

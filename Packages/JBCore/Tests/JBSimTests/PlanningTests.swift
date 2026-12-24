@@ -11,9 +11,18 @@ private let one = PlaneID("plane-1")
 private let two = PlaneID("plane-2")
 private let three = PlaneID("plane-3")
 
+private let builtTestWorld = try! builtWorld()
+
+extension Planning {
+    /// S1.6d: a tap is judged with the game and the world; these tests tap with a new game's Dakota.
+    fileprivate mutating func tap(_ picked: AirportID?) {
+        tap(picked, in: .newGame(), world: builtTestWorld)
+    }
+}
+
 private func planning(_ selected: AirportID? = newYork) -> Planning {
     var planning = Planning()
-    planning.tap(selected)
+    planning.select(selected)
     return planning
 }
 
@@ -28,9 +37,14 @@ private func planning(_ selected: AirportID? = newYork) -> Planning {
     var planning = planning()
     planning.finish(.init(from: newYork, to: philadelphia))
     #expect(planning.destination == philadelphia)
+    // S1.6d: an empty tap keeps the line up (16.3 item 6), so the card stays; was: deselected and shut the card.
+    planning.tap(nil)
+    #expect(planning.selected == newYork)
+    #expect(planning.destination == philadelphia)
+    // With no line up it still deselects.
+    planning.dismissCard()
     planning.tap(nil)
     #expect(planning.selected == nil)
-    #expect(planning.destination == nil)
 }
 
 @Test func shuttingTheCardKeepsTheAirportSelected() {
@@ -199,8 +213,11 @@ private func cardUp() -> Planning {
 @Test func aTapOnAnotherAirportWithACardUpReaimsTheCard() {
     var planning = cardUp()
     planning.tap(london)
+    // S1.6d: the tap goes on from the last good stop (Philadelphia) and is tried there; was: it replaced the
+    // end, giving New York–London.
     #expect(planning.selected == newYork)
     #expect(planning.destination == london)
+    #expect(planning.stops == [newYork, philadelphia, london])
 }
 
 @Test func aTapOnTheSelectedAirportWithACardUpKeepsTheCard() {
@@ -212,9 +229,11 @@ private func cardUp() -> Planning {
 
 @Test func aTapOnTheDestinationWithACardUpChangesNothing() {
     var planning = cardUp()
-    let before = planning
     planning.tap(philadelphia)
-    #expect(planning == before)
+    // S1.6d: a tap on the last stop takes it out, and on a two-stop line that closes the card and leaves the
+    // start selected; was: it changed nothing.
+    #expect(planning.destination == nil)
+    #expect(planning.selected == newYork)
 }
 
 @Test func reaimingKeepsTheChosenPlane() {
@@ -223,6 +242,7 @@ private func cardUp() -> Planning {
     planning.changePlane(in: state)
     planning.finish(.init(from: newYork, to: philadelphia))
     planning.tap(london)
+    // S1.6d: London goes on from Philadelphia; it is still the end, and the chosen plane stays.
     #expect(planning.destination == london)
     #expect(planning.plane(in: state) == two)
 }
@@ -310,7 +330,8 @@ private func lineWithStops() -> Planning {
 
 @Test func deselectingClearsTheLinesStops() {
     var planning = lineWithStops()
-    planning.tap(nil)
+    // S1.6d: an empty tap no longer deselects with a line up; `select(nil)` is the deselect that remains. Was `tap(nil)`.
+    planning.select(nil)
     #expect(planning.via.isEmpty)
 }
 

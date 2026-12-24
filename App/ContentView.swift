@@ -26,8 +26,8 @@ struct ContentView: View {
     @State private var penCaption: PenCaption?
     /// What floats above the finger while a handle is dragged: the city it holds and the worst touching leg.
     @State private var snapChip: String?
-    /// The airports the last line could have meant: the one it snapped, then those also there.
-    @State private var meant: [AirportID] = []
+    /// Why the last tap changed nothing: a line holds so many stops.
+    @State private var limitNote: String?
     @State private var planningRingKm: [Double] = []
     /// Where the route card is on the screen, for the end bar to keep clear of (zero while none is up).
     @State private var cardFrame: CGRect = .zero
@@ -61,17 +61,28 @@ struct ContentView: View {
                               workshop?.tap(picked)
                               tapRanking = []
                           } else {
-                              store.tap(picked)
+                              let others = Array(ranking.dropFirst().prefix(GlobePick.alsoHereLimit))
+                              limitNote = nil
+                              switch store.tap(picked, alsoHere: others) {
+                              case .lineChanged: lineChanges += 1
+                              case let .refused(maxStops): limitNote = PlanCard.limitChip(maxStops: maxStops)
+                              case .selected, .unchanged: break
+                              }
                               tapRanking = Array(ranking.prefix(1 + GlobePick.alsoHereLimit))
                           }
+                      },
+                      onDoubleTap: {
+                          // A double-tap zooms; the line goes back to before its first tap (16.3 item 6).
+                          store.doubleTapped()
+                          limitNote = nil
                       },
                       drawRequest: drawRequest,
                       onPlan: { lifted in
                           // A spring back, a refused stop or a stray touch leaves the line as it was.
                           guard lifted.changed else { return }
                           lineChanges += 1
-                          meant = [lifted.plan.to] + lifted.alsoHere
-                          store.plan(lifted.plan)
+                          limitNote = nil
+                          store.plan(lifted.plan, alsoHere: lifted.alsoHere)
                       },
                       fingerChip: fingerChip,
                       topInset: screen.safeAreaInsets.top)
@@ -84,9 +95,11 @@ struct ContentView: View {
                     WorkshopCard(store: store, workshop: open) { workshop = nil }
                         .frame(height: cardHeight)
                 } else if let card = shownCard {
-                    RouteCardView(card: card, alsoHere: alsoHere, maxHeight: screen.size.height * cardShare,
-                                  penRed: GlobeTheme.era3.band, choose: reaim, open: openRoute,
+                    RouteCardView(card: card, alsoHere: alsoHere, note: limitNote,
+                                  canUndo: store.planning.canUndo, maxHeight: screen.size.height * cardShare,
+                                  penRed: GlobeTheme.era3.band, choose: store.swapEnd, open: openRoute,
                                   openWorkshop: openWorkshop, changePlane: store.changePlane,
+                                  undo: { limitNote = nil; store.undo() },
                                   dismiss: store.dismissRouteCard)
                         .background {
                             GeometryReader { card in
@@ -95,7 +108,7 @@ struct ContentView: View {
                             }
                         }
                 } else {
-                    GameCard(store: store, alsoHere: gameCardChips, choose: store.tap, openWorkshop: openWorkshop)
+                    GameCard(store: store, alsoHere: gameCardChips, choose: store.select, openWorkshop: openWorkshop)
                         .background {
                             GeometryReader { card in
                                 Color.clear.preference(key: GameCardFrameKey.self,
@@ -132,6 +145,7 @@ struct ContentView: View {
         .onChange(of: planningKey, initial: true) { updatePlanningReach() }
         .onChange(of: penKey, initial: true) { updatePen() }
         .onChange(of: ringKey, initial: true) { updatePlanningRing() }
+        .onChange(of: workshop == nil) { updatePlanningRing() }
         // While the app is in front, once a second.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -222,18 +236,16 @@ struct ContentView: View {
         shownCard.flatMap { $0.verdict == .fails ? $0.title : nil }
     }
 
+    /// The "Did you mean" chips: the other cities the last change to the line's end could have meant.
     private var alsoHere: [RouteCardView.Other] {
-        guard let current = store.planning.destination, meant.contains(current) else { return [] }
-        return meant.filter { $0 != current }.compactMap { id in
+        store.planning.didYouMean.compactMap { id in
             store.world.airport(id).map { RouteCardView.Other(id: id, city: $0.city) }
         }
     }
 
-    /// An "Also here" chip: the same line to another airport.
-    private func reaim(_ to: AirportID) {
-        guard let from = store.selected else { return }
-        store.plan(RouteDrawing.Plan(from: from, to: to, via: store.planning.via))
-    }
+    /// Where the light, the ring and the names are measured from (Systems Detail 16.2 item 7): the stop a
+    /// finger drags from while it draws, else the line's last good stop, else the selected airport.
+    private var lightFrom: AirportID? { motion.drawing?.lightStop ?? store.lightFrom }
 
     private func updatePen() {
         penStretches = []
@@ -267,16 +279,15 @@ struct ContentView: View {
     }
 
     private var ringKey: RingKey {
-        guard motion.drawing != nil || store.planning.destination != nil else { return RingKey() }
-        return RingKey(from: store.selected, plane: store.state.flatMap { store.planning.plane(in: $0) })
+        RingKey(from: lightFrom, plane: store.state.flatMap { store.planning.plane(in: $0) })
     }
 
     private func updatePlanningRing() {
-        guard ringKey.from != nil, let state = store.state else {
+        guard ringKey.from != nil, workshop == nil, let state = store.state else {
             planningRingKm = []
             return
         }
-        planningRingKm = store.planning.ringKm(in: state, world: store.world)
+        planningRingKm = store.planning.ringKm(in: state, world: store.world, from: ringKey.from)
     }
 
     private func drawRequest() -> DrawRequest? {
@@ -319,7 +330,7 @@ struct ContentView: View {
         mapBeyond = Engine.chartingResult(of: state, world: store.world).justBeyond
     }
 
-    /// The selected airport and the plane there: planning is relative to both (16.2 table).
+    /// The light's origin and the plane: planning is relative to both (16.2 table and item 7).
     private struct PlanningKey: Equatable {
         var airport: AirportID?
         var plane: PlaneID?
@@ -327,12 +338,12 @@ struct ContentView: View {
     }
 
     private var planningKey: PlanningKey {
-        PlanningKey(airport: store.selected, plane: store.state.flatMap { store.planning.plane(in: $0) },
+        PlanningKey(airport: lightFrom, plane: store.state.flatMap { store.planning.plane(in: $0) },
                     workshop: workshop != nil)
     }
 
     private func updatePlanningReach() {
-        guard workshop == nil, let airport = store.selected, let state = store.state,
+        guard workshop == nil, let airport = lightFrom, let state = store.state,
               let plane = store.planning.plane(in: state), let spec = state.fleet[plane]?.spec
         else {
             planningReach = nil
@@ -344,7 +355,13 @@ struct ContentView: View {
     /// What an airport's dot shows: the core's rule (`DotReach`), so that the chart (4.5) and the planning sets
     /// (16.2 table) are mapped in one tested place.
     private func dotReach(of id: AirportID) -> DotReach {
-        DotReach.of(id, charted: store.state?.charted ?? [], mapGaps: mapBeyond, planning: planningReach)
+        DotReach.of(id, charted: store.state?.charted ?? [], mapGaps: mapBeyond, planning: planningReach,
+                    showsWhatAStopOpens: lineIsUp)
+    }
+
+    /// A line is up or being drawn: the cities its last good stop opens up are seen, even uncharted (4.5 item 7).
+    private var lineIsUp: Bool {
+        motion.drawing != nil || store.planning.stops.count >= 2
     }
 
     private func reach(of id: AirportID) -> ReachState { dotReach(of: id).state }
@@ -380,13 +397,14 @@ struct ContentView: View {
         let named = Set(chosen.map(\.id))
         let gapTexts = Dictionary(uniqueKeysWithValues: chosen.compactMap { name in name.text.map { (name.id, $0) } })
         let selected = workshop?.airport ?? store.selected
+        let lit = workshop == nil ? lightFrom : nil
         let snap = motion.drawing?.snap
         return store.airports.compactMap { airport in
             let dot = dotReach(of: airport.id)
             let reached = dot.state
             guard reached != .uncharted else { return nil }
             let isYours = yours.contains(airport.id)
-            let kind: LabelKind? = if airport.id == selected {
+            let kind: LabelKind? = if airport.id == selected || airport.id == lit {
                 .selected
             } else if airport.id == snap {
                 .snapTarget
@@ -414,7 +432,7 @@ struct ContentView: View {
 
     /// The pen, its red stretches, the snap ring and the planning plane's range.
     private func addPlanning(to scene: inout GlobeScene) {
-        guard workshop == nil, let from = store.selected.flatMap(store.world.airport)?.place else { return }
+        guard workshop == nil, let from = lightFrom.flatMap(store.world.airport)?.place else { return }
         if !planningRingKm.isEmpty {
             scene.shapedRings.append(RangeRing.points(around: from, distancesKm: planningRingKm))
         }
@@ -520,6 +538,7 @@ private struct GameCard: View {
             } else if let state = store.state {
                 Text(state.cash.dollars, format: .currency(code: "USD").precision(.fractionLength(0)))
                     .font(.title2.monospacedDigit().bold())
+                if store.selected != nil { planeRow(in: state) }
                 Text(hint(for: state))
                     .font(.footnote)
                 if !alsoHere.isEmpty { chips }
@@ -537,6 +556,31 @@ private struct GameCard: View {
         .frame(maxWidth: 360)
         .background(.white.opacity(0.9), in: .rect(cornerRadius: 12))
         .padding([.horizontal, .bottom], 16)
+    }
+
+    /// The plane the globe is lit for, before any line (Systems Detail 16.3 item 7): a tap takes the next
+    /// idle one. With none idle the message says so and the Workshop button is below.
+    @ViewBuilder private func planeRow(in state: GameState) -> some View {
+        if let plane = PlanningPlane.of(store.planning, in: state, world: store.world) {
+            Button(action: store.changePlane) {
+                HStack(spacing: 10) {
+                    PlaneSilhouette(spec: plane.spec, engines: plane.engines)
+                        .frame(width: 64, height: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(plane.name).font(.subheadline.bold())
+                        Text("Range \(plane.rangeText)").font(.footnote.monospacedDigit())
+                    }
+                    if plane.canChange {
+                        Image(systemName: "arrow.triangle.2.circlepath").font(.footnote)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!plane.canChange)
+            .accessibilityHint(plane.canChange ? "Takes the next idle plane" : "")
+        }
     }
 
     /// One under another when a row of them would not fit. A chip selects that airport and leaves the camera.
@@ -559,9 +603,9 @@ private struct GameCard: View {
     private func hint(for state: GameState) -> String {
         if let selected = store.selected, let airport = store.world.airport(selected) {
             return store.planning.message(in: state)
-                ?? "From \(airport.city): drag from it to another airport to plan a route"
+                ?? "From \(airport.city): tap a lit city to start a line."
         }
-        if state.routes.isEmpty { return "Tap an airport, then drag from it to plan a route" }
+        if state.routes.isEmpty { return "Tap an airport, then a lit city, to plan a route" }
         let flying = state.routes.values.filter { !$0.planes.isEmpty }.count
         return "\(state.routes.count) route\(state.routes.count == 1 ? "" : "s"), \(flying) flown"
     }

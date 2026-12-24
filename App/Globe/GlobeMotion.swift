@@ -80,7 +80,7 @@ final class GlobeMotion {
     var needsFrames: Bool { isMoving || settling != nil || drawing != nil }
 
     /// Whether the touches on the glass have so far neither turned nor pinched the globe.
-    var mayBeTap: Bool { !movedGlobe && !hadTwoFingers && !stoppedMovement }
+    var mayBeTap: Bool { !movedGlobe && !hadTwoFingers && !stoppedMovement && !wasDoubleTap }
 
     // Bookkeeping that draws nothing.
     @ObservationIgnored private var landed: ScreenPoint?
@@ -89,6 +89,9 @@ final class GlobeMotion {
     @ObservationIgnored private var movedGlobe = false
     /// These touches stopped a coast or a zoom: that is all they do (Systems Detail 16.1).
     @ObservationIgnored private var stoppedMovement = false
+    /// A double-tap was recognised for this touch: it never also counts as a single tap, whichever recogniser
+    /// fires first (16.3 item 6). The next touch down clears it.
+    @ObservationIgnored private var wasDoubleTap = false
     @ObservationIgnored private var grabbed: (point: ScreenPoint, fingers: Int)?
     @ObservationIgnored private var samples: [CameraSample] = []
     @ObservationIgnored private var candidates: [PickCandidate<AirportID>] = []
@@ -128,6 +131,7 @@ final class GlobeMotion {
     /// The first finger of a gesture is on the glass.
     func touchDown(at point: ScreenPoint) {
         stoppedMovement = isMoving
+        wasDoubleTap = false
         coast = nil
         zooming = nil
         stopRun()
@@ -251,6 +255,7 @@ final class GlobeMotion {
     }
 
     func doubleTapped(at point: ScreenPoint, reduceMotion: Bool, in viewport: GlobeViewport) {
+        wasDoubleTap = true
         tag(.doubleTap, factor: 2)
         zoom(by: 2, about: point, reduceMotion: reduceMotion, in: viewport)
     }

@@ -27,7 +27,8 @@ private let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
         Issue.record("Gander is not just beyond by km: \(String(describing: dakota.justBeyond[gander]))")
         return
     }
-    #expect(abs(gapKm - 17.52) <= 0.5)
+    // S1.6d: the gap is the worse way's, 510.7 km (the way back from Gander); was 17.52 km, outbound only.
+    #expect(abs(gapKm - 510.7) <= 0.5)
     #expect(dakota.justBeyond[bermuda] == .band)
     #expect(dakota.justBeyond[shannon] == nil && !dakota.inReach.contains(shannon))
     // The selected airport is neither.
@@ -47,7 +48,7 @@ private let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
     var state = GameState.newGame()
     state.charted.insert(gander)
     #expect(Engine.chartingResult(of: state, world: world).justBeyond[gander] == nil)
-    // ...but planning with the Dakota from New York, Gander is still 17.52 km short.
+    // ...but planning with the Dakota from New York, Gander is still just beyond (S1.6d: 510.7 km short the way back).
     let planning = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
     guard case .km? = planning.justBeyond[gander] else {
         Issue.record("Gander should be just beyond while planning: \(String(describing: planning.justBeyond[gander]))")
@@ -73,7 +74,8 @@ func gapIsWordedRoundedUpAndGrouped(gap: Gap, text: String) {
     // Gander is out of range: kilometres (17.52 rounds up to 18). Bermuda is in range, blocked only by the band.
     let world = try builtWorld()
     let reach = Engine.planningReach(from: newYork, spec: .startingDakota, world: world)
-    #expect(reach.justBeyond[gander].flatMap(GapText.text) == "+18 km")
+    // S1.6d: "+511 km", the worse way's gap; was "+18 km", outbound only.
+    #expect(reach.justBeyond[gander].flatMap(GapText.text) == "+511 km")
     // S1.6c: the band has no word (Systems Detail 4.3); was "band".
     #expect(reach.justBeyond[bermuda].flatMap(GapText.text) == nil)
     #expect(reach.justBeyond[bermuda] == .band)

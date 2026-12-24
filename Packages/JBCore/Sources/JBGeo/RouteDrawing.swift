@@ -282,6 +282,18 @@ public struct RouteDrawing<ID: Hashable & Sendable>: Equatable, Sendable {
         }
     }
 
+    /// The stop the light is measured from while this is dragged (Systems Detail 16.2 item 7): the stop
+    /// before a stop being moved, the stop at the start of a leg being dragged, the tip for the end bar, the
+    /// start of a line drawn afresh.
+    public var lightStop: ID {
+        switch edit {
+        case .move(let index): cardLine[Swift.max(0, index - 1)]
+        case .insert(let index): cardLine[index]
+        case .extend: cardLine[cardLine.count - 1]
+        case nil: start
+        }
+    }
+
     /// Whether lifting now changes the line it was taken from. False for a spring back, a refusal and a
     /// cancel; true for a line drawn afresh that reaches a city.
     public var changesLine: Bool {

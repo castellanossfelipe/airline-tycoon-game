@@ -13,8 +13,13 @@ final class GameStore {
     private var session: GameSession?
     var state: GameState? { session?.state }
     /// The selected airport, the planning plane and the route card's destination.
-    private(set) var planning = Planning()
+    private(set) var planning = Planning() {
+        didSet { refreshLight() }
+    }
     var selected: AirportID? { planning.selected }
+    /// The stop the light, the ring and the names are measured from: the line's last good stop (Systems Detail
+    /// 16.2 item 7). Worked out when the line, the plane or the game changes, never in a redraw.
+    private(set) var lightFrom: AirportID?
     private(set) var loadProblem: String?
     private(set) var saveProblem: String?
     /// Routes opened since launch, so that each one can be felt.
@@ -73,21 +78,53 @@ final class GameStore {
         save()
     }
 
-    /// A tap on the globe, on `picked` or on no airport. It selects; it never opens a route.
-    func tap(_ picked: AirportID?) {
-        guard state != nil else { return }
-        planning.tap(picked)
+    /// A second tap this soon after the last belongs to the same run, which a double-tap takes back.
+    private static let tapRunSeconds = 0.5
+    @ObservationIgnored private var lastTapAt = Date.distantPast
+
+    /// A tap on the globe, on `picked` or on no airport, with the other airports near it, best first
+    /// (Systems Detail 16.3 item 6). It builds the line; it never opens a route.
+    @discardableResult
+    func tap(_ picked: AirportID?, alsoHere: [AirportID] = []) -> Planning.TapOutcome {
+        guard let state else { return .unchanged }
+        let now = Date.now
+        if now.timeIntervalSince(lastTapAt) > Self.tapRunSeconds { planning.forgetTaps() }
+        lastTapAt = now
+        return planning.tap(picked, alsoHere: alsoHere, in: state, world: world, maxStops: maxStops)
+    }
+
+    /// A double-tap zooms; it never edits the line.
+    func doubleTapped() {
+        planning.doubleTapped()
+    }
+
+    /// Selects an airport, dropping any line (an "Also here" chip on the city card).
+    func select(_ airport: AirportID?) {
+        planning.select(airport)
     }
 
     /// Forgets the airport selected on the globe.
     func clearSelection() {
-        planning.tap(nil)
+        planning.select(nil)
     }
 
     /// A line drawn and lifted on an airport: its route card comes up.
-    func plan(_ drawn: RouteDrawing<AirportID>.Plan) {
+    func plan(_ drawn: RouteDrawing<AirportID>.Plan, alsoHere: [AirportID] = []) {
         catchUp()
-        planning.finish(drawn)
+        planning.finish(drawn, alsoHere: alsoHere)
+    }
+
+    func undo() {
+        planning.undo()
+    }
+
+    /// A "Did you mean" chip.
+    func swapEnd(to city: AirportID) {
+        planning.swapEnd(to: city)
+    }
+
+    private func refreshLight() {
+        lightFrom = state.flatMap { planning.lightOrigin(in: $0, world: world) }
     }
 
     func changePlane() {
@@ -114,6 +151,8 @@ final class GameStore {
         let result = session?.apply(command, world: world)
         switch result {
         case let .success(events):
+            planning.noticeBought(in: events)
+            refreshLight()
             let charted = events.flatMap { event -> [AirportID] in
                 if case let .charted(ids) = event { ids } else { [] }
             }
@@ -137,6 +176,7 @@ final class GameStore {
             slot = .refused(.unreadable(error.localizedDescription))
         }
         session = slot.state.map { GameSession(state: $0) }
+        refreshLight()
         mayWrite = slot.mayWrite
         if case let .refused(reason) = slot {
             loadProblem = reason.description

@@ -12,7 +12,11 @@ struct RouteCardView: View {
     }
 
     let card: PlanCard
+    /// The "Did you mean" chips (Systems Detail 16.3 item 6).
     let alsoHere: [Other]
+    /// Why the last tap changed nothing, if it did not.
+    let note: String?
+    let canUndo: Bool
     /// The most of the screen's height the card may take before it scrolls.
     let maxHeight: CGFloat
     /// The pen's red, which ties a band reason to the stretch on the globe.
@@ -21,6 +25,7 @@ struct RouteCardView: View {
     let open: () -> Void
     let openWorkshop: () -> Void
     let changePlane: () -> Void
+    let undo: () -> Void
     let dismiss: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -105,9 +110,18 @@ struct RouteCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }
+            if let note {
+                Text(note).font(.footnote.bold()).fixedSize(horizontal: false, vertical: true)
+            }
             buttons
+            if card.verdict == .works {
+                Text("Tap a lit city to go on.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
             if card.verdict == .fails {
-                Text("Tap another airport, or drag the end of the line, to try somewhere else.")
+                Text("Tap a lit city to try somewhere else, or Undo.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -129,7 +143,7 @@ struct RouteCardView: View {
     }
 
     @ViewBuilder private var chipItems: some View {
-        Text("Also here:")
+        Text("Did you mean")
         ForEach(alsoHere) { other in
             Button(other.city) { choose(other.id) }
                 .buttonStyle(.bordered)
@@ -218,6 +232,11 @@ struct RouteCardView: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {
+            if canUndo {
+                Button("Undo", action: undo)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+            }
             if card.canChangePlane {
                 Button("Change plane", action: changePlane)
                     .buttonStyle(.borderless)

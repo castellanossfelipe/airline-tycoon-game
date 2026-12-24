@@ -384,3 +384,16 @@ func liftingATipOnACityOnTheLineThatIsNotItsNeighbourChangesNothing(finger: Scre
     #expect(drawing.lift()?.stops == ["start", "a", "b"])
     #expect(drawing.changesLine == false)
 }
+
+// MARK: - The light while dragging (S1.6d, Systems Detail 16.2 item 7)
+
+@Test func whileDraggingAStopTheLightIsFromTheStopBefore() {
+    let line = ["A", "B", "C", "D"]
+    let pt = ScreenPoint(x: 0, y: 0)
+    #expect(RouteDrawing(editing: line, target: .stop(2), touch: pt)?.lightStop == "B")
+    #expect(RouteDrawing(editing: line, target: .stop(3), touch: pt)?.lightStop == "C")
+    // A leg dragged onto a city: the stop at the leg's start.
+    #expect(RouteDrawing(editing: line, target: .leg(1), touch: pt)?.lightStop == "B")
+    // The end bar: the tip, the stop it continues from.
+    #expect(RouteDrawing(editing: line, target: .endBar, touch: pt)?.lightStop == "D")
+}

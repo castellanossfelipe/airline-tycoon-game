@@ -23,7 +23,7 @@ private func twoRoutes() throws -> GameState {
 
 private func selecting(_ airport: AirportID?) -> Planning {
     var planning = Planning()
-    planning.tap(airport)
+    planning.select(airport)
     return planning
 }
 

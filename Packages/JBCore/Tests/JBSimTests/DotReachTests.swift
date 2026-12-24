@@ -23,16 +23,18 @@ private let planning = PlanningReach(inReach: [montreal], justBeyond: [bermuda: 
 
 @Test func onlyThisPlanesJustBeyondIsAnAccent() {
     // Bermuda is just beyond across the map and for this plane: the accent.
+    // S1.6c: a band-only city is a broken ring (16.2); `isBandOnly` was not there.
     #expect(DotReach.of(bermuda, charted: charted, mapGaps: mapGaps, planning: planning)
-        == DotReach(state: .justBeyond, inReach: false, isJustBeyondForPlane: true))
+        == DotReach(state: .justBeyond, inReach: false, isJustBeyondForPlane: true, isBandOnly: true))
     // Montreal is in reach: full ink, no accent. New York is charted and neither.
     #expect(DotReach.of(montreal, charted: charted, mapGaps: mapGaps, planning: planning)
         == DotReach(state: .charted, inReach: true, isJustBeyondForPlane: false))
     #expect(DotReach.of(newYork, charted: charted, mapGaps: mapGaps, planning: planning)
         == DotReach(state: .charted, inReach: false, isJustBeyondForPlane: false))
     // Browsing: no accent for anyone.
+    // S1.6c: the band-only city is a broken ring in browsing too (16.2).
     #expect(DotReach.of(bermuda, charted: charted, mapGaps: mapGaps, planning: nil)
-        == DotReach(state: .justBeyond, inReach: false, isJustBeyondForPlane: false))
+        == DotReach(state: .justBeyond, inReach: false, isJustBeyondForPlane: false, isBandOnly: true))
 }
 
 @Test func aChartedCityJustBeyondThisPlaneIsARingWithTheAccent() {
@@ -48,4 +50,23 @@ private let planning = PlanningReach(inReach: [montreal], justBeyond: [bermuda: 
         == DotReach(state: .uncharted, inReach: false, isJustBeyondForPlane: false))
     // Nor is any other city the map does not show.
     #expect(DotReach.of(london, charted: charted, mapGaps: mapGaps, planning: planning).state == .uncharted)
+}
+
+
+@Test func dotReachMarksABandOnlyCity() {
+    // Browsing: from the map's gaps. Planning: from this plane's.
+    #expect(DotReach.of(bermuda, charted: charted, mapGaps: mapGaps, planning: nil).isBandOnly)
+    #expect(DotReach.of(bermuda, charted: charted, mapGaps: [:], planning: planning).isBandOnly == false)
+    let reach = PlanningReach(inReach: [], justBeyond: [bermuda: .band])
+    #expect(DotReach.of(bermuda, charted: charted.union([bermuda]), mapGaps: [:], planning: reach).isBandOnly)
+    // A km gap is an open ring, a charted city a solid dot.
+    #expect(!DotReach.of(gander, charted: charted, mapGaps: mapGaps, planning: nil).isBandOnly)
+    #expect(!DotReach.of(shannon, charted: charted, mapGaps: mapGaps, planning: planning).isBandOnly)
+    #expect(!DotReach.of(montreal, charted: charted, mapGaps: mapGaps, planning: planning).isBandOnly)
+}
+
+@Test func aKmGapBeatsTheBandForTheRing() {
+    // For this plane the city has a km gap; the map-wide gap is the band. The plane's gap decides the dot.
+    let reach = PlanningReach(inReach: [], justBeyond: [shannon: .km(90)])
+    #expect(!DotReach.of(shannon, charted: charted, mapGaps: [shannon: .band], planning: reach).isBandOnly)
 }

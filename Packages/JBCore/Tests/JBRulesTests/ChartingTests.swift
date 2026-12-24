@@ -35,10 +35,9 @@ private func golden(plane: String, to: String) throws -> GoldenLeg {
     return try #require(legs.first { $0.plane == plane && $0.to == to })
 }
 
+/// The world as the app has it, with the never-drawn diversion layer.
 private func builtWorld() throws -> (World, WindGrid) {
-    let planes = try PlanesFile.decode(builtFile("planes_era3.json"))
-    let world = try World(airports: AirportsFile.decode(builtFile("airports.json")), planes: planes)
-    return (world, try WindFile.decode(builtFile("wind.bin")))
+    try worldWithLayer()
 }
 
 @Test func newYorkStockDakotaChartsMontreal() throws {
@@ -231,7 +230,13 @@ private func syntheticWorld(planes: PlaneCatalog, count: Int = 3_000) -> World {
         let lon = (Double(index) * 137.50776405).truncatingRemainder(dividingBy: 360) - 180
         return field(String(format: "S%04d", index), lat: lat, lon: lon)
     }
-    return World(airports: airports, planes: planes)
+    // The layer at its real size: about 2,700 fields the band index must hold (Systems Detail 4.3).
+    let fields = (0..<2_700).map { index -> DiversionField in
+        let lat = asin(2 * ((Double(index) * 0.7548776662).truncatingRemainder(dividingBy: 1)) - 1) * 180 / .pi
+        let lon = (Double(index) * 222.4922359).truncatingRemainder(dividingBy: 360) - 180
+        return DiversionField(id: String(format: "F%04d", index), latDeg: lat, lonDeg: lon)
+    }
+    return World(airports: airports, planes: planes, diversionFields: fields)
 }
 
 /// The best of five runs, so a busy machine does not fail the budget; the budget itself is not loosened.

@@ -251,3 +251,113 @@ def test_an_interrupted_download_leaves_nothing_in_the_cache(tmp_path, monkeypat
     with pytest.raises(OSError):
         build_world.fetch("https://example.invalid/source", tmp_path / "cache/source")
     assert not (tmp_path / "cache/source").exists()
+
+
+# The diversion fields: large and medium airports near the curated ones, never drawn (Systems Detail 4.3).
+
+DIVERSION = ROOT / "App/Resources/World/diversion_fields.json"
+FIELD_KEYS = {"id", "latDeg", "lonDeg"}
+
+
+def load_fields():
+    return json.loads(DIVERSION.read_text())
+
+
+def curated_ids():
+    ids = set()
+    for row in curated_rows():
+        ids |= {row["id"], row["ourairports"] or row["id"]}
+    return ids
+
+
+def test_diversion_layer_is_non_empty_and_each_field_has_its_three_keys():
+    fields = load_fields()
+    assert len(fields) > 1000
+    assert all(set(field) == FIELD_KEYS for field in fields)
+
+
+def test_diversion_layer_has_no_curated_airport():
+    assert {field["id"] for field in load_fields()} & curated_ids() == set()
+
+
+def test_every_diversion_field_is_within_2000_km_of_a_curated_airport():
+    curated = load()
+    for field in load_fields():
+        assert min(km(field, a) for a in curated) <= 2000, field["id"]
+
+
+def test_every_diversion_field_is_a_large_or_medium_airport_at_its_ourairports_position():
+    records = source_records()
+    for field in load_fields():
+        record = records[field["id"]]
+        assert record["type"] in {"large_airport", "medium_airport"}, field["id"]
+        assert field["latDeg"] == float(record["latitude_deg"])
+        assert field["lonDeg"] == float(record["longitude_deg"])
+
+
+def test_diversion_layer_includes_every_qualifying_field_in_the_region():
+    curated, ids = load(), curated_ids()
+    built = {field["id"] for field in load_fields()}
+    for ident, record in source_records().items():
+        if record["type"] not in {"large_airport", "medium_airport"} or ident in ids:
+            continue
+        if not record["latitude_deg"] or not record["longitude_deg"]:
+            continue
+        place = {"latDeg": float(record["latitude_deg"]), "lonDeg": float(record["longitude_deg"])}
+        near = any(km(place, a) <= 2000 for a in curated)
+        # Within a metre of the edge, the float rounding may go either way.
+        edge = any(abs(km(place, a) - 2000) < 0.001 for a in curated)
+        assert (ident in built) == near or edge, ident
+
+
+def test_diversion_build_is_sorted_unique_and_matches_the_committed_file(tmp_path):
+    ids = [field["id"] for field in load_fields()]
+    assert ids == sorted(set(ids))
+    out = tmp_path / "diversion_fields.json"
+    build_world.build_diversion_fields(CURATED, SOURCE, out)
+    assert out.read_bytes() == DIVERSION.read_bytes()
+
+
+def test_the_manifest_covers_the_diversion_file():
+    import hashlib
+    files = json.loads((OUTPUT.parent / "manifest.json").read_text())["files"]
+    assert files["diversion_fields.json"]["sha256"] == hashlib.sha256(DIVERSION.read_bytes()).hexdigest()
+
+
+def fields_of(tmp_path, records, rows=None):
+    out = tmp_path / "fields.json"
+    build_world.build_diversion_fields(write_csv(tmp_path / "curated.csv", rows or [ROW]),
+                                       write_csv(tmp_path / "source.csv", records), out)
+    return json.loads(out.read_text())
+
+
+NEAR = {"ident": "BBBB", "type": "medium_airport", "latitude_deg": "11", "longitude_deg": "-20",
+        "elevation_ft": "5"}
+
+
+def test_a_medium_airport_in_range_is_kept(tmp_path):
+    assert fields_of(tmp_path, [RECORD, NEAR]) == [{"id": "BBBB", "latDeg": 11.0, "lonDeg": -20.0}]
+
+
+def test_a_large_airport_in_range_is_kept(tmp_path):
+    assert len(fields_of(tmp_path, [RECORD, NEAR | {"type": "large_airport"}])) == 1
+
+
+@pytest.mark.parametrize("kind", ["small_airport", "closed", "heliport", "seaplane_base"])
+def test_other_types_are_dropped(tmp_path, kind):
+    assert fields_of(tmp_path, [RECORD, NEAR | {"type": kind}]) == []
+
+
+def test_a_field_beyond_2000_km_is_dropped(tmp_path):
+    assert fields_of(tmp_path, [RECORD, NEAR | {"latitude_deg": "40"}]) == []
+
+
+def test_a_curated_airport_is_excluded_even_when_its_ourairports_id_differs(tmp_path):
+    row = ROW | {"id": "AAAA", "ourairports": "XX-0001"}
+    twin = NEAR | {"ident": "XX-0001"}
+    assert fields_of(tmp_path, [RECORD | {"ident": "XX-0001", "type": "closed"}, twin], [row]) == []
+
+
+def test_a_record_without_a_position_is_skipped_and_counted(tmp_path, capsys):
+    assert fields_of(tmp_path, [RECORD, NEAR | {"latitude_deg": ""}]) == []
+    assert "1 skipped" in capsys.readouterr().out

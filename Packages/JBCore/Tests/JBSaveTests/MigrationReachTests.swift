@@ -16,9 +16,12 @@ let v1Reached: Set<String> = ["KLGA", "EGLL"]
 let v2Reached: Set<String> = ["KLGA", "EGLL", "CYQX", "EINN"]
 
 /// Reached, plus what the one stock Dakota flies to from there.
+// S1.6c: with the diversion fields (Systems Detail 4.3); was 22 cities with curated airports only. The
+// eight added (CYHZ, CYYZ, ESSB, KATL, KCLE, KDTW, KMDW, LEMD) are legs that pass the band over land.
 let v1Charted: Set<String> = [
-    "CYUL", "EBBR", "EDDF", "EDDH", "EDDI", "EGLL", "EGPK", "EHAM", "EIDW", "EINN", "EKCH", "EPWA",
-    "KBOS", "KDCA", "KLGA", "KPHL", "LFPB", "LIML", "LIRA", "LKPR", "LOWW", "LSZH",
+    "CYHZ", "CYUL", "CYYZ", "EBBR", "EDDF", "EDDH", "EDDI", "EGLL", "EGPK", "EHAM", "EIDW", "EINN", "EKCH", "EPWA",
+    "ESSB", "KATL", "KBOS", "KCLE", "KDCA", "KDTW", "KLGA", "KMDW", "KPHL", "LEMD", "LFPB", "LIML", "LIRA", "LKPR",
+    "LOWW", "LSZH",
 ]
 
 /// Reached, plus what the two Dakotas (stock; long wings and extra tanks) and the two designs (the
@@ -41,11 +44,12 @@ private func builtResource(_ name: String) throws -> Data {
     return try Data(contentsOf: root.appendingPathComponent("App/Resources/World/\(name)"))
 }
 
-/// The world as the app has it: the built airports, planes and wind.
+/// The world as the app has it: the built airports, planes and wind, and the diversion fields.
 func builtWorld() throws -> World {
     try World(airports: AirportsFile.decode(builtResource("airports.json")),
               planes: PlanesFile.decode(builtResource("planes_era3.json")),
-              wind: WindFile.decode(builtResource("wind.bin")))
+              wind: WindFile.decode(builtResource("wind.bin")),
+              diversionFields: DiversionFieldsFile.decode(builtResource("diversion_fields.json")))
 }
 
 private func codes(_ ids: Set<AirportID>) -> Set<String> { Set(ids.map(\.code)) }

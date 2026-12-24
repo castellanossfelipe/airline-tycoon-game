@@ -35,10 +35,9 @@ public struct Workshop: Equatable, Sendable {
 
     /// What the buy button says.
     public enum Buying: Equatable, Sendable {
-        case ready(DesignID, priceDollars: Double)
+        /// Buying saves the parts as a design in the same command unless they are saved already.
+        case ready(priceDollars: Double)
         case cashShort(priceDollars: Double, shortDollars: Double)
-        /// A plane is bought from a saved design.
-        case notSaved(priceDollars: Double)
         /// The catalog does not offer this design.
         case unavailable
     }
@@ -74,6 +73,14 @@ public struct Workshop: Equatable, Sendable {
         if let picked { airport = picked }
     }
 
+    /// The cities saving the design on screen would chart, nearest first, counting the ring's airport as
+    /// reached (Systems Detail 4.5 item 7). Shown as dim light; nothing changes until it is saved.
+    public func wouldChart(on state: GameState, world: World) -> [AirportID] {
+        guard let airport else { return [] }
+        return Engine.wouldChart(.saveDesign(Design(name: "", spec: spec)), on: state, world: world,
+                                 alsoReached: [airport])
+    }
+
     public func stats(in world: World) -> DesignStats? {
         DesignRules.stats(of: spec, in: world.planes)
     }
@@ -104,14 +111,9 @@ public struct Workshop: Equatable, Sendable {
 
     public mutating func choose(type: PlaneTypeID, in world: World) {
         guard types(in: world).contains(where: { $0.id == type }) else { return }
-        spec.type = type
-        // A part the new type cannot have goes back to Standard.
-        for slot in PartSlot.allCases {
-            let chosen = spec[slot]
-            if !(world.planes.option(chosen, in: slot).map { offers($0, in: slot, world: world) } ?? false) {
-                spec[slot] = .standard
-            }
-        }
+        // The type already on screen keeps its parts; another opens on its stock design.
+        guard type != spec.type else { return }
+        spec = PlaneSpec(type: type)
     }
 
     public func choices(for slot: PartSlot, in world: World) -> [Choice] {
@@ -170,8 +172,12 @@ public struct Workshop: Equatable, Sendable {
         }
         let short = price - state.cash.dollars
         guard short <= 0 else { return .cashShort(priceDollars: price, shortDollars: short) }
-        guard let saved = savedDesign(in: state) else { return .notSaved(priceDollars: price) }
-        return .ready(saved, priceDollars: price)
+        return .ready(priceDollars: price)
+    }
+
+    /// What Buy sends: a plane built to the parts on screen.
+    public func buyCommand(planeName: String = "") -> Command {
+        .buyBuilt(spec, name: planeName)
     }
 
     /// Open by the core's rule, and sleeper berths and their like only on pressurized types.

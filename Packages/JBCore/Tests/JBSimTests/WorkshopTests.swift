@@ -159,7 +159,8 @@ func withThePlaceholderYear1950EveryWingEngineAndTankOptionIsAvailableAndNoCabin
     var model = workshop(PlaneTypeID("connie"), [(.cabin, "sleeper"), (.tanks, "extra")], in: world)
     model.choose(type: dakota, in: world)
     #expect(model.spec.cabin == .standard)
-    #expect(model.spec.tanks == PartID("extra"))
+    // S1.6c: buying is one action (Systems Detail 3.3); was PartID("extra"): a type opens on its stock design.
+    #expect(model.spec.tanks == .standard)
 }
 
 @Test func theRingForASelectedDesignAtASelectedAirportEqualsTheRingFunctions() throws {
@@ -250,13 +251,15 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     #expect(session.state.fleet == before.fleet)
 }
 
-@Test func buyButtonAsksForASavedDesignFirst() throws {
+// S1.6c: buying is one action (Systems Detail 3.3); was buyButtonAsksForASavedDesignFirst, which expected
+// .notSaved for parts that were not saved. Now Buy is ready whenever cash allows.
+@Test func buyButtonIsReadyWhetherOrNotThePartsAreSaved() throws {
     let world = try planeWorld()
     let model = Workshop(airport: nil)
     let unsaved = try game(cash: 500_000, saved: false)
     let justEnough = try game(cash: 120_000)
-    #expect(model.buying(in: unsaved, world: world) == .notSaved(priceDollars: 120_000))
-    #expect(model.buying(in: justEnough, world: world) == .ready(dak, priceDollars: 120_000))
+    #expect(model.buying(in: unsaved, world: world) == .ready(priceDollars: 120_000))
+    #expect(model.buying(in: justEnough, world: world) == .ready(priceDollars: 120_000))
     #expect(model.savedDesign(in: justEnough) == dak)
     // Another set of parts is not that design.
     #expect(workshop(dakota, [(.tanks, "extra")], in: world).savedDesign(in: justEnough) == nil)
@@ -267,12 +270,77 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     var session = GameSession(state: try game(cash: 200_000.25, saved: false))
     let model = workshop(dakota, [(.wings, "long-span"), (.tanks, "extra")], in: world)
     _ = try session.apply(.saveDesign(Design(name: "Ocean Dak", spec: model.spec)), world: world).get()
-    guard case let .ready(id, price) = model.buying(in: session.state, world: world) else {
+    // S1.6c: buying is one action; was .ready(id, price) then .buyPlane(id).
+    guard case let .ready(price) = model.buying(in: session.state, world: world) else {
         Issue.record("the buy button is not ready")
         return
     }
     #expect(price == 129_780)
-    _ = try session.apply(.buyPlane(id, name: ""), world: world).get()
+    _ = try session.apply(model.buyCommand(), world: world).get()
     #expect(session.state.cash == Money(200_000.25 - 129_780))
     #expect(session.state.fleet[PlaneID("plane-2")]?.spec == model.spec)
+}
+
+// MARK: - The design on screen would chart (Systems Detail 4.5 item 7)
+
+private func skymasterWorkshop(from airport: AirportID = newYork) throws -> (Workshop, World) {
+    let world = try builtWorld()
+    var shop = Workshop(airport: airport)
+    shop.choose(type: skymaster, in: world)
+    return (shop, world)
+}
+
+@Test func workshopWouldChartFromTheAirportItsRingIsOn() throws {
+    let (shop, world) = try skymasterWorkshop()
+    let state = GameState.newGame()
+    let would = shop.wouldChart(on: state, world: world)
+    #expect(would.contains(AirportID("CYQX")))  // a stock Skymaster charts Gander (4.5 golden)
+    // The same list as the engine's preview of saving that design from that airport, nearest first.
+    guard case let .design(preview) = Engine.preview(
+        .saveDesign(Design(name: "x", spec: shop.spec)), on: state, world: world, alsoReached: [newYork])
+    else { Issue.record("no design preview"); return }
+    #expect(would == preview.wouldChart)
+    // Nearest first: distances from New York never fall.
+    let km = would.compactMap(world.airport).map {
+        GreatCircle.distanceKm(from: world.airport(newYork)!.place, to: $0.place)
+    }
+    #expect(km == km.sorted())
+}
+
+@Test func theRingsAirportDecidesWhereTheWorkshopChartsFrom() throws {
+    let (fromNewYork, world) = try skymasterWorkshop()
+    let (fromLondon, _) = try skymasterWorkshop(from: AirportID("EGLL"))
+    let state = GameState.newGame()
+    #expect(fromNewYork.wouldChart(on: state, world: world) != fromLondon.wouldChart(on: state, world: world))
+}
+
+@Test func workshopWouldChartIsEmptyForTheDesignAlreadyFlown() throws {
+    let world = try builtWorld()
+    let shop = Workshop(airport: newYork)  // the stock Dakota the game starts with
+    // After a new game the shell charts what the starting plane flies to (4.5 item 6).
+    #expect(shop.wouldChart(on: Engine.charting(GameState.newGame(), world: world), world: world).isEmpty)
+}
+
+@Test func workshopWouldChartWithNoAirportIsEmpty() throws {
+    var shop = Workshop(airport: nil)
+    let world = try builtWorld()
+    shop.choose(type: skymaster, in: world)
+    #expect(shop.wouldChart(on: GameState.newGame(), world: world).isEmpty)
+}
+
+@Test func workshopPreviewNeverChangesTheState() throws {
+    let (shop, world) = try skymasterWorkshop()
+    let state = GameState.newGame()
+    _ = shop.wouldChart(on: state, world: world)
+    #expect(state == GameState.newGame())
+}
+
+@Test func chartedEventListsNewCitiesNearestFirstForEachChange() throws {
+    let (shop, world) = try skymasterWorkshop()
+    var state = GameState.newGame()
+    state.reached.insert(newYork)
+    let would = shop.wouldChart(on: state, world: world)
+    let (_, events) = try Engine.apply(.saveDesign(Design(name: "Sky 1", spec: shop.spec)), to: state, world: world).get()
+    #expect(events.contains(.charted(would)))
+    #expect(events.filter { if case .charted = $0 { true } else { false } }.count == 1)
 }

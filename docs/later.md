@@ -94,6 +94,8 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.5: Sydney (`YSSY`, Mascot) came early for the far-side route; check its name and tags against the Airports doc. The airports are 61, no longer only the North Atlantic list.
 - S1.6a: chart at calendar breakpoints in `advance`, and make `advance` return events (4.5 item 6: a type or part arrives, a dated runway changes). There is no calendar until M3, so `advance` charts nothing; the 10-hour vs ten 1-hour test is the guard.
 - S1.6a: charter destinations and city options. Item 1's charter rule (a flown charter destination is reached) and item 6's option rule (a city option that changes range or runway charts) wait for them; neither is built.
+- S1.6c (S3.1 timetable pass): OurAirports "closed" fields are excluded from the diversion layer, but many (wartime and early postwar fields) were open in 1946–57. The pass should consider adding dated closed fields, not only removing modern ones.
+- S1.6c: `tools/tests` takes about 3 minutes, mostly `test_coastlines.py` (44 s and 19 s tests); not touched by S1.6c. Worth a look when the data job time matters.
 
 ## S4.6 Planning without the drag
 
@@ -126,6 +128,7 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 ## S2.8 Edit a route's stops
 
 - Extend a line after lifting (a pause on the tip pins a stop, inside the edit-stops card). In S1.5c a tip grab only re-aims the last stop and never pins.
+- S1.6c: once planes stand at airports, "planning" should mean a plane at the selected airport (Systems Detail 16.2 table), and the airport-selected view (its routes, the cities they reach, other routes at 40%) then shows for any airport without one. Today "a plane to plan with" is the oldest idle plane anywhere, so the view shows only when every plane is flying.
 
 ## G1 hallway test (after S1.5d)
 

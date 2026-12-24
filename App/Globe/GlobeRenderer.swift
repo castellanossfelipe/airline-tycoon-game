@@ -6,6 +6,9 @@ struct GlobeScene: Equatable, Sendable {
     struct Arc: Equatable, Sendable {
         var from: LatLon
         var to: LatLon
+        /// 0.4 for a route outside the selected airport's focus; its width 1.5 times for one inside (16.2).
+        var opacity = 1.0
+        var widthFactor = 1.0
     }
 
     struct Ring: Equatable, Sendable {
@@ -26,11 +29,15 @@ struct GlobeScene: Equatable, Sendable {
         var inReach = false
         /// Just beyond for the plane being planned with: the accent while planning.
         var isJustBeyondForPlane = false
+        /// Just beyond only for the band: a broken ring.
+        var isBandOnly = false
+        /// On a route of the selected airport, with no plane to plan with: full ink.
+        var isOnSelectedRoute = false
         var isSelected = false
         /// What a name goes by (16.2 item 2), nil if it may not be named now.
         var nameKind: LabelKind?
         var sortKey = 0.0
-        /// "+340 km" or "band" for a just-beyond city.
+        /// "+340 km" for a just-beyond city; nil for one the band blocks (it gets a broken ring, no word).
         var gapText: String?
 
         /// The words of its name: the city, and the gap for a city just beyond.
@@ -49,6 +56,10 @@ struct GlobeScene: Equatable, Sendable {
     /// Rings whose reach differs with the bearing, already as closed lines of points.
     var shapedRings: [[Vector3]] = []
     var airports: [Airport] = []
+    /// Cities being drawn in, by id: how far in each is (Systems Detail 16.7 item 9). The others are 1.
+    var cityOpacity: [String: Double] = [:]
+    /// What the design in the workshop would chart, as dim light (4.5 item 7). Not pickable, never named.
+    var previewLights: [Vector3] = []
     var dotMode: DotMode = .browsing
     /// Where cards cover the globe; names keep clear of them.
     var keepOut: [ScreenRect] = []

@@ -24,7 +24,9 @@ private func card(_ to: AirportID, types: [String] = ["dakota"], in world: World
     let card = try card(bermuda)
     #expect(card.title == "New York → Bermuda")
     #expect(card.lines == ["1,243 km · +32% · 4 h 29 min", "1,243 km · +8% · 5 h 25 min"])
-    #expect(card.consequence == "Outside the 60-minute band by 76 min")
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 76 min with curated airports only.
+    // Said as the figure from an airport, as the plan card says it (Systems Detail 4.3, Words).
+    #expect(card.consequence == "2 h 5 min from an airport")
     #expect(!card.canOpen)
 }
 

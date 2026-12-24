@@ -26,3 +26,23 @@ import Testing
     #expect(scanned >= 6, "found only \(scanned) source files; is the Sources path right?")
     #expect(violations.isEmpty, "UI framework imported in: \(violations)")
 }
+
+
+/// The app's own screens use the Era 3 theme; only the stress scene keeps the grey box, so that G0's frame
+/// numbers still compare (Systems Detail 16.2 item 6).
+@Test func appUsesTheEraThemeAndOnlyTheStressSceneUsesTheGreyBox() throws {
+    let app = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("App")
+    let walker = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+    var users: [String] = []
+    for case let url as URL in walker where url.pathExtension == "swift" {
+        let text = try String(contentsOf: url, encoding: .utf8)
+        // Not the theme's own definition, and not comments.
+        let code = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        if url.lastPathComponent != "GlobeTheme.swift", code.contains(where: { $0.contains("greyBox") }) {
+            users.append(url.lastPathComponent)
+        }
+    }
+    #expect(users == ["StressScreen.swift"], "the grey box is used by \(users)")
+}

@@ -62,7 +62,8 @@ private func preview(_ stops: [AirportID], _ planes: [PlaneID] = [one], in state
     #expect(abs(try #require(route.worstMargin) - 0.0850) < 0.001)
     #expect(route.worstGapKm == 0)
     try #require(leg.bandStretches.count == 1)
-    #expect(abs(route.worstBandMinutes - 75.38) < 0.1)
+    // S1.6c: with the diversion fields (Systems Detail 4.3); was 75.38 with curated airports only.
+    #expect(abs(route.worstBandMinutes - 64.325) < 0.1)
     #expect(!route.works)
     guard case let .band(minutes) = route.reason else {
         Issue.record("the reason is \(String(describing: route.reason))")

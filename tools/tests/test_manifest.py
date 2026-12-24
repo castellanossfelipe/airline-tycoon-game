@@ -27,7 +27,7 @@ def test_manifest_hashes_match_the_built_files():
 
 # Each script on its own, with made-up sources in place of the real ones.
 
-BUILT = ["airports.json", "coastlines.json", "landmask.bin"]
+BUILT = ["airports.json", "coastlines.json", "diversion_fields.json", "landmask.bin"]
 SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]
 
 
@@ -75,6 +75,7 @@ def run_world_build(tmp_path, monkeypatch, world):
     monkeypatch.setattr(build_world, "CACHE", cache)
     monkeypatch.setattr(build_world, "CURATED", curated)
     monkeypatch.setattr(build_world, "OUTPUT", world / "airports.json")
+    monkeypatch.setattr(build_world, "DIVERSION_OUTPUT", world / "diversion_fields.json")
     build_world.main()
 
 
@@ -89,7 +90,7 @@ def run_landmask_build(tmp_path, monkeypatch, world):
     build_landmask.main()
 
 
-def test_the_manifest_lists_the_three_data_files_and_never_itself(tmp_path, monkeypatch):
+def test_the_manifest_lists_the_data_files_and_never_itself(tmp_path, monkeypatch):
     world = tmp_path / "World"
     world.mkdir()
     (world / ".DS_Store").write_bytes(b"noise")
@@ -98,7 +99,7 @@ def test_the_manifest_lists_the_three_data_files_and_never_itself(tmp_path, monk
         (tmp_path / f"first-{number}").mkdir()
         run(tmp_path / f"first-{number}", monkeypatch, world)
     first = (world / "manifest.json").read_bytes()
-    assert list(json.loads(first)["files"]) == ["airports.json", "coastlines.json", "landmask.bin"]
+    assert list(json.loads(first)["files"]) == ["airports.json", "coastlines.json", "diversion_fields.json", "landmask.bin"]
     # A second run of all three writes the same manifest.
     for number, run in enumerate(runs):
         (tmp_path / f"second-{number}").mkdir()
@@ -107,13 +108,14 @@ def test_the_manifest_lists_the_three_data_files_and_never_itself(tmp_path, monk
 
 
 @pytest.mark.parametrize("run, own", [
-    (run_world_build, "airports.json"),
-    (run_landmask_build, "landmask.bin"),
-    (run_coastline_build, "coastlines.json"),
+    (run_world_build, ("airports.json", "diversion_fields.json")),
+    (run_landmask_build, ("landmask.bin",)),
+    (run_coastline_build, ("coastlines.json",)),
 ], ids=["world", "landmask", "coastlines"])
 def test_each_script_updates_only_its_own_manifest_entry(tmp_path, monkeypatch, run, own):
     world = made_up_world(tmp_path / "World")
     run(tmp_path, monkeypatch, world)
     stale = {"version": 1, "sha256": "stale"}
-    expected = {name: stale for name in BUILT} | {own: {"version": 1, "sha256": sha256(world / own)}}
+    expected = {name: stale for name in BUILT} | {
+        name: {"version": 1, "sha256": sha256(world / name)} for name in own}
     assert json.loads((world / "manifest.json").read_text())["files"] == expected

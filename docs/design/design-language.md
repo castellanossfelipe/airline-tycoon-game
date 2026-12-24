@@ -252,7 +252,7 @@ The rules are in the Crossroads Spec (section 2) and Systems Detail 9. The flow:
 - **The numbers strip:** range, cruise, seats, runway need, price, each showing its change.
 - **The ring reshapes live**, and a city crossing from just beyond to in reach gets the crossing moment (section 6).
 - **Cities the design would chart** appear as dim light as the ring grows; saving the design charts them (Systems Detail 4.5).
-- **Save as a named design**, then Buy. The price is shown before Buy, and a buy you can't afford says why.
+- **Buy is one action**: it saves the parts on screen as a design if they aren't saved yet (Systems Detail 3.3, decided 14 Dec 2026). Saving without buying stays free. The price is shown before Buy, and a buy you can't afford says why.
 - S1.3c builds this layout in grey box (portrait as a grey silhouette).
 
 ### 7.7 Routes, planning and charters

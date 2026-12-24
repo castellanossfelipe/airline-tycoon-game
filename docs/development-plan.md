@@ -34,7 +34,7 @@ Each slice issue has a pitch of about ten lines:
 - **Problem:** what the player can't do yet.
 - **Appetite:** hours. This is a budget, not an estimate.
 - **Spec:** the Systems Detail sections it implements.
-- **Test list:** the behaviours to prove, one line each. Golden tests named.
+- **Test list:** the behaviours to prove, one line each. Golden tests named. Felipe's OK on the issue approves it for the whole slice (section 2).
 - **No-gos:** what this slice won't do.
 - **Done when:** what you'll see on your phone.
 - **Builder:** Sonnet; Sonnet with an Opus review (Opus checks the test list and approach before code, and the result before merge); or Opus (section 2).
@@ -58,7 +58,7 @@ A GitHub Projects board with four columns: **Later**, **Next** (shaped, ready), 
 ### 1.5 The session ritual (any free hour)
 
 **Start (5 minutes)**
-1. Read `NEXT.md` (one line from last time).
+1. Read `NEXT.md` (one line from last time), then list the unmerged branches (`git branch -r --no-merged origin/main`): a slice in progress keeps its own `NEXT.md` on its branch.
 2. Open the current task; read its test list.
 3. Run the tests. They should be green, or show exactly the one failing test `NEXT.md` names.
 
@@ -90,7 +90,8 @@ Look at the board. Hours spent against appetites. Is the next slice still the ri
 
 - [ ] Every item on the test list is a passing test; golden tests where the Systems Detail lists them.
 - [ ] `scripts/check.sh` passes (core tests, app build and tests) and CI is green; no compiler warnings.
-- [ ] On-device checklist done on your iPhone.
+- [ ] For a slice that changes the screen: its check card passed on your iPhone (4.1).
+- [ ] The PR's "Decided without you" list is read, and anything you'd change is fixed or in Later.
 - [ ] If the behaviour differs from the Systems Detail, the doc is updated or a bug is filed.
 - [ ] `NEXT.md` points to the next slice.
 
@@ -109,14 +110,18 @@ Decided 1 Dec 2026; replaces the split of 28 Nov, when the project kept six docs
 
 **Sonnet builds** (Claude Code, in the repo, guided by `CLAUDE.md`). Anthropic's own recommended workflow for changes that tests can verify is: write tests from expected inputs and outputs, run them and confirm they fail, commit the tests, then write code until they pass, then commit the code.
 
-For each task:
-1. Paste the slice pitch and the task. Point to the Systems Detail section by number; don't paste whole docs.
-2. Ask for the **test list first**. Read it. This is your main review: wrong tests mean wrong code.
-3. Sonnet writes the failing tests and shows them failing. Commit.
-4. Sonnet implements until green, then refactors. Commit.
-5. You run the app on your phone if the task touched the screen.
+**One run per slice** (decided 24 Dec 2026; replaces a stop at every task's test list):
+1. **You OK the issue.** Its test list is your main review: wrong tests mean wrong code. That OK covers every task in the slice.
+2. **Sonnet builds the whole slice** on one branch with an open PR, task by task: failing tests, commit, code until green, commit, refactor, push. It can add tests; the PR lists them.
+3. **Small gaps don't stop it.** Where the docs are silent it takes the smallest choice that fits the principles, marks new numbers [tune], and lists the choice in the PR under "Decided without you".
+4. **It looks before you do.** From S1.9 on, it checks its own snapshots before asking for a phone check.
+5. **You get one check card** at the end (4.1), then merge.
 
-**Rules for Sonnet** (also in `CLAUDE.md`): never edit a test or fixture to make code pass without asking; nothing in JBCore imports SwiftUI or UIKit, reads the clock, uses `random()` or touches files; no new dependencies; one task per conversation (clear between tasks); use Plan mode for anything touching more than three files.
+**Sonnet still stops and asks when:** an existing test, fixture or golden number would have to change; the task and a doc disagree; the save format would change and the issue doesn't say so; it needs a dependency or a paid Apple feature; a principle would break; a performance budget is missed; or the slice reaches its breaker (1.3).
+
+For a slice marked "Sonnet with an Opus review", Opus reviews the issue before you OK it, and the PR before your phone check. While Sonnet builds one slice, Opus can shape the next; the board still holds one slice in Now (1.4).
+
+**Rules for Sonnet** (also in `CLAUDE.md`): never edit a test or fixture to make code pass without asking; nothing in JBCore imports SwiftUI or UIKit, reads the clock, uses `random()` or touches files; no new dependencies; one slice per run, with its state in the PR and `NEXT.md` so a fresh conversation can pick it up.
 
 **Opus designs** (in a Claude Code session with the repo attached, 1.10): shaping new slices, design questions, reviewing a slice's approach before a big build, reading bot reports and tuning, and every doc change. Opus proposes each doc edit and applies it after your OK, as a pull request when you'd want to read it first (1.10).
 
@@ -165,9 +170,9 @@ Hours are appetites. Each milestone lists its slices, what gets tested, and how 
 | S1.6a Reach is the map | 5 h | `reached` and `charted` on `GameState` (they move into `AirlineRecord` when it exists); the pure `Charting` function in JBRules; `charted` events; `Preview.wouldChart`; save schemaVersion bump; the last 3 saves kept as backups (Software Design 7); migrations as a chain of steps v(n) → v(n+1), so the v1 save goes v1 → v2 → v3; golden v1 and v2 saves (Systems Detail 4.5). Added 30 Nov 2026 (GDD, Reach is the map). **Built 2–3 Dec 2026 (#58; PRs #60–#62), about 8 h against 5 h:** the band check's speed took the extra time, and the Opus review changed the migration to a pure step and the backups to a permanent `save.before-v<old>` copy. Phone checks passed on the iPhone 13 | Golden: the New York start with a stock Dakota; a stock Skymaster design charts Gander; charting never shrinks; watched equals away; recompute ≤ 20 ms (Systems Detail 17) |
 | S1.6 Legible globe | 7 h (breaker 9 h) | Reach tones over the charted map: uncharted airports not drawn, just-beyond cities as open rings, previews while designing and drawing, the charting draw (Systems Detail 4.5, 16.2, 16.7 item 9); dots by room; names by rank with the stillness rule; "Also here" chips; the snap name above the thumb while drawing (Systems Detail 16.2–16.3). First task: a new stress scene (60 arcs, airport dots, label layout) re-measures G0 on the iPhone 13, and once on the oldest iPhone that runs iOS 18 you can borrow (XS or XR class), recorded in ADR 0002; the S0.2 scene went in the M0 cool-down. Colours as theme roles (ink roles, reach tones, light), not fixed values (Design Language 4.2). Split 3 Dec 2026: card swipe, camera flights, return framing and plane icons moved to S1.6b, because the row held about 11 h. **Built 7 Dec 2026 (#65).** Phone check 14 Dec 2026: names hard to read over coastlines, "band" meaningless beside inland cities, reach colours read backwards, the map grew silently from a saved design. Three parts of this row were not built (previews while designing, the charting draw, the airport-selected row of 16.2); they move to S1.6c with the fixes | Golden: the same view gives the same layout; no name is added while the camera moves; label layout ≤ 1 ms for 250 candidates; the Europe tap test on the phone (≥ 80% right first at zoom 1, ≥ 95% at zoom 2, every miss fixed in 1 tap [tune]) |
 | S1.6c Finish the legible globe | 9 h (breaker 11 h) | What S1.6 left and what its phone check found (decided 14 Dec 2026). **Diversion fields:** the never-drawn layer of 4.3 (OurAirports large and medium airports in the built region, pulled forward from S3.1), with a spatial index so the band check keeps 4.5 item 9's budget. **One phrase for the band** on every card and the pen ("1 h 4 min from an airport"); on the map a broken ring, never a word (4.3, 16.2). **Names:** km gaps first, band last; just-beyond names carry a number only while planning; a halo under every name (16.2 item 2). **What S1.6 left:** the workshop's preview of what a design would chart (4.5 item 7), the charting draw (16.7 item 9, haptic and fade; sound waits for S6.4), the airport-selected row (16.2 table). **The look says the meaning:** Design Language 4.2's starting palette replaces the grey box; reach as light while planning (16.2 item 6). **Buying is one action:** Buy saves the design in the same command; types open on their stock design (3.3) | Golden: New York–Toronto, New York–Chicago and Vienna–Zurich pass the band for a stock Dakota; New York–Bermuda, Gander–Shannon and Keflavik–Prestwick still break; recompute ≤ 20 ms with the layer; a bought plane's design is saved once and never twice; no player-facing string says "band" or "from land" |
+| S1.9 App tests (built after S1.6c, before S1.6b) | 3 h | `AppTests` and `AppUITests` targets; CI runs them; the "draw a route" flow (owed by S1.5); a snapshot harness that renders chosen views (the route card, the workshop, the plane portrait) to PNG on the simulator, so the builder can look at what it drew. From now on each UI flow lands in the slice that builds its screen. A hidden Checks menu in debug builds opens each phone check (4.1) in its own throwaway game, never touching the save. Added 1 Dec 2026; moved up from the cool-down, with the Checks menu and 1 h more, 24 Dec 2026 | The flow passes on CI; snapshots are written and stable across two runs; opening a check leaves the save byte for byte the same |
 | S1.6b Getting around | 4 h | Card swipe between your cities (Systems Detail 16.4 item 1); camera flights with van Wijk & Nuij zoom (16.4 item 2); return framing (16.4 item 3); plane icons drawn from simTime at display rate (S0.4 moves them once a second). Split from S1.6, 3 Dec 2026 | A flight's view at fraction 0 and 1 equals its start and end; the same inputs give the same flight; return framing never goes below zoom 1 and fits all your cities with 24 pt padding |
 | S1.7 Light spike (M1 cool-down) | 2 h | The sun from sim time and the calendar date, the night tint, 100 glowing points and 20 trails in the Canvas globe (Systems Detail 16.7); measured on the iPhone 13. Added 30 Nov 2026 (Design Language) | The sun's position golden (Systems Detail 17); p95 frame ≤ 8 ms on the phone |
-| S1.9 App tests (M1 cool-down) | 2 h | `AppTests` and `AppUITests` targets; CI runs them; the "draw a route" flow (owed by S1.5); a snapshot harness that renders chosen views (the route card, the workshop, the plane portrait) to PNG on the simulator, so the builder can look at what it drew. From now on each UI flow lands in the slice that builds its screen. Added 1 Dec 2026 | The flow passes on CI; snapshots are written and stable across two runs |
 
 **Ends with:** a cool-down. You can crack Shannon–Gander westbound by fitting extra tanks.
 
@@ -282,10 +287,16 @@ These are research and design tasks, mostly with Opus in the project. Each must 
 | Every few minutes | The test you're writing, then all core tests | You and Sonnet |
 | Every commit | `swift test` on JBCore | You |
 | Every push | Core tests on Linux and the app build on macOS (GitHub Actions); `scripts/check.sh` locally before pushing | Automatic, and you |
-| End of every slice | **On-device checklist:** runs on your iPhone; one-handed; the globe stays under your thumb (Systems Detail 16.1); every action has a sound or visual response; common actions in three taps or fewer; no text cut off at large text size; nothing on screen contradicts the route card | You |
+| End of every slice that changes the screen | **The slice's check card** (4.1), and the on-device checklist: runs on your iPhone; one-handed; the globe stays under your thumb (Systems Detail 16.1); every action has a sound or visual response; common actions in three taps or fewer; no text cut off at large text size; nothing on screen contradicts the route card | You |
 | End of every milestone | Invariants at 5,000 networks; performance budgets; bots (from M5); cool-down | You |
 | Before every tester build | The five UI flow tests; a fresh install, an upgrade install from the last build's save, and a save import from the last build | You |
 | G0, G1, R2, G3 | Decisions, the rehearsal and playtests (section 3) | You and testers |
+
+### 4.1 The check card
+
+Decided 24 Dec 2026. A slice's PR ends with at most five checks, taken from the issue's "Done when". Each says where to go, what to do and what you should see, so the answer is yes or no; one may ask how something feels. Checks the tests or snapshots already prove are left out. Each no becomes a failing test and a fix on the same branch.
+
+A slice that doesn't change the screen has no card: it merges on green CI and, where the plan says so, an Opus review. S2.0 to S2.3 are checked together on S2.5's route card. Gates and playtests (section 3) don't change.
 
 ---
 

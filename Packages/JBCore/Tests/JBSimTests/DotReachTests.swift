@@ -70,3 +70,35 @@ private let planning = PlanningReach(inReach: [montreal], justBeyond: [bermuda: 
     let reach = PlanningReach(inReach: [], justBeyond: [shannon: .km(90)])
     #expect(!DotReach.of(shannon, charted: charted, mapGaps: [shannon: .band], planning: reach).isBandOnly)
 }
+
+// MARK: - What a stop opens up (Systems Detail 4.5 item 7; 16.2, planning row)
+
+private let dublin = AirportID("EIDW")
+private let paris = AirportID("LFPG")
+
+@Test func withNewYorkGanderDrawnLondonDublinAndParisAreJustBeyondFromGander() throws {
+    let world = try builtWorld()
+    let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
+    // The light is at Gander, the last stop (16.2 item 7); nothing over the ocean is charted in a new game.
+    let reach = Engine.planningReach(from: gander, spec: skymaster, world: world)
+    let charted = GameState.newGame().charted
+    for city in [london, dublin, paris] {
+        #expect(reach.justBeyond[city] != nil, "\(city.code) is just beyond from Gander")
+        #expect(!charted.contains(city))
+        // A line is up: the city is drawn, as a just-beyond light, with its gap.
+        let dot = DotReach.of(city, charted: charted, mapGaps: [:], planning: reach, showsWhatAStopOpens: true)
+        #expect(dot.state == .justBeyond && dot.isJustBeyondForPlane)
+        // No line: it is not drawn.
+        #expect(DotReach.of(city, charted: charted, mapGaps: [:], planning: reach).state == .uncharted)
+    }
+}
+
+@Test func anUnchartedCityInReachFromTheLightIsDrawnWhileALineIsUp() {
+    // S1.6d: a city in reach from the light's origin is seen even if uncharted; the line gone, it is not.
+    let reach = PlanningReach(inReach: [shannon], justBeyond: [:])
+    let up = DotReach.of(shannon, charted: charted, mapGaps: [:], planning: reach, showsWhatAStopOpens: true)
+    #expect(up.state == .charted && up.inReach)
+    #expect(DotReach.of(shannon, charted: charted, mapGaps: [:], planning: reach).state == .uncharted)
+    // A city out of both sets stays unseen.
+    #expect(DotReach.of(london, charted: charted, mapGaps: [:], planning: reach, showsWhatAStopOpens: true).state == .uncharted)
+}

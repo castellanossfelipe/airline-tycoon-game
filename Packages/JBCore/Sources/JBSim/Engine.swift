@@ -7,6 +7,9 @@ public enum Command: Codable, Equatable, Sendable {
     case createRoute(stops: [AirportID], planes: [PlaneID])
     case saveDesign(Design)
     case buyPlane(DesignID, name: String)
+    /// Buy a plane built to these parts. They are saved as a design in the same command unless a
+    /// design of exactly these parts is saved already (Systems Detail 3.3).
+    case buyBuilt(PlaneSpec, name: String)
 }
 
 public enum Event: Codable, Equatable, Sendable {
@@ -66,6 +69,8 @@ public enum Engine {
             if let design = state.designs[designID] {
                 hypothetical.fleet[PlaneID("preview")] = Plane(id: PlaneID("preview"), name: "", spec: design.spec)
             }
+        case let .buyBuilt(spec, _):
+            hypothetical.fleet[PlaneID("preview")] = Plane(id: PlaneID("preview"), name: "", spec: spec)
         }
         let added = charting(hypothetical, world: world).charted.subtracting(state.charted)
         return nearestFirst(added, from: origins(of: command, reached: hypothetical.reached), world: world)
@@ -138,21 +143,55 @@ public enum Engine {
 
         case let .buyPlane(designID, name):
             guard let design = state.designs[designID] else { return .failure(.unknownDesign) }
-            guard let stats = DesignRules.stats(of: design.spec, in: world.planes) else {
-                return .failure(.unknownOption)
+            return buy(design.spec, name: name, state: state, world: world).map { ($0, [.planeBought(planeID(in: $0))]) }
+
+        case let .buyBuilt(spec, name):
+            var events: [Event] = []
+            var bought = state
+            // The latest saved design of exactly these parts, or else a new one with the default name.
+            if state.designs.values.contains(where: { $0.spec == spec }) == false {
+                guard DesignRules.stats(of: spec, in: world.planes) != nil else { return .failure(.unknownOption) }
+                guard DesignRules.isAvailable(spec, in: world.planes) else { return .failure(.notAvailable) }
+                bought.designCount += 1
+                let id = DesignID("design-\(bought.designCount)")
+                bought.designs[id] = Design(name: defaultName(for: spec, in: state, world: world), spec: spec)
+                events.append(.designSaved(id))
             }
-            guard DesignRules.isAvailable(design.spec, in: world.planes) else { return .failure(.notAvailable) }
-            // No name at all is an unnamed plane; one that is given must be a name.
-            let stored = Names.trimmed(name)
-            guard name.isEmpty || Names.length.contains(stored.count) else { return .failure(.badName) }
-            // Cash never goes below zero; paying all of it is allowed.
-            guard state.cash.dollars >= stats.priceDollars else { return .failure(.insufficientCash) }
-            state.cash.dollars -= stats.priceDollars
-            state.planeCount += 1
-            let id = PlaneID("plane-\(state.planeCount)")
-            state.fleet[id] = Plane(id: id, name: stored, spec: design.spec)
-            return .success((state, [.planeBought(id)]))
+            return buy(spec, name: name, state: bought, world: world).map { grown in
+                (grown, events + [.planeBought(planeID(in: grown))])
+            }
         }
+    }
+
+    /// The plane the last purchase added.
+    private static func planeID(in state: GameState) -> PlaneID { PlaneID("plane-\(state.planeCount)") }
+
+    /// Charges the price and adds an idle plane; refuses without changing anything.
+    private static func buy(_ spec: PlaneSpec, name: String, state: GameState, world: World)
+        -> Result<GameState, CommandError> {
+        var state = state
+        guard let stats = DesignRules.stats(of: spec, in: world.planes) else { return .failure(.unknownOption) }
+        guard DesignRules.isAvailable(spec, in: world.planes) else { return .failure(.notAvailable) }
+        // No name at all is an unnamed plane; one that is given must be a name.
+        let stored = Names.trimmed(name)
+        guard name.isEmpty || Names.length.contains(stored.count) else { return .failure(.badName) }
+        // Cash never goes below zero; paying all of it is allowed.
+        guard state.cash.dollars >= stats.priceDollars else { return .failure(.insufficientCash) }
+        state.cash.dollars -= stats.priceDollars
+        state.planeCount += 1
+        let id = PlaneID("plane-\(state.planeCount)")
+        state.fleet[id] = Plane(id: id, name: stored, spec: spec)
+        return .success(state)
+    }
+
+    /// "<Type> <n>": n counts the designs of that type, plus one, and goes up until the name is
+    /// free, ignoring case (Systems Detail 3.3).
+    private static func defaultName(for spec: PlaneSpec, in state: GameState, world: World) -> String {
+        let type = world.planes.type(spec.type)?.name ?? spec.type.value
+        let taken = Set(state.designs.values.map { Names.trimmed($0.name).lowercased() })
+        var n = state.designs.values.filter { $0.spec.type == spec.type }.count + 1
+        while taken.contains("\(type) \(n)".lowercased()) { n += 1 }
+        return "\(type) \(n)"
     }
 
     /// Moves the world forward. The same code for live play and time away (Systems Detail 1.3).

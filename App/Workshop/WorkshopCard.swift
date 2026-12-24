@@ -166,9 +166,6 @@ struct WorkshopCard: View {
             if let saveAnswer {
                 Text(saveAnswer).font(.footnote)
             }
-            if let state = store.state, let id = workshop.savedDesign(in: state), let design = state.designs[id] {
-                Text("These parts are saved as “\(design.name)”.").font(.footnote)
-            }
         }
     }
 
@@ -179,7 +176,7 @@ struct WorkshopCard: View {
                 TextField("Plane name (optional)", text: $planeName)
                     .textFieldStyle(.roundedBorder)
                 Button {
-                    if case let .ready(id, price) = buying { buy(id, price: price) }
+                    if case let .ready(price) = buying { buy(price: price) }
                 } label: {
                     Text(buyTitle(buying)).frame(maxWidth: .infinity)
                 }
@@ -197,7 +194,7 @@ struct WorkshopCard: View {
 
     private func buyTitle(_ buying: Workshop.Buying) -> String {
         switch buying {
-        case let .ready(_, price), let .cashShort(price, _), let .notSaved(price): "Buy for \(dollars(price))"
+        case let .ready(price), let .cashShort(price, _): "Buy for \(dollars(price))"
         case .unavailable: "Buy"
         }
     }
@@ -207,7 +204,6 @@ struct WorkshopCard: View {
         switch buying {
         case .ready: nil
         case let .cashShort(_, short): "Not enough cash: \(dollars(short.rounded(.up))) more needed."
-        case .notSaved: "Save these parts as a design first."
         case .unavailable: "This design is not offered."
         }
     }
@@ -223,8 +219,8 @@ struct WorkshopCard: View {
         }
     }
 
-    private func buy(_ id: DesignID, price: Double) {
-        let result = store.perform(.buyPlane(id, name: planeName))
+    private func buy(price: Double) {
+        let result = store.perform(workshop.buyCommand(planeName: planeName))
         switch result {
         case .success:
             buyAnswer = "Plane bought for \(dollars(price)). It waits for a route."

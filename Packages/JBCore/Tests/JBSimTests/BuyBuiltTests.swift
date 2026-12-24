@@ -35,7 +35,9 @@ struct BuyBuiltTests {
         #expect(after.fleet[PlaneID("plane-2")] == Plane(id: PlaneID("plane-2"), name: "Shamrock", spec: built))
         #expect(after.idlePlanes.contains(PlaneID("plane-2")))
         // The same parts again: another plane, no second design.
-        let (again, more) = try buyBuilt(built, on: after, world: world)
+        var topped = after
+        topped.cash = Money(200_000)
+        let (again, more) = try buyBuilt(built, on: topped, world: world)
         #expect(more == [.planeBought(PlaneID("plane-3"))])
         #expect(again.designs == after.designs)
         #expect(again.fleet.count == 3)

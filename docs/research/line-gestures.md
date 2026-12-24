@@ -62,3 +62,23 @@ Tasks:
 Record: success on the first try without help, how each person found "add a stop" (end bar, leg, or not at all), stops added by accident, time per task, and what they say.
 
 **Decision rule:** if most testers don't find a way to add a stop unaided, add the first session's hint to the card ("Drag the line to add a stop", Systems Detail 14 at 5:00) and test again with new people.
+
+## Tapping (24 Dec 2026)
+
+**The question.** On the phone, Felipe drew New York–Halifax and expected to go on to Gander. The light had not moved, and a tap on Gander would have replaced Halifax. What should a tap do?
+
+| Finding | Source | What it means for Span |
+| --- | --- | --- |
+| Strava's phone route builder: each tap goes on from the last point; a back arrow takes the last one off. | [Strava help](https://support.strava.com/hc/en-us/articles/18001474720397-Creating-Routes-on-Mobile) [V] | Building a path by tapping means "go on", not "change the end". |
+| Google Maps' measure tool on iPhone: "Add point" goes on from the last one; "Undo" takes it off. | [iGeeksBlog](https://www.igeeksblog.com/how-to-measure-distance-in-google-maps-on-iphone-ipad/) [U] | The same model in an app most players have. |
+| Anything done by dragging should also work without it, because some people can't drag precisely. Maps and drawing are named examples. | [W3C, WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) [V] | Tapping is needed anyway. It also keeps the thumb off the city it aims at. |
+
+**Why not keep the re-aiming tap.** It was for comparing destinations. The light now shows which cities work before any tap, so comparing needs fewer taps. A lit city promises "you can go here"; a tap that throws a stop away breaks that promise.
+
+**Recommendation.** Tap to go on, tap the last stop to take it back, and let a failing stop be replaced by the next tap. Handles stay. Rules in Systems Detail 16.3 item 6.
+
+**The weak spot: tapping the wrong city.** The old re-aiming tap fixed a slip by itself, because the next tap replaced it. A tap that goes on leaves the wrong city in the line. Both apps above answer this with a visible Undo button. Tapping the last stop again is a hidden gesture, found late or never (first table), and the wrong city sits in the crowded spot that caused the slip. So the card gets a visible Undo and "Did you mean" chips.
+
+**Honest costs.** Swapping a good last stop takes two taps, or one drag. Looking at another lit city while a plane is idle now draws a line to it; an empty tap first avoids that.
+
+**The hallway test changes.** One sentence of help: "Make a route from New York." Don't mention tapping or dragging. Record which one each person tries first, and add a task: "Your plane can't reach Gander from New York. Get it there." Count taps on a wrong city, and how each was fixed: Undo, a chip, tapping the stop again, closing the card, or not noticed. **Decision rule:** if anyone opens a route with a stop they didn't mean, or most people drag first, look again before G1.

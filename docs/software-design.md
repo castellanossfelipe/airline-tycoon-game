@@ -109,7 +109,6 @@ public struct GameState: Codable, Equatable, Sendable {
     public var wallClockSeconds: Double?       // wall-clock time at which simTime was true (Systems Detail 1.2)
     public var cash: Money
     public var cities: [AirportID: CityState]   // level, pending choices, options bought, extensions
-    public var designs: [DesignID: Design]
     public var fleet: [PlaneID: Plane]
     public var routes: [RouteID: Route]         // stops: [AirportID], planes: [PlaneID], paused
     public var hubs: [Continent: AirportID]
@@ -127,9 +126,8 @@ public enum Command: Codable, Sendable {
     case createRoute(stops: [AirportID], planes: [PlaneID])
     case editRoute(RouteID, stops: [AirportID])
     case assignPlane(PlaneID, to: RouteID?)
-    case saveDesign(Design)
-    case buyPlane(DesignID, name: String)
-    case refit(PlaneID, to: DesignID)
+    case buyPlane(PlaneSpec, name: String)      // no saved designs since 24 Dec 2026 (Systems Detail 3.3)
+    case refit(PlaneID, to: PlaneSpec)
     case chooseCityOption(AirportID, OptionID)
     case pauseRoute(RouteID), resumeRoute(RouteID)
     case flyCharter(CharterID, plane: PlaneID)

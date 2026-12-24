@@ -142,3 +142,8 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 - S1.6d: an Undo or a chip is not offered after a leg insert or a middle-stop move, as for chips in 16.3 item 5; Undo is, since it takes back any change. Chips are offered after a tap and after an edit of the line's end.
 - S1.6d: the double-tap run is 0.5 s [tune], measured by the shell between taps; UIKit's own double-tap interval is not read.
 
+
+### S1.6d review fixes (24 Dec 2026)
+- Paris is not just beyond from Gander for the Skymaster (more than 25% short, 4.1), so the review's golden lists London and Dublin only. Decide whether the doc's example should change.
+- The new-city preview is drawn as the ordinary just-beyond or in-reach light, not a separate dimmer tone; a distinct "dim light" look waits for S6.1.
+- The double-tap rule has no app test (no `AppTests` yet): `GlobeMotion.wasDoubleTap` is checked on the phone only.

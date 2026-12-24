@@ -33,13 +33,20 @@ public struct DotReach: Equatable, Sendable {
     /// Every charted or map-wide just-beyond airport is seen, planning or not; a charted city can also be just
     /// beyond for this plane. A city that is only just beyond for this plane, charted by nobody and not shown
     /// by the map, stays unseen (4.5 item 5). `planning` is nil while browsing.
+    ///
+    /// While a line is up or being drawn (`showsWhatAStopOpens`), a city in reach or just beyond from the light's
+    /// origin is seen even if uncharted (4.5 item 7): it is drawn, tappable and named like any other, and it
+    /// is charted only when the route opens.
     public static func of(_ airport: AirportID, charted: Set<AirportID>, mapGaps: [AirportID: Gap],
-                          planning: PlanningReach?) -> DotReach {
-        let onTheMap = charted.contains(airport) || mapGaps[airport] != nil
+                          planning: PlanningReach?, showsWhatAStopOpens: Bool = false) -> DotReach {
+        let opened = showsWhatAStopOpens && planning.map {
+            $0.inReach.contains(airport) || $0.justBeyond[airport] != nil
+        } == true
+        let onTheMap = charted.contains(airport) || mapGaps[airport] != nil || opened
         let beyondForPlane = onTheMap && planning?.justBeyond[airport] != nil
         let state: ReachState = if beyondForPlane {
             .justBeyond
-        } else if charted.contains(airport) {
+        } else if charted.contains(airport) || opened {
             .charted
         } else if mapGaps[airport] != nil {
             .justBeyond

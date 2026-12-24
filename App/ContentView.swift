@@ -355,7 +355,13 @@ struct ContentView: View {
     /// What an airport's dot shows: the core's rule (`DotReach`), so that the chart (4.5) and the planning sets
     /// (16.2 table) are mapped in one tested place.
     private func dotReach(of id: AirportID) -> DotReach {
-        DotReach.of(id, charted: store.state?.charted ?? [], mapGaps: mapBeyond, planning: planningReach)
+        DotReach.of(id, charted: store.state?.charted ?? [], mapGaps: mapBeyond, planning: planningReach,
+                    showsWhatAStopOpens: lineIsUp)
+    }
+
+    /// A line is up or being drawn: the cities its last good stop opens up are seen, even uncharted (4.5 item 7).
+    private var lineIsUp: Bool {
+        motion.drawing != nil || store.planning.stops.count >= 2
     }
 
     private func reach(of id: AirportID) -> ReachState { dotReach(of: id).state }

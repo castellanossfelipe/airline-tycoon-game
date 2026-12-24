@@ -76,13 +76,15 @@ private let planning = PlanningReach(inReach: [montreal], justBeyond: [bermuda: 
 private let dublin = AirportID("EIDW")
 private let paris = AirportID("LFPG")
 
-@Test func withNewYorkGanderDrawnLondonDublinAndParisAreJustBeyondFromGander() throws {
+@Test func withNewYorkGanderDrawnLondonAndDublinAreJustBeyondFromGander() throws {
     let world = try builtWorld()
     let skymaster = PlaneSpec(type: PlaneTypeID("skymaster"))
     // The light is at Gander, the last stop (16.2 item 7); nothing over the ocean is charted in a new game.
     let reach = Engine.planningReach(from: gander, spec: skymaster, world: world)
     let charted = GameState.newGame().charted
-    for city in [london, dublin, paris] {
+    // The review named Paris too; by 4.1 it is more than 25% short from Gander, so it stays dark (in the PR).
+    #expect(reach.justBeyond[paris] == nil)
+    for city in [london, dublin] {
         #expect(reach.justBeyond[city] != nil, "\(city.code) is just beyond from Gander")
         #expect(!charted.contains(city))
         // A line is up: the city is drawn, as a just-beyond light, with its gap.

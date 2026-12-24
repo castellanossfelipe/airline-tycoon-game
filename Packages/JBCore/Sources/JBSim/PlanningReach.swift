@@ -54,12 +54,37 @@ public struct DotReach: Equatable, Sendable {
 }
 
 extension Engine {
-    /// In reach: an outbound margin of 0 or more from `from` for this plane. Just beyond: -25% to 0, or blocked
-    /// only by the band. It is `Charting.compute` with one reached city and one spec and nothing charted
-    /// before, so a city the airline has charted can still be just beyond. The airport itself is neither.
+    /// Where this plane can go next from `from` (Systems Detail 16.2 item 7, 4.1). In reach: the plane flies
+    /// there and back, the runway allows both take-offs and, for a twin, the band holds. Just beyond: -25% to 0
+    /// outbound, or outbound fine but the way back short (by any amount), or blocked only by the band; its gap
+    /// is the worse way's, and a km gap beats the band. A city that cannot be left again is not offered.
+    /// Membership is `Charting.compute`'s, with one reached city and one spec and nothing charted before, so a
+    /// city the airline has charted can still be just beyond; charting itself counts outbound only (4.5). The
+    /// airport itself is neither.
     public static func planningReach(from: AirportID, spec: PlaneSpec, world: World) -> PlanningReach {
-        let result = Charting.compute(reached: [from], charted: [], specs: [spec], world: world, wind: world.wind)
-        return PlanningReach(inReach: result.charted.subtracting([from]), justBeyond: result.justBeyond)
+        let out = Charting.compute(reached: [from], charted: [], specs: [spec], world: world, wind: world.wind)
+        guard let start = world.airport(from), let stats = DesignRules.stats(of: spec, in: world.planes) else {
+            return PlanningReach(inReach: out.charted.subtracting([from]), justBeyond: out.justBeyond)
+        }
+        /// The way back's gap in km: 0 if it works, nil if the plane cannot take off there.
+        func backGapKm(_ id: AirportID) -> Double? {
+            guard let target = world.airport(id) else { return nil }
+            return LegRules.check(from: target, to: start, stats: stats, wind: world.wind).gapKm
+        }
+        var inReach = Set<AirportID>()
+        var justBeyond: [AirportID: Gap] = [:]
+        for id in out.charted where id != from {
+            guard let back = backGapKm(id) else { continue }
+            if back > 0 { justBeyond[id] = .km(back) } else { inReach.insert(id) }
+        }
+        for (id, gap) in out.justBeyond {
+            guard let back = backGapKm(id) else { continue }
+            switch gap {
+            case let .km(km): justBeyond[id] = .km(max(km, back))
+            case .band: justBeyond[id] = back > 0 ? .km(back) : .band
+            }
+        }
+        return PlanningReach(inReach: inReach, justBeyond: justBeyond)
     }
 }
 

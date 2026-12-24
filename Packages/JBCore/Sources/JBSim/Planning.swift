@@ -33,6 +33,13 @@ public struct Planning: Equatable, Sendable {
         dismissCard()
     }
 
+    /// Selects an airport, or with nil nothing, and drops any line. What a tap does with no line up and
+    /// no plane to plan with; `tap` is the rest.
+    public mutating func select(_ picked: AirportID?) {
+        selected = picked
+        dismissCard()
+    }
+
     public mutating func finish(_ plan: RouteDrawing<AirportID>.Plan) {
         selected = plan.from
         destination = plan.to
@@ -80,10 +87,30 @@ public struct Planning: Equatable, Sendable {
         return .createRoute(stops: [selected, destination], planes: [plane])
     }
 
-    /// How far the planning plane reaches from the selected airport on each bearing (Systems Detail
-    /// 4.4); empty without both.
+    /// The stop the light is measured from (Systems Detail 16.2 item 7): the line's last good stop, the last
+    /// one reached by legs the planning plane flies both ways. With no line, no plane or a line that makes
+    /// no route, the selected airport. Nil with nothing selected.
+    public func lightOrigin(in state: GameState, world: World) -> AirportID? {
+        guard let selected else { return nil }
+        guard destination != nil, let plane = plane(in: state), let spec = state.fleet[plane]?.spec,
+              let stats = DesignRules.stats(of: spec, in: world.planes), let type = world.planes.type(spec.type)
+        else { return selected }
+        let line = stops
+        let result = RouteRules.check(stops: line, stats: stats, engines: type.engines, world: world,
+                                      wind: world.wind)
+        guard result.legs.count == line.count - 1 else { return selected }
+        var origin = selected
+        for (leg, stop) in zip(result.legs, line.dropFirst()) {
+            guard leg.works else { break }
+            origin = stop
+        }
+        return origin
+    }
+
+    /// How far the planning plane reaches from the light's origin on each bearing (Systems Detail 4.4);
+    /// empty without both.
     public func ringKm(in state: GameState, world: World) -> [Double] {
-        guard let airport = selected.flatMap(world.airport), let id = plane(in: state),
+        guard let airport = lightOrigin(in: state, world: world).flatMap(world.airport), let id = plane(in: state),
               let spec = state.fleet[id]?.spec, let stats = DesignRules.stats(of: spec, in: world.planes)
         else { return [] }
         let takeoff = RunwayFactor.at(airport, for: stats)

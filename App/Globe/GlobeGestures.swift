@@ -232,6 +232,7 @@ struct GlobeDoubleTap: UIGestureRecognizerRepresentable {
     let motion: GlobeMotion
     let viewport: GlobeViewport
     let reduceMotion: Bool
+    let action: () -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures {
         SimultaneousGestures()
@@ -245,6 +246,7 @@ struct GlobeDoubleTap: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        action()
         motion.doubleTapped(at: screenPoint(context.converter.localLocation),
                             reduceMotion: reduceMotion, in: viewport)
     }

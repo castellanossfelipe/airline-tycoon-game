@@ -133,3 +133,12 @@ Loose ends and ideas, grouped by the slice or milestone they wait for. Sonnet ma
 ## G1 hallway test (after S1.5d)
 
 - Hallway test: do new players find the handles (research/line-gestures.md).
+
+## S1.6d Where next, with which plane
+
+- S1.6d: the light's 0.3 s fade (Systems Detail 16.2 item 7) is not built: the ring, the lights and the names change in one frame. Add it with the renderer's other fades (S1.6e or S6.1).
+- S1.6d: an unnamed plane is called by its type on the city card ("Dakota") until every plane has a name (S1.6e).
+- S1.6d: a tap goes on from the line's last stop, and replaces it only if the last leg fails; the light is measured from the last good stop, the end of the legs that work from the start. They differ only for a line with a failing leg in the middle, which a drag can make.
+- S1.6d: an Undo or a chip is not offered after a leg insert or a middle-stop move, as for chips in 16.3 item 5; Undo is, since it takes back any change. Chips are offered after a tap and after an edit of the line's end.
+- S1.6d: the double-tap run is 0.5 s [tune], measured by the shell between taps; UIKit's own double-tap interval is not read.
+

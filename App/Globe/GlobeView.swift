@@ -16,6 +16,8 @@ struct GlobeView: View {
     var reveal: (steps: [ChartingReveal.Step], startedAt: Date)?
     /// Told of a single tap, with the view it landed in.
     var onTap: (ScreenPoint, GlobeViewport) -> Void = { _, _ in }
+    /// Told of a double-tap, which also zooms.
+    var onDoubleTap: () -> Void = {}
     /// Where a drag may draw a route from; nil if none may.
     var drawRequest: () -> DrawRequest? = { nil }
     var onPlan: (LiftedPlan) -> Void = { _ in }
@@ -50,7 +52,8 @@ struct GlobeView: View {
                                drawRequest: drawRequest, onPlan: onPlan))
             .gesture(GlobePinch(motion: motion, viewport: viewport))
             .gesture(GlobeTap(motion: motion) { onTap($0, viewport) })
-            .gesture(GlobeDoubleTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
+            .gesture(GlobeDoubleTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion,
+                                    action: onDoubleTap))
             .gesture(GlobeTwoFingerTap(motion: motion, viewport: viewport, reduceMotion: reduceMotion))
             .overlay(alignment: .topLeading) {
                 if let fingerChip, let finger = motion.drawing?.finger {

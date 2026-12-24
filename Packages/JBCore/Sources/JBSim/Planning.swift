@@ -276,10 +276,11 @@ public struct Planning: Equatable, Sendable {
         legsWork(in: state, world: world)?.last == false
     }
 
-    /// How far the planning plane reaches from the light's origin on each bearing (Systems Detail 4.4);
-    /// empty without both.
-    public func ringKm(in state: GameState, world: World) -> [Double] {
-        guard let airport = lightOrigin(in: state, world: world).flatMap(world.airport), let id = plane(in: state),
+    /// How far the planning plane reaches from the light's origin, or from `origin` while a stop is dragged
+    /// (16.2 item 7), on each bearing (Systems Detail 4.4); empty without both.
+    public func ringKm(in state: GameState, world: World, from origin: AirportID? = nil) -> [Double] {
+        guard let airport = (origin ?? lightOrigin(in: state, world: world)).flatMap(world.airport),
+              let id = plane(in: state),
               let spec = state.fleet[id]?.spec, let stats = DesignRules.stats(of: spec, in: world.planes)
         else { return [] }
         let takeoff = RunwayFactor.at(airport, for: stats)

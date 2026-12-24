@@ -26,7 +26,7 @@ private func selected(_ airport: AirportID = newYork) -> Planning {
 
 @discardableResult
 private func tap(_ planning: inout Planning, _ picked: AirportID?, alsoHere: [AirportID] = [],
-                 maxStops: Int = 6) -> TapOutcome {
+                 maxStops: Int = 6) -> Planning.TapOutcome {
     planning.tap(picked, alsoHere: alsoHere, in: state, world: world, maxStops: maxStops)
 }
 

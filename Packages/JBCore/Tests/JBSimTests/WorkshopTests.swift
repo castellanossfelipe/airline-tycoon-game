@@ -159,7 +159,8 @@ func withThePlaceholderYear1950EveryWingEngineAndTankOptionIsAvailableAndNoCabin
     var model = workshop(PlaneTypeID("connie"), [(.cabin, "sleeper"), (.tanks, "extra")], in: world)
     model.choose(type: dakota, in: world)
     #expect(model.spec.cabin == .standard)
-    #expect(model.spec.tanks == PartID("extra"))
+    // S1.6c: buying is one action (Systems Detail 3.3); was PartID("extra"): a type opens on its stock design.
+    #expect(model.spec.tanks == .standard)
 }
 
 @Test func theRingForASelectedDesignAtASelectedAirportEqualsTheRingFunctions() throws {
@@ -250,13 +251,15 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     #expect(session.state.fleet == before.fleet)
 }
 
-@Test func buyButtonAsksForASavedDesignFirst() throws {
+// S1.6c: buying is one action (Systems Detail 3.3); was buyButtonAsksForASavedDesignFirst, which expected
+// .notSaved for parts that were not saved. Now Buy is ready whenever cash allows.
+@Test func buyButtonIsReadyWhetherOrNotThePartsAreSaved() throws {
     let world = try planeWorld()
     let model = Workshop(airport: nil)
     let unsaved = try game(cash: 500_000, saved: false)
     let justEnough = try game(cash: 120_000)
-    #expect(model.buying(in: unsaved, world: world) == .notSaved(priceDollars: 120_000))
-    #expect(model.buying(in: justEnough, world: world) == .ready(dak, priceDollars: 120_000))
+    #expect(model.buying(in: unsaved, world: world) == .ready(priceDollars: 120_000))
+    #expect(model.buying(in: justEnough, world: world) == .ready(priceDollars: 120_000))
     #expect(model.savedDesign(in: justEnough) == dak)
     // Another set of parts is not that design.
     #expect(workshop(dakota, [(.tanks, "extra")], in: world).savedDesign(in: justEnough) == nil)
@@ -267,12 +270,13 @@ func buyButtonIsDisabledWithAReasonWhenCashIsBelowThePrice(saved: Bool) throws {
     var session = GameSession(state: try game(cash: 200_000.25, saved: false))
     let model = workshop(dakota, [(.wings, "long-span"), (.tanks, "extra")], in: world)
     _ = try session.apply(.saveDesign(Design(name: "Ocean Dak", spec: model.spec)), world: world).get()
-    guard case let .ready(id, price) = model.buying(in: session.state, world: world) else {
+    // S1.6c: buying is one action; was .ready(id, price) then .buyPlane(id).
+    guard case let .ready(price) = model.buying(in: session.state, world: world) else {
         Issue.record("the buy button is not ready")
         return
     }
     #expect(price == 129_780)
-    _ = try session.apply(.buyPlane(id, name: ""), world: world).get()
+    _ = try session.apply(model.buyCommand(), world: world).get()
     #expect(session.state.cash == Money(200_000.25 - 129_780))
     #expect(session.state.fleet[PlaneID("plane-2")]?.spec == model.spec)
 }

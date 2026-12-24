@@ -216,6 +216,11 @@ public struct Planning: Equatable, Sendable {
         chosen = idle[(index + 1) % idle.count]
     }
 
+    /// Takes this plane to plan with, while it is idle.
+    mutating func choosePlane(_ id: PlaneID) {
+        chosen = id
+    }
+
     /// The airport a route may be drawn from now; nil if no drag draws.
     public func drawableAirport(in state: GameState, workshopUp: Bool) -> AirportID? {
         workshopUp || plane(in: state) == nil ? nil : selected

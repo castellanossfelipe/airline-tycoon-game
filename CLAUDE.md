@@ -6,7 +6,7 @@ A light airline tycoon for iPhone on the real globe, Era 3 (1946–57) first. So
 - `docs/development-plan.md`: current milestone, slices, framework. The task you're given names its slice (e.g. S2.2).
 - `docs/software-design.md`: architecture, types, testing strategy. Follow it.
 - `docs/systems-detail.md`: exact formulas, behaviours and numbers, by section number. **Master for behaviour and numbers** (once `tools/balance/` exists, expected numbers come from its fixtures in `Tests/Fixtures/`). If the task and this doc disagree, stop and ask.
-- `NEXT.md`: where the last session stopped.
+- `NEXT.md`: where the last session stopped. Also run `git branch -r --no-merged origin/main`: a slice in progress has its own `NEXT.md` on its branch.
 - `docs/README.md`: which doc decides what. The design docs (`docs/design/`, `docs/content/`) are read only when the task cites them.
 Read only the sections the task points to (`grep -n '^#'` first).
 
@@ -35,7 +35,7 @@ Read only the sections the task points to (`grep -n '^#'` first).
 - CI never signs: builds use `CODE_SIGNING_ALLOWED=NO`.
 
 ## How to work: strict TDD
-1. Write the **test list** for the task (one line per behaviour) and show it to me. Wait for my OK.
+1. The issue's **test list** is approved when I give you the slice. Don't wait for another OK. Tests you add go in the PR under "Added tests".
 2. Write the failing tests. Run them and show they fail for the right reason. Commit: `S<slice>: tests for <thing>`.
 3. Write the least code that makes them pass. Run all core tests. Commit.
 4. Refactor with tests green. Commit.
@@ -44,7 +44,13 @@ Read only the sections the task points to (`grep -n '^#'` first).
 - Fixing a bug starts with a failing test that reproduces it.
 - Test names state the rule: `twinCannotCrossBermudaGap`.
 - Use Swift Testing (`import Testing`, `@Test`, `#expect`, `#require`); parameterized tests for tables of cases. XCUITest only for the UI flows listed in the plan.
-- Use Plan mode for any change touching more than 3 files.
+
+## One run per slice (Development Plan 2)
+- Build every task of the slice in order, on one branch with an open PR. Push at every green. Don't stop between tasks, and don't use Plan mode unless I ask.
+- Where the docs are silent, take the smallest choice that fits the principles, mark new numbers [tune], and list it in the PR under "Decided without you".
+- **Stop and ask only when:** an existing test, fixture or golden number would have to change; the task and a doc disagree; the save format would change and the issue doesn't say so; you need a dependency or a paid Apple feature; a principle would break; a performance budget is missed; or the slice reaches its breaker.
+- When snapshots exist (S1.9), look at them before you ask me to look.
+- End the PR with a **check card**: at most five phone checks, each saying where to go, what to do and what I should see (Development Plan 4.1). Leave out what tests already prove.
 
 ## Commands
 - Before every push: `scripts/check.sh` (core tests, then the app build).

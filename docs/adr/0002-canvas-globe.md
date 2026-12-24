@@ -183,3 +183,18 @@ The finished-globe scene asked for above: 60 arcs, a dot for each of the 61 airp
 - A stress figure, not a play figure: the scene names every airport with a made-up mix of states.
 - **Open item 1 (the 200 ms stall):** about 10 minutes of S1.6 runs saw no stall over 100 ms. Evidence, not proof; the tripwire stays.
 - **Still owed:** the same run on the oldest iPhone on iOS 18 that can be borrowed (XS or XR class). Not yet done.
+
+## S1.6c re-measure (24 Dec 2026)
+The same scene and views, now with the halo under every name (Release, iPhone 13 iPhone14,5, iOS 27.2.1, 60 Hz; brightness 0.90 to 1.00, Low Power Mode off, **thermal serious at start and end**; PR #68).
+
+| View | Draw p95 (ms) | Max (ms) | Names p95 (ms) | Stalls over 100 ms |
+| --- | --- | --- | --- | --- |
+| A 1x | 4.35 | 11.86 | 0.94 | 0 |
+| B 4x New York | 4.09 | 7.56 | 1.15 | 0 |
+| C 10x London | 5.15 | 8.73 | 1.32 | 0 |
+| D 5.1x 65N 10E | 4.42 | 6.73 | 0.72 | 0 |
+| E 6x 60N 10E | 4.13 | 5.46 | 0.73 | 0 |
+
+- **Canvas holds**, on a hot phone. The thermal state differs from 7 Dec, so the two runs are not a clean comparison.
+- Launch to first globe draw was 0.81 s, against a 2 s budget.
+- **Not in it:** the light behind cities in reach, which the stress scene never draws.

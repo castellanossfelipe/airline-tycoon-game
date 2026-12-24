@@ -251,12 +251,14 @@ The rules are in the Crossroads Spec (section 2) and Systems Detail 9. The flow:
 - **The four slots** as rows of segmented choices. Each option shows its trade-off inline before you tap ("range +8% · runway +15%").
 - **The numbers strip:** range, cruise, seats, runway need, price, each showing its change.
 - **The ring reshapes live**, and a city crossing from just beyond to in reach gets the crossing moment (section 6).
-- **Cities the design would chart** appear as dim light as the ring grows; saving the design charts them (Systems Detail 4.5).
-- **Buy is one action**: it saves the parts on screen as a design if they aren't saved yet (Systems Detail 3.3, decided 14 Dec 2026). Saving without buying stays free. The price is shown before Buy, and a buy you can't afford says why.
+- **Cities the design would chart** appear as dim light as the ring grows; buying the plane charts them (Systems Detail 4.5).
+- **Start from:** the stock type, or any plane you own, one tap each (Systems Detail 3.3).
+- **Buy is one action**, and the plane gets its name there. There is no saving (decided 24 Dec 2026). The price is shown before Buy, and a buy you can't afford says why.
 - S1.3c builds this layout in grey box (portrait as a grey silhouette).
 
 ### 7.7 Routes, planning and charters
 
+- **The planning plane is always in sight** (decided 24 Dec 2026): selecting a city shows its portrait, name and range on the card. Tapping it takes the next idle plane, and the ring and lights change with it (Systems Detail 16.3 item 7).
 - **Drawing:** the light pen under your thumb, the snapped city's name and gap above it (16.3), the ring and just-beyond lights around it.
 - **The route card:** the portrait of the plane assigned; distance and spare range for each leg in both directions; trip time; expected profit per flight hour; **Open route**.
 - **On opening, light becomes ink:** the pen line settles into route ink with a soft printing sound, and the plane's spark takes off.
@@ -270,7 +272,7 @@ The rules are in the Crossroads Spec (section 2) and Systems Detail 9. The flow:
 
 ### 7.9 Hangar, logbooks and keepsakes
 
-- **The hangar is your archive:** fleet (portraits in livery), designs, liveries, keepsakes, the airline charter.
+- **The hangar is your archive:** fleet (portraits in livery), liveries, keepsakes, the airline charter.
 - **Each plane has a logbook page** (hours, routes, firsts, its name), in the spirit of the Logbook direction, kept only here.
 - **Keepsakes are generated in code from templates:** stamp frame + plane portrait + city + date (Milestones doc). Gold keepsakes for beating history get a metallic ink.
 

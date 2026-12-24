@@ -145,7 +145,7 @@ If several traits apply, the strongest two set the offer. The rules live in a ta
 
 - **In code, a route is always an ordered list of stops** flown end to end and back by the planes assigned to it. A pair (New York–Montreal) is a 2-stop route.
 - **Passengers between any two stops on the same route stay on board.** Changing between routes is a transfer (section 8).
-- **Drawing one:** drag from city to city. To add a stop, drag a segment onto a city; to remove one, tap it; to extend, drag from either end (Mini Metro's gestures). Every leg must be in range in both directions, and every stop's runway must work for the plane.
+- **Drawing one:** tap from city to city; tap the last stop to take it back (decided 24 Dec 2026). Dragging works too, and a segment dragged onto a city adds a stop between (Systems Detail 16.3). Every leg must be in range in both directions, and every stop's runway must work for the plane.
 - **The decision a stop adds:** more passengers and a landing fee, against time. A longer-range design lets you drop a stop (the "Shemya effect", milestone C7).
 
 **Pairs or lines (P2): decided by the first playtest.** Testers play the same build with two playtest settings: routes limited to 2 stops (with transfers), or up to 6 stops. Gate G1 in the Development Plan says what we measure. If pairs win, the stop limit stays 2 and small towns get a **mail contract** (a small fixed payment per flight) so they still pay. Recommendation: lines.
@@ -253,7 +253,7 @@ Continuous from 1914 to today, avoiding the breaks that complicate Shanghai (clo
 | **City growth table** | Level thresholds, the level forks, trait → identity offers, identity tier options and costs, and each option's effect on demand | Spreadsheet → JSON |
 | **Era file** | Years, active rules, plane types with unlock dates, parts, milestones, events, goals, calendar pace, air travel multiplier by year, history airline networks, liner curve, art theme | JSON |
 | **Rule modules** | One Swift module per rule, with tests: daylight-only (E1), water landings (E2), engine count (E3), wind (all), runways (all), pressurization (E3+), transfers and hubs (E3+), safety circles (E6) | Code, switched on by the era file |
-| **Save file** | Era-neutral network: cities served and their levels and identities, routes, planes, saved designs and liveries, history track, calendar | Versioned |
+| **Save file** | Era-neutral network: cities served and their levels and identities, routes, planes and liveries, history track, calendar | Versioned |
 | **Era transition** | One function per gap (2→3, 3→4) that transforms the save | Code + data mapping |
 
 Technical detail is in the Software Design doc.
@@ -310,7 +310,7 @@ Some cities got a new airport inside Era 3: New York Idlewild (1 Jul 1948), Buen
 
 - **Each era has its own lineup.** Era 3's six types are the real lineup for the full game, not just for testing.
 - **A type unlocks on its historical date** on the calendar. Engineering tier 3 "Test field" lets you fly one early.
-- **You buy a type, then design it:** wings, engines, tanks and cabin. **Save each design as your own named type** (e.g. "Skymaster Atlantic") and build more of it. Part options and their trade-offs are in the Systems Detail.
+- **You buy a type, then design it:** wings, engines, tanks and cabin. **Each plane is its own:** you name it (e.g. "Atlantic Star"), and a new plane can start from the parts of one you own (decided 24 Dec 2026). Part options and their trade-offs are in the Systems Detail.
 - **Old types never expire**; they carry into the next era.
 
 | Type | Real reference | Arrives | Engines | Seats | Still-air range | Cruise | Role |

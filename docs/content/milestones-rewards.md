@@ -155,7 +155,7 @@ These reward thinking, the gap Pocket Planes left (Principle 1).
 | D1 | Just beyond | Fly a route with less than 5% range to spare | K |
 | D2 | Into the wind | Make a headwind ocean leg that failed with your first design | K |
 | D3 | Short field | Land a four-engine plane on a runway under 1,500 m | K |
-| D4 | One design, three jobs | One plane type flying 3 routes with different saved designs | K |
+| D4 | One type, three jobs | One plane type flying 3 routes with different parts | K |
 | D5 | Full house | A route at the 85% load cap for a game month | K |
 | D6 | Combi | A plane carrying passengers, mail and cargo on one route | K |
 | D7 | Overnight in comfort | Sleeper berths on a flight over 10 hours | K |
